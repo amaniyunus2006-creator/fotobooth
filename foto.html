@@ -3,51 +3,74 @@
 <style>video{width:100%;max-height:62vh;transform:scaleX(-1);border-radius:20px}#hitung{position:fixed;inset:0;display:grid;place-items:center;font:700 22vw Fraunces,serif;text-shadow:0 0 30px var(--hot);pointer-events:none}#flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none}.t{height:80px;border-radius:10px;border:4px solid transparent}.t.on{border-color:var(--hot)}#hasil{max-height:70vh}#cetak{display:none}@media print{body *{display:none}body #cetak{display:block;width:100%;max-height:100vh;object-fit:contain}}</style></head>
 <body class="gelap"><main style="max-width:900px;margin:auto;text-align:center">
 <div id="s1" class="card login"><h1>Photobooth</h1><form onsubmit="mulai(event)"><input id="kode" placeholder="PB-XXXXXX" required><button>Mulai sesi</button></form></div>
-<div id="s2" hidden><h2><span id="pose">Pose 1 / 4</span> ⏱ <span id="waktu"></span></h2><video id="video" autoplay playsinline muted></video><p class="fl"></p><button id="shot" onclick="sesiFoto()">Jepret 4 foto</button> <button onclick="operator()">Operator</button><p id="mini"></p></div>
+<div id="s2" hidden><h2><span id="pose">Pose 1</span> ⏱ <span id="waktu"></span></h2><video id="video" autoplay playsinline muted></video><p class="fl"></p><button id="shot" onclick="sesiFoto()">Jepret foto</button> <button onclick="operator()">Operator</button><p id="mini"></p></div>
 <div id="s3" hidden><h2>Atur fotomu</h2><p id="fr"></p><p class="fl"></p><p>Ketuk foto di bawah, geser pada frame untuk mengatur posisi.</p><canvas id="hasil"></canvas><p id="thumbs"></p>
 <p>Zoom <input id="zoom" type="range" min="1" max="3" step=".05" value="1"></p><p><button onclick="tukar()">Tukar dengan berikutnya</button> <button onclick="ulang()">Ulang pose ini</button> <button id="lanjut" onclick="simpan()">Lanjut cetak</button></p></div>
 <div id="s4" hidden class="card"><h2>Foto tersimpan 🎉</h2><a id="link" target="_blank">Buka softcopy</a><p><button onclick="print()">Cetak</button> <button onclick="location.reload()">Sesi baru</button></p></div>
 </main><img id="cetak" alt=""><div id="hitung"></div><div id="flash"></div><script src="config.js"></script><script>
 const $ = s => document.querySelector(s), tunggu = ms => new Promise(r => setTimeout(r,ms));
 const FILTER = {normal:'none',bw:'grayscale(1)',warm:'sepia(.35) saturate(1.3)',cool:'hue-rotate(15deg) saturate(.9)',soft:'brightness(1.08) contrast(.9)'};
-// posisi bawaan untuk bingkai_1 (dipakai jika frame belum diatur admin): [x,y,lebar,tinggi]
-const BAWAAN = [61,472].flatMap(x => [221,429,637,845].map(y => [x/832,y/1247,297/832,193/1247]));
+const BAWAAN = [61,472].flatMap(x => [221,429,637,845].map(y => ({x:x/832,y:y/1247,w:297/832,h:193/1247})));
 let kode, sesi, frame, img = new Image(), filter = 'normal', foto = [], pilih = 0, retake = 0, sibuk = false, sisa, jam, audio, seret;
-window.onunhandledrejection = e => { sibuk = false; alert(e.reason.message); };
+window.onunhandledrejection = e => { sibuk = false; alert(e.reason?.message || e.reason); };
 const layar = n => [1,2,3,4].forEach(i => $('#s'+i).hidden = i !== n);
-document.querySelectorAll('.fl').forEach(p => p.innerHTML = Object.keys(FILTER).map(f => `<button onclick="setFilter('${f}')">${f}</button> `).join(''));
+document.querySelectorAll('.fl').forEach(p => p.innerHTML = Object.keys(FILTER).map(f => `<button type="button" onclick="setFilter('${f}')">${f}</button> `).join(''));
 function setFilter(f){ filter = f; $('#video').style.filter = FILTER[f]; gambar(); }
 function beep(f){ const o = audio.createOscillator(); o.frequency.value = f; o.connect(audio.destination); o.start(); o.stop(audio.currentTime+.12); }
+function totalPose(){ const sl = frame?.slots?.length ? frame.slots : BAWAAN; return Math.max(1, sl.length); }
+function tglFmt(fmt){
+  const d = new Date(), p = n => String(n).padStart(2,'0');
+  const tgl = `${p(d.getDate())}/${p(d.getMonth()+1)}/${d.getFullYear()}`, jamStr = `${p(d.getHours())}:${p(d.getMinutes())}`;
+  if (fmt === 'date') return tgl; if (fmt === 'datetime') return `${tgl} ${jamStr}`; if (fmt === 'iso') return d.toLocaleString('id-ID'); return '';
+}
 async function mulai(e){ e.preventDefault(); audio = new AudioContext(); kode = $('#kode').value.trim();
   $('#video').srcObject = await navigator.mediaDevices.getUserMedia({video:{width:1280,height:960,facingMode:'user'}});
   sesi = await api('sesi',{kode});
-  $('#fr').innerHTML = sesi.frames.map((f,i) => `<button onclick="pakai(${i})" id="f${i}"></button> `).join(''); sesi.frames.forEach((f,i) => $('#f'+i).textContent = f.nama);
+  $('#fr').innerHTML = sesi.frames.map((f,i) => `<button type="button" onclick="pakai(${i})" id="f${i}"></button> `).join('');
+  sesi.frames.forEach((f,i) => $('#f'+i).textContent = f.nama);
   await pakai(0); layar(2); sisa = sesi.durasi; tik(); jam = setInterval(tik,1000); }
-async function pakai(i){ frame = sesi.frames[i]; img.src = frame.gambar; await img.decode(); gambar(); }
-// WAKTU: berhenti saat 4 foto lengkap; jika habis, sisa pose dijepret otomatis lalu ke editor
+async function pakai(i){ frame = sesi.frames[i]; img.src = frame.gambar; await img.decode(); $('#shot').textContent = `Jepret ${totalPose()} foto`; gambar(); }
 function tik(){ $('#waktu').textContent = `${String(Math.floor(sisa/60)).padStart(2,'0')}:${String(sisa%60).padStart(2,'0')}`; if (sisa <= 0) { clearInterval(jam); sesiFoto(); } else sisa--; }
-async function jepret(i){ $('#pose').textContent = `Pose ${i+1} / 4`;
+async function jepret(i){ $('#pose').textContent = `Pose ${i+1} / ${totalPose()}`;
   for (let n = 3; n; n--) { $('#hitung').textContent = n; beep(600); await tunggu(1000); }
   $('#flash').style.opacity = 1; beep(1200); await tunggu(150);
   const v = $('#video'), c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight; c.getContext('2d').drawImage(v,0,0);
   foto[i] = {c, z:1, x:0, y:0}; $('#flash').style.opacity = 0; $('#hitung').textContent = '';
   $('#mini').innerHTML = foto.map(f => `<img class="t" src="${f.c.toDataURL('image/jpeg',.4)}">`).join(''); await tunggu(800); }
 async function sesiFoto(){ if (sibuk) return; sibuk = true; $('#shot').disabled = true;
-  for (let i = foto.length; i < 4; i++) await jepret(i);
+  const n = totalPose();
+  for (let i = foto.length; i < n; i++) await jepret(i);
   clearInterval(jam); sibuk = false; layar(3); pilihFoto(0); }
 function gambar(){ if (!frame || !img.width) return; const c = $('#hasil'), g = c.getContext('2d'); c.width = img.width; c.height = img.height; g.drawImage(img,0,0);
-  (frame.slots || BAWAAN).forEach((k,i) => { const f = foto[i%4]; if (!f) return; const [x,y,w,h] = [k[0]*c.width,k[1]*c.height,k[2]*c.width,k[3]*c.height];
+  const slots = frame.slots?.length ? frame.slots : BAWAAN;
+  slots.forEach((raw,i) => {
+    const k = Array.isArray(raw) ? {x:raw[0],y:raw[1],w:raw[2],h:raw[3]} : raw;
+    const f = foto[i % Math.max(1, foto.length)]; if (!f) return;
+    const x = k.x*c.width, y = k.y*c.height, w = k.w*c.width, h = k.h*c.height;
     const s = Math.max(w/f.c.width, h/f.c.height)*f.z, dw = f.c.width*s, dh = f.c.height*s;
-    g.save(); g.beginPath(); g.rect(x,y,w,h); g.clip(); g.filter = FILTER[filter]; g.drawImage(f.c, x-(dw-w)*(.5-f.x), y-(dh-h)*(.5-f.y), dw, dh); g.restore(); }); }
+    g.save(); g.beginPath(); g.rect(x,y,w,h); g.clip(); g.filter = FILTER[filter];
+    g.drawImage(f.c, x-(dw-w)*(.5-f.x), y-(dh-h)*(.5-f.y), dw, dh); g.restore();
+    if (k.font) {
+      const fn = k.font, teks = [fn.caption, tglFmt(fn.dateFmt)].filter(Boolean).join(' • ');
+      if (teks) {
+        g.save(); g.font = `${fn.style||'normal'} ${fn.size||22}px ${fn.family||'sans-serif'}`;
+        g.fillStyle = fn.color||'#fff'; g.textAlign = fn.align||'left';
+        const tx = fn.align==='left'?x+10:fn.align==='right'?x+w-10:x+w/2;
+        const ty = fn.pos==='top'?y+(fn.size||22)+10:fn.pos==='center'?y+h/2:y+h-12;
+        g.fillText(teks, tx, ty, Math.max(20, w-20)); g.restore();
+      }
+    }
+  });
+}
 function pilihFoto(i){ pilih = i; $('#zoom').value = foto[i].z; $('#thumbs').innerHTML = foto.map((f,n) => `<img class="t ${n===i?'on':''}" src="${f.c.toDataURL('image/jpeg',.4)}" onclick="pilihFoto(${n})">`).join(''); gambar(); }
 $('#zoom').oninput = e => { foto[pilih].z = +e.target.value; gambar(); };
 const batas = v => Math.max(-.5, Math.min(.5, v));
 $('#hasil').onpointerdown = e => { seret = [e.clientX,e.clientY]; e.target.setPointerCapture(e.pointerId); };
 $('#hasil').onpointerup = () => seret = null;
 $('#hasil').onpointermove = e => { if (!seret) return; const f = foto[pilih]; f.x = batas(f.x+(e.clientX-seret[0])/150); f.y = batas(f.y+(e.clientY-seret[1])/150); seret = [e.clientX,e.clientY]; gambar(); };
-function tukar(){ const j = (pilih+1)%4; [foto[pilih],foto[j]] = [foto[j],foto[pilih]]; pilihFoto(j); }
+function tukar(){ const j = (pilih+1)%foto.length; [foto[pilih],foto[j]] = [foto[j],foto[pilih]]; pilihFoto(j); }
 async function ulang(){ if (sibuk) return; sibuk = true; retake++; layar(2); await jepret(pilih); sibuk = false; layar(3); pilihFoto(pilih); }
-function operator(){ if (prompt('PIN operator') === '1234' && confirm('Hentikan sesi? Transaksi tetap aman.')) location.reload(); } // GANTI PIN
+function operator(){ if (prompt('PIN operator') === '1234' && confirm('Hentikan sesi? Transaksi tetap aman.')) location.reload(); }
 async function simpan(){ if (sibuk) return; sibuk = true; $('#lanjut').disabled = true;
   try { const hasil = $('#hasil').toDataURL('image/jpeg',.92); const r = await api('simpan',{kode,filter,retake,frame:frame.nama,hasil,raw:foto.map(f => f.c.toDataURL('image/jpeg',.9))});
     $('#cetak').src = hasil; $('#link').href = r.link; $('#video').srcObject.getTracks().forEach(t => t.stop()); layar(4);
