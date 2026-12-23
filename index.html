@@ -13,10 +13,11 @@
       <h1>📸 Kafa Studio</h1>
       <p class="muted">Masuk untuk mengelola transaksi, antrean, dan frame booth.</p>
       <form onsubmit="masuk(event)">
-        <input name="username" placeholder="Username" required>
-        <input name="password" type="password" placeholder="Password" required>
-        <button>Masuk</button>
+        <input name="username" placeholder="Username" autocomplete="username" required>
+        <input name="password" type="password" placeholder="Password" autocomplete="current-password" required>
+        <button id="btn-login">Masuk</button>
       </form>
+      <p id="login-err" class="err-msg" hidden></p>
     </div>
   </div>
 
@@ -81,7 +82,7 @@
         <div class="sec-head">
           <div>
             <h2>Frame &amp; Slot Studio</h2>
-            <p class="muted">Upload frame atau pilih dari Google Drive, lalu atur kotak foto (bebas jumlahnya) dan tipografi tanggal/waktu di bawah preview.</p>
+            <p class="muted">Pilih frame dari Google Drive atau upload baru, lalu atur kotak foto (bebas jumlahnya) dan font/tanggal di bawah preview.</p>
           </div>
           <div class="frame-actions-top">
             <button type="button" class="ghost" onclick="muatDaftarFrame()">↻ Refresh Drive</button>
@@ -89,7 +90,6 @@
           </div>
         </div>
 
-        <!-- Daftar Frame dari Google Drive -->
         <div class="drive-panel">
           <div class="panel-title">
             <span>☁️ Frame di Google Drive</span>
@@ -98,7 +98,6 @@
           <div id="drive-frames" class="drive-grid"></div>
         </div>
 
-        <!-- Baris Upload & Nama Frame -->
         <div class="upload-bar">
           <input id="fn" placeholder="Nama frame (mis. Strip Pastel 01)">
           <label class="file-btn">
@@ -111,12 +110,10 @@
           </label>
         </div>
 
-        <!-- 1. Canvas Preview Frame di atas -->
         <div class="canvas-stage">
-          <canvas id="cv"></canvas>
+          <canvas id="cv" width="1080" height="1440"></canvas>
         </div>
 
-        <!-- 2. Rectangle & Kontrol Font / Timestamp di BAWAH frame -->
         <div class="rect-dock">
           <div class="dock-toolbar">
             <div class="tool-group">
@@ -131,13 +128,11 @@
           </div>
 
           <div class="dock-grid">
-            <!-- Daftar semua kotak agar mudah dipilih & dihapus -->
             <div class="subcard">
               <h3>Daftar Rectangle Pose</h3>
               <div id="slot-list" class="slot-list"></div>
             </div>
 
-            <!-- Pengaturan Font, Tanggal & Waktu untuk Rectangle -->
             <div class="subcard">
               <h3>Style Font &amp; Timestamp Rectangle</h3>
               <div class="font-grid">
