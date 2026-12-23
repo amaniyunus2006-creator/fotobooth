@@ -1,15 +1,22 @@
-/* Tema tiket teater: ubah warna di sini */
-:root{--m:#690b0b;--c:#fff4ea;--g:#c9a36a}
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700&family=Plus+Jakarta+Sans:wght@400;600;800&display=swap');
+:root{--bg:#f3f1fa;--card:#fff;--ink:#1b1638;--ac:#5b3df5;--hot:#ff3d77;--dark:#120e2b} /* UBAH WARNA DI SINI */
 *{box-sizing:border-box}
-body{margin:0;background:var(--c);color:#2b1212;font:16px/1.5 system-ui,sans-serif}
-h1,h2{font-family:Georgia,serif;color:var(--m)}
-nav{display:flex;flex-wrap:wrap;gap:8px;padding:12px;background:var(--m);border-bottom:4px double var(--g)}
-main{max-width:900px;margin:auto;padding:16px}
-input,select,button{font:inherit;padding:10px;border:1px solid var(--m);border-radius:6px;max-width:100%}
-button{background:var(--m);color:var(--c);cursor:pointer}
-nav button{border-color:var(--g)}
-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px}
-.scroll{overflow-x:auto}
-table{width:100%;border-collapse:collapse}
-td,th{padding:8px;border-bottom:1px solid var(--g);text-align:left;white-space:nowrap}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:15px/1.5 'Plus Jakarta Sans',sans-serif}
+h1,h2,h3{font-family:Fraunces,serif;margin:0 0 12px}
+input,select,button{font:inherit;padding:11px 14px;border:1px solid #cfc9e8;border-radius:12px;max-width:100%}
+button{background:var(--ac);border:0;color:#fff;font-weight:800;cursor:pointer}
+button:disabled{opacity:.4}
+.card{background:var(--card);color:var(--ink);border-radius:20px;padding:20px;margin-bottom:16px;box-shadow:0 8px 24px #1b163814}
+form{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
+.gelap,#nav{background:var(--dark);color:#fff}
+#app{display:flex;min-height:100vh}
+#nav{width:230px;padding:16px;display:flex;flex-direction:column;gap:6px}
+#nav button{background:none;text-align:left}
+#nav button.on{background:var(--ac)}
+main{flex:1;padding:20px;min-width:0}
+.login{max-width:380px;margin:12vh auto}.login form{grid-template-columns:1fr}
+.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse}td,th{padding:9px;text-align:left;border-bottom:1px solid #e6e2f4;white-space:nowrap}
+.besar{font:700 30px Fraunces,serif;color:var(--hot)}
+canvas{max-width:100%;touch-action:none}
 [hidden]{display:none!important}
+@media(max-width:700px){#app{display:block}#nav{width:auto;flex-flow:row wrap}}

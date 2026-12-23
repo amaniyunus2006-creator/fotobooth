@@ -1,20 +1,19 @@
-<!doctype html><!-- INDEX: khusus admin & kasir -->
-<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Kafa Studio</title><link rel="stylesheet" href="style.css"></head><body>
-<nav id="nav" hidden></nav><!-- navbar diisi sesuai role -->
-<main>
-<section id="login"><h1>Kafa Studio</h1><!-- semua user -->
-  <form onsubmit="masuk(event)"><input name="username" placeholder="Username" required><input name="password" type="password" placeholder="Password" required><button>Masuk</button></form></section>
-<section id="kasir" data-role="admin kasir" hidden><h2>Transaksi baru</h2><!-- admin + kasir -->
-  <form onsubmit="bayar(event)"><input name="nama_pelanggan" placeholder="Nama / no. WA"><select name="nama_paket" id="pilihPaket"></select>
-  <input name="add_on_cetak" type="number" min="0" placeholder="Cetak ekstra"><select name="metode_bayar"><option>tunai</option><option>qris</option><option>transfer</option><option>debit</option></select><button>Terima pembayaran</button></form>
-  <h2 id="kode"></h2></section>
-<section id="antrean" data-role="admin kasir" hidden><h2>Antrean dan riwayat</h2><div class="scroll" id="tabel"></div></section><!-- queue -->
-<section id="shift" data-role="admin kasir" hidden><h2>Tutup shift</h2><!-- settlement -->
-  <form onsubmit="tutup(event)"><input name="uang" type="number" min="0" placeholder="Uang tunai di laci" required><button>Tutup shift</button></form><p id="hasilShift"></p></section>
-<section id="laporan" data-role="admin" hidden><h2>Laporan</h2><p id="rekap"></p></section><!-- admin -->
-<section id="paket" data-role="admin" hidden><h2>Paket dan harga</h2><!-- admin -->
-  <form onsubmit="kirim(event,'simpanPaket')"><input name="nama_paket" placeholder="Nama paket" required><input name="harga" type="number" placeholder="Harga" required><input name="qty_cetak" type="number" placeholder="Jumlah cetak" required><input name="harga_addon" type="number" placeholder="Harga cetak ekstra" required><input name="durasi_detik" type="number" placeholder="Durasi (detik)" required><button>Simpan paket</button></form></section>
-<section id="users" data-role="admin" hidden><h2>Pengguna</h2><!-- admin -->
-  <form onsubmit="kirim(event,'simpanUser')"><input name="nama_lengkap" placeholder="Nama lengkap" required><input name="username" placeholder="Username" required><input name="password" type="password" placeholder="Password (kosongkan jika tetap)"><select name="role"><option>kasir</option><option>admin</option></select><select name="status"><option>aktif</option><option>nonaktif</option></select><button>Simpan akun</button></form><div class="scroll" id="daftarUser"></div></section>
-</main><script src="config.js"></script><script src="javascript.js"></script></body></html>
+<div id="login" class="gelap" style="min-height:100vh;padding:16px"><div class="card login"><h1>📸 Kafa Studio</h1><!-- LOGIN -->
+<form onsubmit="masuk(event)"><input name="username" placeholder="Username" required><input name="password" type="password" placeholder="Password" required><button>Masuk</button></form></div></div>
+<div id="app" hidden><nav id="nav"></nav><main>
+<section id="kasir" class="card"><h2>Pesanan baru</h2><!-- KASIR -->
+<form id="fk" onsubmit="bayar(event)" oninput="hitung()"><input name="nama_pelanggan" placeholder="Nama / no. WA"><select name="nama_paket" id="pp"></select><input name="add_on_cetak" type="number" min="0" placeholder="Cetak ekstra"><select name="metode_bayar"><option>tunai</option><option>qris</option><option>transfer</option><option>debit</option></select><input name="uang_bayar" type="number" min="0" placeholder="Uang diterima"><button id="ok">Terima pembayaran</button></form>
+<p>Total <span class="besar" id="total">Rp0</span></p><p id="cepat"></p><p id="kembali" class="besar"></p><h2 id="kode"></h2></section>
+<section id="antrean" class="card scroll"></section><section id="riwayat" class="card scroll"></section>
+<section id="shift" class="card"><h2>Tutup shift</h2><form onsubmit="tutup(event)"><input name="uang" type="number" min="0" placeholder="Uang di laci" required><button>Tutup shift</button></form><p id="hs"></p></section>
+<section id="laporan" class="card"></section>
+<section id="paket" class="card"><h2>Paket dan harga</h2><form onsubmit="kirimForm(event,'simpanPaket')"><input name="nama_paket" placeholder="Nama paket" required><input name="harga" type="number" placeholder="Harga" required><input name="qty_cetak" type="number" placeholder="Jumlah cetak" required><input name="harga_addon" type="number" placeholder="Harga ekstra" required><input name="durasi_detik" type="number" placeholder="Durasi (detik)" required><button>Simpan paket</button></form></section>
+<section id="frame" class="card"><h2>Frame</h2><!-- ADMIN: tambah frame + atur posisi -->
+<p>Pilih gambar, lalu seret 4 kotak di posisi foto, berurutan dari pose 1.</p><p id="lf"></p>
+<p><input id="fn" placeholder="Nama frame"> <input id="ff" type="file" accept="image/png,image/jpeg"></p>
+<p><label><input type="checkbox" id="ganda" onchange="lukis()"> Strip ganda (salin ke sisi kanan)</label> <button onclick="kotak.pop();lukis()">Hapus kotak terakhir</button> <button onclick="simpanFrame()">Simpan frame</button></p><canvas id="cv"></canvas></section>
+<section id="users" class="card"><h2>Pengguna</h2><form onsubmit="kirimForm(event,'simpanUser')"><input name="nama_lengkap" placeholder="Nama lengkap" required><input name="username" placeholder="Username" required><input name="password" type="password" placeholder="Password (kosong = tetap)"><select name="role"><option>kasir</option><option>admin</option></select><select name="status"><option>aktif</option><option>nonaktif</option></select><button>Simpan akun</button></form><div id="du" class="scroll"></div></section>
+<section id="logs" class="card scroll"></section>
+</main></div><script src="config.js"></script><script src="javascript.js"></script></body></html>
