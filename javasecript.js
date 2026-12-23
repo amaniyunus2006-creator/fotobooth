@@ -1,0 +1,461 @@
+let me, paket = [], kotak = [], terpilih = -1, modeDrag = null, offsetDrag = [0, 0];
+let img = new Image(), gambarBaru, awal, driveFrames = [], frameAktifId = null;
+
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const call = (a, d) => api(a, d, me.token);
+const rp = n => 'Rp' + Number(n || 0).toLocaleString('id');
+const data = f => Object.fromEntries(new FormData(f));
+
+window.onunhandledrejection = e => alert(e.reason?.message || e.reason);
+
+// [id section, label menu, role]
+const MENU = [
+  ['kasir', '💵 Transaksi'],
+  ['antrean', '🎟️ Antrean'],
+  ['riwayat', '🖼️ Riwayat & reprint'],
+  ['shift', '🔐 Tutup shift'],
+  ['laporan', '📈 Laporan', 1],
+  ['paket', '📦 Paket', 1],
+  ['frame', '🎨 Frame', 1],
+  ['users', '👥 Pengguna', 1],
+  ['logs', '🕘 Log', 1]
+];
+
+const tabel = (k, r, aksi) =>
+  `<table><tr>${k.map(x => `<th>${x.replace(/_/g, ' ')}</th>`).join('')}${aksi ? '<th>Aksi</th>' : ''}</tr>` +
+  r.map((o, i) => `<tr>${k.map(x => `<td>${esc(o[x])}</td>`).join('')}${aksi ? `<td>${aksi(o, i)}</td>` : ''}</tr>`).join('') +
+  `</table>`;
+
+async function masuk(e) {
+  e.preventDefault();
+  me = await api('login', data(e.target));
+  $('#login').hidden = true;
+  $('#app').hidden = false;
+  $('#nav').innerHTML =
+    `<h3>${esc(me.nama)}</h3>` +
+    MENU.filter(m => !m[2] || me.role === 'admin')
+      .map(m => `<button id="m-${m[0]}" onclick="buka('${m[0]}')">${m[1]}</button>`).join('') +
+    '<a href="foto.html" target="_blank">Buka layar booth</a>' +
+    '<button onclick="location.reload()">Keluar</button>';
+  buka('kasir');
+}
+
+let riw = [];
+async function buka(id) {
+  MENU.forEach(([m]) => {
+    $('#' + m).hidden = m !== id;
+    const b = $('#m-' + m);
+    if (b) b.className = m === id ? 'on' : '';
+  });
+  if (id === 'kasir') {
+    paket = await call('paket');
+    $('#pp').innerHTML = paket.map(p => `<option>${esc(p.nama_paket)}</option>`).join('');
+    hitung();
+  }
+  if (id === 'antrean') {
+    $('#antrean').innerHTML = '<h2>Antrean</h2>' + tabel(
+      ['nama_pelanggan', 'kode_sesi', 'nama_paket', 'status_sesi'],
+      await call('transaksi'),
+      o => [['aktif', 'Panggil'], ['menunggu', 'Jeda'], ['expired', 'Hentikan'], ...(me.role === 'admin' ? [['batal', 'Void']] : [])]
+        .map(([s, l]) => `<button onclick="ubah('${esc(o.id_transaksi)}','${s}')">${l}</button>`).join(' ')
+    );
+  }
+  if (id === 'riwayat') {
+    riw = await call('riwayat');
+    $('#riwayat').innerHTML = '<h2>Riwayat foto</h2>' + tabel(
+      ['id_transaksi', 'nama_frame', 'filter', 'status_kirim'],
+      riw,
+      (o, i) => `<a href="${esc(o.link_hasil_utama)}" target="_blank">Buka / cetak ulang</a> <button onclick="reprint(${i})">Catat reprint</button> <button onclick="wa(${i})">WhatsApp</button>`
+    );
+  }
+  if (id === 'users') $('#du').innerHTML = tabel(['username', 'nama_lengkap', 'role', 'status'], await call('users'));
+  if (id === 'logs') $('#logs').innerHTML = '<h2>Log aktivitas</h2>' + tabel(['waktu', 'id_user', 'aksi', 'id_referensi', 'keterangan'], await call('logs'));
+  if (id === 'frame') await muatDaftarFrame();
+  if (id === 'laporan') {
+    const t = (await call('transaksi')).filter(x => x.status_bayar === 'lunas');
+    const grup = (j, f) => '<h3>' + j + '</h3>' + Object.entries(
+      t.reduce((o, x) => (o[f(x)] = (o[f(x)] || 0) + Number(x.total_harga), o), {})
+    ).map(([k, v]) => `${esc(k)}: <b>${rp(v)}</b><br>`).join('');
+    $('#laporan').innerHTML =
+      `<h2>Laporan</h2><p class="besar">${rp(t.reduce((n, x) => n + Number(x.total_harga), 0))}</p>` +
+      grup('Harian', x => x.tanggal.slice(0, 10)) +
+      grup('Bulanan', x => x.tanggal.slice(0, 7)) +
+      grup('Metode', x => x.metode_bayar) +
+      grup('Jam ramai', x => x.tanggal.slice(11, 13) + '.00');
+  }
+}
+
+// ---------- kasir ----------
+function hitung() {
+  const f = $('#fk'), p = paket.find(x => x.nama_paket === f.nama_paket.value);
+  if (!p) return;
+  const total = Number(p.harga) + Math.max(0, Math.floor(f.add_on_cetak.value || 0)) * Number(p.harga_addon);
+  const tunai = f.metode_bayar.value === 'tunai';
+  const sisa = Number(f.uang_bayar.value) - total;
+  $('#total').textContent = rp(total);
+  f.uang_bayar.hidden = !tunai;
+  $('#cepat').innerHTML = tunai
+    ? [...new Set([total, 50000, 100000, 200000])].filter(n => n >= total)
+        .map(n => `<button type="button" onclick="uang(${n})">${n === total ? 'Uang pas' : rp(n)}</button>`).join(' ')
+    : '';
+  $('#kembali').textContent = !tunai ? '' : sisa < 0 ? 'Kurang ' + rp(-sisa) : 'Kembali ' + rp(sisa);
+  $('#ok').disabled = tunai && sisa < 0;
+}
+function uang(n) { $('#fk').uang_bayar.value = n; hitung(); }
+async function bayar(e) {
+  e.preventDefault(); $('#ok').disabled = true;
+  try {
+    const t = await call('buatTrx', data(e.target));
+    $('#kode').textContent = `Kode sesi ${t.kode_sesi}. ${t.catatan || ''}`;
+    e.target.reset();
+  } finally { hitung(); }
+}
+async function ubah(id, status) { if (confirm(status + ' ' + id + '?')) { await call('status', { id, status }); buka('antrean'); } }
+async function reprint(i) { await call('reprint', { id: riw[i].id_transaksi }); alert('Reprint dicatat'); }
+async function wa(i) {
+  const no = prompt('Nomor WA (62...)');
+  if (!no) return;
+  window.open(`https://wa.me/${no.replace(/\D/g, '')}?text=${encodeURIComponent('Foto kamu: ' + riw[i].link_folder_drive)}`);
+  await call('kirim', { id: riw[i].id_riwayat });
+}
+async function tutup(e) {
+  e.preventDefault();
+  const r = await call('shift', data(e.target));
+  $('#hs').textContent = `Sistem ${rp(r.total_tunai_sistem)}, fisik ${rp(r.uang_fisik)}, selisih ${rp(r.selisih)}`;
+}
+async function kirimForm(e, a) {
+  e.preventDefault(); const f = e.target;
+  await call(a, data(f)); f.reset(); alert('Tersimpan');
+  if (a === 'simpanUser') buka('users');
+}
+
+// ---------- FRAME STUDIO: Google Drive, Multi-Slot, Drag/Resize/Delete, Font & Timestamp ----------
+const cv = $('#cv');
+
+function fontDefault() {
+  return {
+    family: $('#f-family')?.value || "'Plus Jakarta Sans', sans-serif",
+    size: Number($('#f-size')?.value || 22),
+    color: $('#f-color')?.value || '#ffffff',
+    style: $('#f-style')?.value || 'normal',
+    align: $('#f-align')?.value || 'left',
+    pos: $('#f-pos')?.value || 'bottom',
+    dateFmt: $('#f-datefmt')?.value || 'datetime',
+    caption: $('#f-caption')?.value || ''
+  };
+}
+
+function buatSlot(x, y, w, h, font) {
+  return { x, y, w, h, font: { ...fontDefault(), ...(font || {}) } };
+}
+
+function formatTanggalWaktu(fmt) {
+  const d = new Date();
+  const pad = n => String(n).padStart(2, '0');
+  const tgl = `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`;
+  const jam = `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  if (fmt === 'none') return '';
+  if (fmt === 'date') return tgl;
+  if (fmt === 'datetime') return `${tgl} ${jam}`;
+  if (fmt === 'iso') return d.toLocaleString('id-ID');
+  return '';
+}
+
+function normalisasiSlots(rawSlots) {
+  if (!Array.isArray(rawSlots)) return [];
+  return rawSlots.map(s => {
+    if (Array.isArray(s)) return buatSlot(s[0], s[1], s[2], s[3]);
+    return buatSlot(s.x ?? 0.08, s.y ?? 0.08, s.w ?? 0.35, s.h ?? 0.25, s.font);
+  });
+}
+
+async function muatDaftarFrame() {
+  driveFrames = await call('frames');
+  $('#lf').textContent = driveFrames.length ? `${driveFrames.length} frame di Drive` : 'Belum ada frame';
+  $('#drive-frames').innerHTML = driveFrames.map((f, idx) => {
+    const thumb = f.preview_url || f.link_gambar || f.gambar || '';
+    const active = (f.id_frame || f.nama_frame) === frameAktifId ? 'active' : '';
+    return `<button type="button" class="drive-item ${active}" onclick="pilihFrameDrive(${idx})">
+      <img src="${esc(thumb)}" alt="${esc(f.nama_frame)}" onerror="this.style.opacity='.25'">
+      <div class="name">${esc(f.nama_frame)}</div>
+    </button>`;
+  }).join('') || '<p class="muted">Tidak ada frame tersimpan di Google Drive.</p>';
+}
+
+function pilihFrameDrive(idx) {
+  const f = driveFrames[idx];
+  if (!f) return;
+  frameAktifId = f.id_frame || f.nama_frame;
+  $('#fn').value = f.nama_frame || '';
+  gambarBaru = null;
+  const src = f.gambar || f.link_gambar || f.preview_url;
+  img = new Image();
+  img.crossOrigin = 'anonymous';
+  img.onload = () => {
+    cv.width = img.naturalWidth || 1080;
+    cv.height = img.naturalHeight || 1920;
+    kotak = normalisasiSlots(f.slots);
+    terpilih = kotak.length ? 0 : -1;
+    sinkUIFromSlot();
+    lukis();
+    renderDaftarSlot();
+  };
+  img.src = src;
+  muatDaftarFrame();
+}
+
+$('#ff').onchange = e => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  frameAktifId = null;
+  const r = new FileReader();
+  r.onload = () => {
+    gambarBaru = r.result;
+    img = new Image();
+    img.onload = () => {
+      cv.width = img.naturalWidth || 1080;
+      cv.height = img.naturalHeight || 1920;
+      kotak = [];
+      terpilih = -1;
+      lukis();
+      renderDaftarSlot();
+    };
+    img.src = gambarBaru;
+  };
+  r.readAsDataURL(file);
+};
+
+function titik(e) {
+  const r = cv.getBoundingClientRect();
+  return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height];
+}
+
+function semua() {
+  if (!$('#ganda')?.checked) return kotak;
+  return [
+    ...kotak,
+    ...kotak.map(k => ({ ...k, x: k.x + 0.5, font: { ...k.font } }))
+  ];
+}
+
+function lukis() {
+  const g = cv.getContext('2d');
+  g.clearRect(0, 0, cv.width, cv.height);
+  if (img.complete && img.naturalWidth) g.drawImage(img, 0, 0, cv.width, cv.height);
+  else { g.fillStyle = '#efeaff'; g.fillRect(0, 0, cv.width, cv.height); }
+
+  const list = semua();
+  list.forEach((k, i) => {
+    const isOrig = i < kotak.length;
+    const isSel = isOrig && i === terpilih;
+    const x = k.x * cv.width, y = k.y * cv.height, w = k.w * cv.width, h = k.h * cv.height;
+
+    g.fillStyle = isSel ? 'rgba(255, 61, 119, 0.28)' : 'rgba(91, 61, 245, 0.28)';
+    g.fillRect(x, y, w, h);
+    g.lineWidth = isSel ? 4 : 2;
+    g.strokeStyle = isSel ? '#ff3d77' : '#5b3df5';
+    g.strokeRect(x, y, w, h);
+
+    // Handle resize di sudut kanan-bawah untuk kotak asli
+    if (isOrig) {
+      g.fillStyle = '#ffffff';
+      g.fillRect(x + w - 12, y + h - 12, 12, 12);
+      g.strokeRect(x + w - 12, y + h - 12, 12, 12);
+    }
+
+    // Badge nomor pose
+    const poseNo = (i % Math.max(1, kotak.length)) + 1;
+    g.fillStyle = isSel ? '#ff3d77' : '#5b3df5';
+    g.fillRect(x + 6, y + 6, 36, 26);
+    g.fillStyle = '#fff';
+    g.font = 'bold 15px sans-serif';
+    g.textAlign = 'left';
+    g.fillText(`#${poseNo}`, x + 12, y + 24);
+
+    // Teks font & tanggal/waktu di dalam kotak
+    const fn = k.font || fontDefault();
+    const tglStr = formatTanggalWaktu(fn.dateFmt);
+    const teks = [fn.caption, tglStr].filter(Boolean).join(' • ');
+    if (teks) {
+      g.save();
+      g.font = `${fn.style} ${fn.size}px ${fn.family}`;
+      g.fillStyle = fn.color;
+      g.textAlign = fn.align;
+      const tx = fn.align === 'left' ? x + 10 : fn.align === 'right' ? x + w - 10 : x + w / 2;
+      const ty = fn.pos === 'top' ? y + fn.size + 10 : fn.pos === 'center' ? y + h / 2 : y + h - 12;
+      g.fillText(teks, tx, ty, Math.max(20, w - 20));
+      g.restore();
+    }
+  });
+
+  $('#info-kotak').textContent = `Kotak: ${kotak.length} • Terpilih: ${terpilih >= 0 ? '#' + (terpilih + 1) : '-'}`;
+}
+
+function renderDaftarSlot() {
+  const el = $('#slot-list');
+  if (!kotak.length) {
+    el.innerHTML = '<p class="muted">Belum ada kotak. Seret di atas frame atau klik "+ Tambah kotak".</p>';
+    return;
+  }
+  el.innerHTML = kotak.map((k, i) => `
+    <div class="slot-row ${i === terpilih ? 'active' : ''}" onclick="pilihKotak(${i})">
+      <div>
+        <strong>Pose #${i + 1}</strong>
+        <small>${Math.round(k.w * 100)}% × ${Math.round(k.h * 100)}% • ${k.font?.size || 22}px</small>
+      </div>
+      <button type="button" class="danger" onclick="event.stopPropagation();hapusKotak(${i})">Hapus</button>
+    </div>
+  `).join('');
+}
+
+function pilihKotak(i) {
+  terpilih = i;
+  sinkUIFromSlot();
+  lukis();
+  renderDaftarSlot();
+}
+
+function tambahKotakDefault() {
+  const n = kotak.length;
+  const x = 0.08 + (n % 2) * 0.46;
+  const y = 0.08 + Math.floor(n / 2) * 0.22;
+  kotak.push(buatSlot(Math.min(x, 0.7), Math.min(y, 0.75), 0.36, 0.18));
+  terpilih = kotak.length - 1;
+  sinkUIFromSlot();
+  lukis();
+  renderDaftarSlot();
+}
+
+function hapusKotak(i) {
+  if (i < 0 || i >= kotak.length) return;
+  kotak.splice(i, 1);
+  terpilih = kotak.length ? Math.min(i, kotak.length - 1) : -1;
+  sinkUIFromSlot();
+  lukis();
+  renderDaftarSlot();
+}
+
+function hapusKotakTerpilih() {
+  if (terpilih < 0) return alert('Pilih kotak terlebih dahulu');
+  hapusKotak(terpilih);
+}
+
+function hapusSemuaKotak() {
+  if (!kotak.length || !confirm('Hapus semua kotak?')) return;
+  kotak = [];
+  terpilih = -1;
+  lukis();
+  renderDaftarSlot();
+}
+
+function sinkUIFromSlot() {
+  const k = kotak[terpilih];
+  if (!k?.font) return;
+  $('#f-family').value = k.font.family;
+  $('#f-size').value = k.font.size;
+  $('#f-color').value = k.font.color;
+  $('#f-style').value = k.font.style;
+  $('#f-align').value = k.font.align;
+  $('#f-pos').value = k.font.pos;
+  $('#f-datefmt').value = k.font.dateFmt;
+  $('#f-caption').value = k.font.caption;
+}
+
+function syncFontDariUI() {
+  const cfg = fontDefault();
+  if ($('#f-apply-all')?.checked) {
+    kotak.forEach(k => (k.font = { ...cfg }));
+  } else if (terpilih >= 0 && kotak[terpilih]) {
+    kotak[terpilih].font = { ...cfg };
+  }
+  lukis();
+  renderDaftarSlot();
+}
+
+function salinFontKeSemua() {
+  const cfg = fontDefault();
+  kotak.forEach(k => (k.font = { ...cfg }));
+  lukis();
+  renderDaftarSlot();
+}
+
+cv.onpointerdown = e => {
+  const [px, py] = titik(e);
+  awal = [px, py];
+
+  // Cek handle resize kotak terpilih dulu
+  if (terpilih >= 0 && kotak[terpilih]) {
+    const k = kotak[terpilih];
+    if (Math.abs(px - (k.x + k.w)) < 0.035 && Math.abs(py - (k.y + k.h)) < 0.035) {
+      modeDrag = 'resize';
+      return;
+    }
+  }
+
+  // Cek klik di dalam kotak yang ada
+  const hit = kotak.findIndex(k => px >= k.x && px <= k.x + k.w && py >= k.y && py <= k.y + k.h);
+  if (hit >= 0) {
+    terpilih = hit;
+    modeDrag = 'move';
+    offsetDrag = [px - kotak[hit].x, py - kotak[hit].y];
+    sinkUIFromSlot();
+    lukis();
+    renderDaftarSlot();
+    return;
+  }
+
+  modeDrag = 'create';
+};
+
+cv.onpointermove = e => {
+  if (!modeDrag) return;
+  const [px, py] = titik(e);
+  if (modeDrag === 'move' && terpilih >= 0) {
+    const k = kotak[terpilih];
+    k.x = Math.max(0, Math.min(1 - k.w, px - offsetDrag[0]));
+    k.y = Math.max(0, Math.min(1 - k.h, py - offsetDrag[1]));
+    lukis();
+  } else if (modeDrag === 'resize' && terpilih >= 0) {
+    const k = kotak[terpilih];
+    k.w = Math.max(0.05, Math.min(1 - k.x, px - k.x));
+    k.h = Math.max(0.05, Math.min(1 - k.y, py - k.y));
+    lukis();
+  }
+};
+
+cv.onpointerup = e => {
+  if (modeDrag === 'create' && awal) {
+    const [x, y] = titik(e);
+    const w = Math.abs(x - awal[0]), h = Math.abs(y - awal[1]);
+    if (w > 0.03 && h > 0.03) {
+      kotak.push(buatSlot(Math.min(x, awal[0]), Math.min(y, awal[1]), w, h));
+      terpilih = kotak.length - 1;
+      sinkUIFromSlot();
+      renderDaftarSlot();
+    }
+  }
+  modeDrag = null;
+  lukis();
+  renderDaftarSlot();
+};
+
+window.addEventListener('keydown', e => {
+  if ((e.key === 'Delete' || e.key === 'Backspace') && !$('#frame').hidden && document.activeElement.tagName !== 'INPUT' && terpilih >= 0) {
+    hapusKotak(terpilih);
+  }
+});
+
+async function simpanFrame() {
+  const nama = $('#fn').value.trim();
+  if (!nama) return alert('Isi nama frame dulu');
+  if (!kotak.length) return alert('Buat minimal 1 kotak dulu');
+  await call('simpanFrame', {
+    id_frame: frameAktifId,
+    nama_frame: nama,
+    gambar: gambarBaru,
+    slots: semua()
+  });
+  alert('Frame tersimpan');
+  await muatDaftarFrame();
+}

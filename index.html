@@ -1,19 +1,233 @@
-<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Kafa Studio</title><link rel="stylesheet" href="style.css"></head><body>
-<div id="login" class="gelap" style="min-height:100vh;padding:16px"><div class="card login"><h1>📸 Kafa Studio</h1><!-- LOGIN -->
-<form onsubmit="masuk(event)"><input name="username" placeholder="Username" required><input name="password" type="password" placeholder="Password" required><button>Masuk</button></form></div></div>
-<div id="app" hidden><nav id="nav"></nav><main>
-<section id="kasir" class="card"><h2>Pesanan baru</h2><!-- KASIR -->
-<form id="fk" onsubmit="bayar(event)" oninput="hitung()"><input name="nama_pelanggan" placeholder="Nama / no. WA"><select name="nama_paket" id="pp"></select><input name="add_on_cetak" type="number" min="0" placeholder="Cetak ekstra"><select name="metode_bayar"><option>tunai</option><option>qris</option><option>transfer</option><option>debit</option></select><input name="uang_bayar" type="number" min="0" placeholder="Uang diterima"><button id="ok">Terima pembayaran</button></form>
-<p>Total <span class="besar" id="total">Rp0</span></p><p id="cepat"></p><p id="kembali" class="besar"></p><h2 id="kode"></h2></section>
-<section id="antrean" class="card scroll"></section><section id="riwayat" class="card scroll"></section>
-<section id="shift" class="card"><h2>Tutup shift</h2><form onsubmit="tutup(event)"><input name="uang" type="number" min="0" placeholder="Uang di laci" required><button>Tutup shift</button></form><p id="hs"></p></section>
-<section id="laporan" class="card"></section>
-<section id="paket" class="card"><h2>Paket dan harga</h2><form onsubmit="kirimForm(event,'simpanPaket')"><input name="nama_paket" placeholder="Nama paket" required><input name="harga" type="number" placeholder="Harga" required><input name="qty_cetak" type="number" placeholder="Jumlah cetak" required><input name="harga_addon" type="number" placeholder="Harga ekstra" required><input name="durasi_detik" type="number" placeholder="Durasi (detik)" required><button>Simpan paket</button></form></section>
-<section id="frame" class="card"><h2>Frame</h2><!-- ADMIN: tambah frame + atur posisi -->
-<p>Pilih gambar, lalu seret 4 kotak di posisi foto, berurutan dari pose 1.</p><p id="lf"></p>
-<p><input id="fn" placeholder="Nama frame"> <input id="ff" type="file" accept="image/png,image/jpeg"></p>
-<p><label><input type="checkbox" id="ganda" onchange="lukis()"> Strip ganda (salin ke sisi kanan)</label> <button onclick="kotak.pop();lukis()">Hapus kotak terakhir</button> <button onclick="simpanFrame()">Simpan frame</button></p><canvas id="cv"></canvas></section>
-<section id="users" class="card"><h2>Pengguna</h2><form onsubmit="kirimForm(event,'simpanUser')"><input name="nama_lengkap" placeholder="Nama lengkap" required><input name="username" placeholder="Username" required><input name="password" type="password" placeholder="Password (kosong = tetap)"><select name="role"><option>kasir</option><option>admin</option></select><select name="status"><option>aktif</option><option>nonaktif</option></select><button>Simpan akun</button></form><div id="du" class="scroll"></div></section>
-<section id="logs" class="card scroll"></section>
-</main></div><script src="config.js"></script><script src="javascript.js"></script></body></html>
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>AY Studio</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="login" class="gelap auth-wrap">
+    <div class="card login">
+      <div class="brand-badge">AY • BOOTH OS</div>
+      <h1>📸 Kafa Studio</h1>
+      <p class="muted">Masuk untuk mengelola transaksi, antrean, dan frame booth.</p>
+      <form onsubmit="masuk(event)">
+        <input name="username" placeholder="Username" required>
+        <input name="password" type="password" placeholder="Password" required>
+        <button>Masuk</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="app" hidden>
+    <nav id="nav"></nav>
+    <main>
+      <section id="kasir" class="card">
+        <div class="sec-head">
+          <div>
+            <h2>Pesanan baru</h2>
+            <p class="muted">Buat transaksi cepat dan cetak kode sesi pelanggan.</p>
+          </div>
+        </div>
+        <form id="fk" onsubmit="bayar(event)" oninput="hitung()">
+          <input name="nama_pelanggan" placeholder="Nama / no. WA">
+          <select name="nama_paket" id="pp"></select>
+          <input name="add_on_cetak" type="number" min="0" placeholder="Cetak ekstra">
+          <select name="metode_bayar">
+            <option>tunai</option>
+            <option>qris</option>
+            <option>transfer</option>
+            <option>debit</option>
+          </select>
+          <input name="uang_bayar" type="number" min="0" placeholder="Uang diterima">
+          <button id="ok">Terima pembayaran</button>
+        </form>
+        <div class="kasir-summary">
+          <div><span class="label">Total</span><div class="besar" id="total">Rp0</div></div>
+          <div><span class="label">Kembalian</span><div id="kembali" class="besar"></div></div>
+        </div>
+        <p id="cepat" class="chip-row"></p>
+        <h2 id="kode" class="kode-sesi"></h2>
+      </section>
+
+      <section id="antrean" class="card scroll"></section>
+      <section id="riwayat" class="card scroll"></section>
+
+      <section id="shift" class="card">
+        <h2>Tutup shift</h2>
+        <form onsubmit="tutup(event)">
+          <input name="uang" type="number" min="0" placeholder="Uang di laci" required>
+          <button>Tutup shift</button>
+        </form>
+        <p id="hs" class="notice"></p>
+      </section>
+
+      <section id="laporan" class="card"></section>
+
+      <section id="paket" class="card">
+        <h2>Paket dan harga</h2>
+        <form onsubmit="kirimForm(event,'simpanPaket')">
+          <input name="nama_paket" placeholder="Nama paket" required>
+          <input name="harga" type="number" placeholder="Harga" required>
+          <input name="qty_cetak" type="number" placeholder="Jumlah cetak" required>
+          <input name="harga_addon" type="number" placeholder="Harga ekstra" required>
+          <input name="durasi_detik" type="number" placeholder="Durasi (detik)" required>
+          <button>Simpan paket</button>
+        </form>
+      </section>
+
+      <section id="frame" class="card frame-studio">
+        <div class="sec-head">
+          <div>
+            <h2>Frame &amp; Slot Studio</h2>
+            <p class="muted">Upload frame atau pilih dari Google Drive, lalu atur kotak foto (bebas jumlahnya) dan tipografi tanggal/waktu di bawah preview.</p>
+          </div>
+          <div class="frame-actions-top">
+            <button type="button" class="ghost" onclick="muatDaftarFrame()">↻ Refresh Drive</button>
+            <button type="button" onclick="simpanFrame()">Simpan frame</button>
+          </div>
+        </div>
+
+        <!-- Daftar Frame dari Google Drive -->
+        <div class="drive-panel">
+          <div class="panel-title">
+            <span>☁️ Frame di Google Drive</span>
+            <small id="lf" class="muted">Memuat...</small>
+          </div>
+          <div id="drive-frames" class="drive-grid"></div>
+        </div>
+
+        <!-- Baris Upload & Nama Frame -->
+        <div class="upload-bar">
+          <input id="fn" placeholder="Nama frame (mis. Strip Pastel 01)">
+          <label class="file-btn">
+            <span>Pilih gambar PNG/JPG</span>
+            <input id="ff" type="file" accept="image/png,image/jpeg" hidden>
+          </label>
+          <label class="check-pill">
+            <input type="checkbox" id="ganda" onchange="lukis()">
+            <span>Strip ganda (salin ke kanan)</span>
+          </label>
+        </div>
+
+        <!-- 1. Canvas Preview Frame di atas -->
+        <div class="canvas-stage">
+          <canvas id="cv"></canvas>
+        </div>
+
+        <!-- 2. Rectangle & Kontrol Font / Timestamp di BAWAH frame -->
+        <div class="rect-dock">
+          <div class="dock-toolbar">
+            <div class="tool-group">
+              <button type="button" class="ghost" onclick="tambahKotakDefault()">+ Tambah kotak</button>
+              <button type="button" class="danger" onclick="hapusKotakTerpilih()">Hapus kotak terpilih</button>
+              <button type="button" class="ghost" onclick="hapusSemuaKotak()">Reset semua</button>
+            </div>
+            <div class="tool-group">
+              <span class="pill" id="info-kotak">Kotak: 0 • Terpilih: -</span>
+              <span class="pill">Drag: geser • Pojok: resize • Del: hapus</span>
+            </div>
+          </div>
+
+          <div class="dock-grid">
+            <!-- Daftar semua kotak agar mudah dipilih & dihapus -->
+            <div class="subcard">
+              <h3>Daftar Rectangle Pose</h3>
+              <div id="slot-list" class="slot-list"></div>
+            </div>
+
+            <!-- Pengaturan Font, Tanggal & Waktu untuk Rectangle -->
+            <div class="subcard">
+              <h3>Style Font &amp; Timestamp Rectangle</h3>
+              <div class="font-grid">
+                <label>
+                  <span>Jenis Font</span>
+                  <select id="f-family" onchange="syncFontDariUI()">
+                    <option value="'Plus Jakarta Sans', sans-serif">Plus Jakarta Sans</option>
+                    <option value="'Fraunces', serif">Fraunces (Serif)</option>
+                    <option value="'Courier New', monospace">Monospace / Retro</option>
+                    <option value="Georgia, serif">Georgia Classic</option>
+                    <option value="Arial, sans-serif">Arial Clean</option>
+                  </select>
+                </label>
+                <label>
+                  <span>Ukuran (px)</span>
+                  <input id="f-size" type="number" min="10" max="160" value="22" oninput="syncFontDariUI()">
+                </label>
+                <label>
+                  <span>Warna Teks</span>
+                  <input id="f-color" type="color" value="#ffffff" oninput="syncFontDariUI()">
+                </label>
+                <label>
+                  <span>Gaya</span>
+                  <select id="f-style" onchange="syncFontDariUI()">
+                    <option value="normal">Normal</option>
+                    <option value="bold">Bold</option>
+                    <option value="italic">Italic</option>
+                    <option value="bold italic">Bold Italic</option>
+                  </select>
+                </label>
+                <label>
+                  <span>Perataan</span>
+                  <select id="f-align" onchange="syncFontDariUI()">
+                    <option value="left">Kiri</option>
+                    <option value="center">Tengah</option>
+                    <option value="right">Kanan</option>
+                  </select>
+                </label>
+                <label>
+                  <span>Posisi Teks</span>
+                  <select id="f-pos" onchange="syncFontDariUI()">
+                    <option value="bottom">Bawah kotak</option>
+                    <option value="top">Atas kotak</option>
+                    <option value="center">Tengah kotak</option>
+                  </select>
+                </label>
+                <label class="span-2">
+                  <span>Format Tanggal &amp; Waktu</span>
+                  <select id="f-datefmt" onchange="syncFontDariUI()">
+                    <option value="none">Tanpa tanggal/waktu</option>
+                    <option value="date">Tanggal saja (DD/MM/YYYY)</option>
+                    <option value="datetime">Tanggal &amp; Jam (DD/MM/YYYY HH:mm)</option>
+                    <option value="iso">ID Lokal Lengkap</option>
+                  </select>
+                </label>
+                <label class="span-2">
+                  <span>Label / Caption Tambahan</span>
+                  <input id="f-caption" placeholder="Contoh: Pose #1 • Kafa Studio" oninput="syncFontDariUI()">
+                </label>
+              </div>
+              <div class="font-actions">
+                <label class="check-pill">
+                  <input type="checkbox" id="f-apply-all" checked>
+                  <span>Terapkan ke semua kotak</span>
+                </label>
+                <button type="button" class="ghost" onclick="salinFontKeSemua()">Salin ke semua</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="users" class="card">
+        <h2>Pengguna</h2>
+        <form onsubmit="kirimForm(event,'simpanUser')">
+          <input name="nama_lengkap" placeholder="Nama lengkap" required>
+          <input name="username" placeholder="Username" required>
+          <input name="password" type="password" placeholder="Password (kosong = tetap)">
+          <select name="role"><option>kasir</option><option>admin</option></select>
+          <select name="status"><option>aktif</option><option>nonaktif</option></select>
+          <button>Simpan akun</button>
+        </form>
+        <div id="du" class="scroll"></div>
+      </section>
+
+      <section id="logs" class="card scroll"></section>
+    </main>
+  </div>
+
+  <script src="config.js"></script>
+  <script src="javascript.js"></script>
+</body>
+</html>
