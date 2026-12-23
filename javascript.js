@@ -3,12 +3,16 @@ let img = new Image(), gambarBaru, awal, driveFrames = [], frameAktifId = null;
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
-const call = (a, d) => api(a, d, me?.token || '');
+const call = (a, d) => api(a, d, me.token).catch(err => {
+  if (/Sesi login habis/.test(err.message)) { alert(err.message); location.reload(); }
+  throw err;
+});
 const rp = n => 'Rp' + Number(n || 0).toLocaleString('id');
 const data = f => Object.fromEntries(new FormData(f));
 
 window.onunhandledrejection = e => alert(e.reason?.message || e.reason);
 
+// [id section, label menu, role]
 const MENU = [
   ['kasir', '💵 Transaksi'],
   ['antrean', '🎟️ Antrean'],
@@ -28,29 +32,20 @@ const tabel = (k, r, aksi) =>
 
 async function masuk(e) {
   e.preventDefault();
-  const errEl = $('#login-err');
-  const btn = $('#btn-login');
-  errEl.hidden = true;
-  btn.disabled = true;
-  try {
-    const payload = data(e.target);
-    payload.username = String(payload.username || '').trim();
-    me = await api('login', payload);
-    $('#login').hidden = true;
-    $('#app').hidden = false;
-    $('#nav').innerHTML =
-      `<h3>${esc(me.nama)}</h3>` +
-      MENU.filter(m => !m[2] || me.role === 'admin')
-        .map(m => `<button id="m-${m[0]}" onclick="buka('${m[0]}')">${m[1]}</button>`).join('') +
-      '<a href="foto.html" target="_blank">Buka layar booth</a>' +
-      '<button onclick="location.reload()">Keluar</button>';
-    buka('kasir');
-  } catch (err) {
-    errEl.textContent = err.message || 'Gagal login';
-    errEl.hidden = false;
-  } finally {
-    btn.disabled = false;
-  }
+  const b = $('#btn-login'), err = $('#login-err');
+  b.disabled = true; err.hidden = true;
+  try { me = await api('login', data(e.target)); }
+  catch (x) { err.textContent = x.message; err.hidden = false; return; }
+  finally { b.disabled = false; }
+  $('#login').hidden = true;
+  $('#app').hidden = false;
+  $('#nav').innerHTML =
+    `<h3>${esc(me.nama)}</h3>` +
+    MENU.filter(m => !m[2] || me.role === 'admin')
+      .map(m => `<button id="m-${m[0]}" onclick="buka('${m[0]}')">${m[1]}</button>`).join('') +
+    '<a href="foto.html" target="_blank">Buka layar booth</a>' +
+    '<button onclick="location.reload()">Keluar</button>';
+  buka('kasir');
 }
 
 let riw = [];
@@ -68,7 +63,7 @@ async function buka(id) {
   if (id === 'antrean') {
     $('#antrean').innerHTML = '<h2>Antrean</h2>' + tabel(
       ['nama_pelanggan', 'kode_sesi', 'nama_paket', 'status_sesi'],
-      await call('transaksi'),
+      (await call('transaksi')).filter(t => t.status_sesi !== 'selesai' && t.status_bayar !== 'batal'),
       o => [['aktif', 'Panggil'], ['menunggu', 'Jeda'], ['expired', 'Hentikan'], ...(me.role === 'admin' ? [['batal', 'Void']] : [])]
         .map(([s, l]) => `<button onclick="ubah('${esc(o.id_transaksi)}','${s}')">${l}</button>`).join(' ')
     );
@@ -98,6 +93,7 @@ async function buka(id) {
   }
 }
 
+// ---------- kasir ----------
 function hitung() {
   const f = $('#fk'), p = paket.find(x => x.nama_paket === f.nama_paket.value);
   if (!p) return;
@@ -127,7 +123,7 @@ async function reprint(i) { await call('reprint', { id: riw[i].id_transaksi }); 
 async function wa(i) {
   const no = prompt('Nomor WA (62...)');
   if (!no) return;
-  window.open(`https://wa.me/${no.replace(/\D/g, '')}?text=${encodeURIComponent('Foto kamu: ' + riw[i].link_folder_drive)}`);
+  window.open(`https://wa.me/${no.replace(/\D/g, '').replace(/^0/, '62')}?text=${encodeURIComponent('Foto kamu: ' + riw[i].link_folder_drive)}`);
   await call('kirim', { id: riw[i].id_riwayat });
 }
 async function tutup(e) {
@@ -141,43 +137,63 @@ async function kirimForm(e, a) {
   if (a === 'simpanUser') buka('users');
 }
 
-// ---------- FRAME STUDIO ----------
+// ---------- FRAME STUDIO: Google Drive, Multi-Slot, Drag/Resize/Delete, Font & Timestamp ----------
 const cv = $('#cv');
-const fontDefault = () => ({
-  family: $('#f-family')?.value || "'Plus Jakarta Sans', sans-serif",
-  size: Number($('#f-size')?.value || 22),
-  color: $('#f-color')?.value || '#ffffff',
-  style: $('#f-style')?.value || 'normal',
-  align: $('#f-align')?.value || 'left',
-  pos: $('#f-pos')?.value || 'bottom',
-  dateFmt: $('#f-datefmt')?.value || 'datetime',
-  caption: $('#f-caption')?.value || ''
-});
-const buatSlot = (x, y, w, h, font) => ({ x, y, w, h, font: { ...fontDefault(), ...(font || {}) } });
+
+function fontDefault() {
+  return {
+    family: $('#f-family')?.value || "'Plus Jakarta Sans', sans-serif",
+    size: Number($('#f-size')?.value || 22),
+    color: $('#f-color')?.value || '#ffffff',
+    style: $('#f-style')?.value || 'normal',
+    align: $('#f-align')?.value || 'left',
+    pos: $('#f-pos')?.value || 'bottom',
+    dateFmt: $('#f-datefmt')?.value || 'datetime',
+    caption: $('#f-caption')?.value || ''
+  };
+}
+
+function buatSlot(x, y, w, h, font) {
+  return { x, y, w, h, font: { ...fontDefault(), ...(font || {}) } };
+}
+
 function formatTanggalWaktu(fmt) {
-  const d = new Date(), p = n => String(n).padStart(2, '0');
-  const tgl = `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()}`, jam = `${p(d.getHours())}:${p(d.getMinutes())}`;
+  const d = new Date();
+  const pad = n => String(n).padStart(2, '0');
+  const tgl = `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`;
+  const jam = `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  if (fmt === 'none') return '';
   if (fmt === 'date') return tgl;
   if (fmt === 'datetime') return `${tgl} ${jam}`;
   if (fmt === 'iso') return d.toLocaleString('id-ID');
   return '';
 }
-const normalisasiSlots = raw => Array.isArray(raw)
-  ? raw.map(s => Array.isArray(s) ? buatSlot(s[0], s[1], s[2], s[3]) : buatSlot(s.x ?? .08, s.y ?? .08, s.w ?? .35, s.h ?? .25, s.font))
-  : [];
+
+function normalisasiSlots(rawSlots) {
+  if (!Array.isArray(rawSlots)) return [];
+  const semuaSlot = aturPose(rawSlots);
+  const asli = semuaSlot.filter((s, i) => semuaSlot.findIndex(o => o.pose === s.pose) === i);
+  $('#ganda').checked = asli.length < semuaSlot.length;
+  return asli.map(s => {
+    return buatSlot(s.x ?? 0.08, s.y ?? 0.08, s.w ?? 0.35, s.h ?? 0.25, s.font);
+  });
+}
 
 async function muatDaftarFrame() {
   driveFrames = await call('frames');
+  tampilDaftarFrame();
+}
+
+function tampilDaftarFrame() {
   $('#lf').textContent = driveFrames.length ? `${driveFrames.length} frame di Drive` : 'Belum ada frame';
   $('#drive-frames').innerHTML = driveFrames.map((f, idx) => {
-    const thumb = f.gambar || f.preview_url || f.link_gambar || '';
+    const thumb = f.gambar;
     const active = (f.id_frame || f.nama_frame) === frameAktifId ? 'active' : '';
     return `<button type="button" class="drive-item ${active}" onclick="pilihFrameDrive(${idx})">
       <img src="${esc(thumb)}" alt="${esc(f.nama_frame)}" onerror="this.style.opacity='.25'">
       <div class="name">${esc(f.nama_frame)}</div>
     </button>`;
   }).join('') || '<p class="muted">Tidak ada frame tersimpan di Google Drive.</p>';
-  renderDaftarSlot();
 }
 
 function pilihFrameDrive(idx) {
@@ -186,12 +202,11 @@ function pilihFrameDrive(idx) {
   frameAktifId = f.id_frame || f.nama_frame;
   $('#fn').value = f.nama_frame || '';
   gambarBaru = null;
-  const src = f.gambar || f.link_gambar || f.preview_url;
+  const src = f.gambar;
   img = new Image();
-  img.crossOrigin = 'anonymous';
   img.onload = () => {
     cv.width = img.naturalWidth || 1080;
-    cv.height = img.naturalHeight || 1440;
+    cv.height = img.naturalHeight || 1920;
     kotak = normalisasiSlots(f.slots);
     terpilih = kotak.length ? 0 : -1;
     sinkUIFromSlot();
@@ -199,20 +214,21 @@ function pilihFrameDrive(idx) {
     renderDaftarSlot();
   };
   img.src = src;
-  muatDaftarFrame();
+  tampilDaftarFrame();
 }
 
 $('#ff').onchange = e => {
   const file = e.target.files?.[0];
   if (!file) return;
   frameAktifId = null;
+  $('#ganda').checked = false;
   const r = new FileReader();
   r.onload = () => {
     gambarBaru = r.result;
     img = new Image();
     img.onload = () => {
       cv.width = img.naturalWidth || 1080;
-      cv.height = img.naturalHeight || 1440;
+      cv.height = img.naturalHeight || 1920;
       kotak = [];
       terpilih = -1;
       lukis();
@@ -223,8 +239,17 @@ $('#ff').onchange = e => {
   r.readAsDataURL(file);
 };
 
-const titik = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]; };
-const semua = () => $('#ganda')?.checked ? [...kotak, ...kotak.map(k => ({ ...k, x: k.x + .5, font: { ...k.font } }))] : kotak;
+function titik(e) {
+  const r = cv.getBoundingClientRect();
+  const c = v => Math.max(0, Math.min(1, v));
+  return [c((e.clientX - r.left) / r.width), c((e.clientY - r.top) / r.height)];
+}
+
+function semua() {
+  const asli = kotak.map((k, pose) => ({ ...k, pose }));
+  if (!$('#ganda')?.checked) return asli;
+  return [...asli, ...asli.map(k => ({ ...k, x: k.x + 0.5, font: { ...k.font } }))];
+}
 
 function lukis() {
   const g = cv.getContext('2d');
@@ -232,99 +257,222 @@ function lukis() {
   if (img.complete && img.naturalWidth) g.drawImage(img, 0, 0, cv.width, cv.height);
   else { g.fillStyle = '#efeaff'; g.fillRect(0, 0, cv.width, cv.height); }
 
-  semua().forEach((k, i) => {
-    const isOrig = i < kotak.length, isSel = isOrig && i === terpilih;
+  const list = semua();
+  list.forEach((k, i) => {
+    const isOrig = i < kotak.length;
+    const isSel = isOrig && i === terpilih;
     const x = k.x * cv.width, y = k.y * cv.height, w = k.w * cv.width, h = k.h * cv.height;
-    g.fillStyle = isSel ? 'rgba(255,61,119,.28)' : 'rgba(91,61,245,.28)';
+
+    g.fillStyle = isSel ? 'rgba(255, 61, 119, 0.28)' : 'rgba(91, 61, 245, 0.28)';
     g.fillRect(x, y, w, h);
     g.lineWidth = isSel ? 4 : 2;
     g.strokeStyle = isSel ? '#ff3d77' : '#5b3df5';
     g.strokeRect(x, y, w, h);
-    if (isOrig) { g.fillStyle = '#fff'; g.fillRect(x + w - 12, y + h - 12, 12, 12); g.strokeRect(x + w - 12, y + h - 12, 12, 12); }
 
+    // Handle resize di sudut kanan-bawah untuk kotak asli
+    if (isOrig) {
+      g.fillStyle = '#ffffff';
+      g.fillRect(x + w - 12, y + h - 12, 12, 12);
+      g.strokeRect(x + w - 12, y + h - 12, 12, 12);
+    }
+
+    // Badge nomor pose
     const poseNo = (i % Math.max(1, kotak.length)) + 1;
     g.fillStyle = isSel ? '#ff3d77' : '#5b3df5';
     g.fillRect(x + 6, y + 6, 36, 26);
-    g.fillStyle = '#fff'; g.font = 'bold 15px sans-serif'; g.textAlign = 'left';
+    g.fillStyle = '#fff';
+    g.font = 'bold 15px sans-serif';
+    g.textAlign = 'left';
     g.fillText(`#${poseNo}`, x + 12, y + 24);
 
-    const fn = k.font || fontDefault(), teks = [fn.caption, formatTanggalWaktu(fn.dateFmt)].filter(Boolean).join(' • ');
+    // Teks font & tanggal/waktu di dalam kotak
+    const fn = k.font || fontDefault();
+    const tglStr = formatTanggalWaktu(fn.dateFmt);
+    const teks = [fn.caption, tglStr].filter(Boolean).join(' • ');
     if (teks) {
       g.save();
       g.font = `${fn.style} ${fn.size}px ${fn.family}`;
-      g.fillStyle = fn.color; g.textAlign = fn.align;
+      g.fillStyle = fn.color;
+      g.textAlign = fn.align;
       const tx = fn.align === 'left' ? x + 10 : fn.align === 'right' ? x + w - 10 : x + w / 2;
       const ty = fn.pos === 'top' ? y + fn.size + 10 : fn.pos === 'center' ? y + h / 2 : y + h - 12;
       g.fillText(teks, tx, ty, Math.max(20, w - 20));
       g.restore();
     }
   });
+
   $('#info-kotak').textContent = `Kotak: ${kotak.length} • Terpilih: ${terpilih >= 0 ? '#' + (terpilih + 1) : '-'}`;
 }
 
 function renderDaftarSlot() {
   const el = $('#slot-list');
-  if (!kotak.length) { el.innerHTML = '<p class="muted">Belum ada kotak. Seret di atas frame atau klik "+ Tambah kotak".</p>'; return; }
+  if (!kotak.length) {
+    el.innerHTML = '<p class="muted">Belum ada kotak. Seret di atas frame atau klik "+ Tambah kotak".</p>';
+    return;
+  }
   el.innerHTML = kotak.map((k, i) => `
     <div class="slot-row ${i === terpilih ? 'active' : ''}" onclick="pilihKotak(${i})">
-      <div><strong>Pose #${i + 1}</strong><small>${Math.round(k.w * 100)}% × ${Math.round(k.h * 100)}% • ${k.font?.size || 22}px</small></div>
+      <div>
+        <strong>Pose #${i + 1}</strong>
+        <small>${Math.round(k.w * 100)}% × ${Math.round(k.h * 100)}% • ${k.font?.size || 22}px</small>
+      </div>
       <button type="button" class="danger" onclick="event.stopPropagation();hapusKotak(${i})">Hapus</button>
-    </div>`).join('');
+    </div>
+  `).join('');
 }
-function pilihKotak(i) { terpilih = i; sinkUIFromSlot(); lukis(); renderDaftarSlot(); }
+
+function pilihKotak(i) {
+  terpilih = i;
+  sinkUIFromSlot();
+  lukis();
+  renderDaftarSlot();
+}
+
 function tambahKotakDefault() {
   const n = kotak.length;
-  kotak.push(buatSlot(Math.min(.08 + (n % 2) * .46, .7), Math.min(.08 + Math.floor(n / 2) * .22, .75), .36, .18));
-  terpilih = kotak.length - 1; sinkUIFromSlot(); lukis(); renderDaftarSlot();
+  const x = 0.08 + (n % 2) * 0.46;
+  const y = 0.08 + Math.floor(n / 2) * 0.22;
+  kotak.push(buatSlot(Math.min(x, 0.7), Math.min(y, 0.75), 0.36, 0.18));
+  terpilih = kotak.length - 1;
+  sinkUIFromSlot();
+  lukis();
+  renderDaftarSlot();
 }
-function hapusKotak(i) { if (i < 0 || i >= kotak.length) return; kotak.splice(i, 1); terpilih = kotak.length ? Math.min(i, kotak.length - 1) : -1; sinkUIFromSlot(); lukis(); renderDaftarSlot(); }
-function hapusKotakTerpilih() { if (terpilih < 0) return alert('Pilih kotak terlebih dahulu'); hapusKotak(terpilih); }
-function hapusSemuaKotak() { if (!kotak.length || !confirm('Hapus semua kotak?')) return; kotak = []; terpilih = -1; lukis(); renderDaftarSlot(); }
+
+function hapusKotak(i) {
+  if (i < 0 || i >= kotak.length) return;
+  kotak.splice(i, 1);
+  terpilih = kotak.length ? Math.min(i, kotak.length - 1) : -1;
+  sinkUIFromSlot();
+  lukis();
+  renderDaftarSlot();
+}
+
+function hapusKotakTerpilih() {
+  if (terpilih < 0) return alert('Pilih kotak terlebih dahulu');
+  hapusKotak(terpilih);
+}
+
+function hapusSemuaKotak() {
+  if (!kotak.length || !confirm('Hapus semua kotak?')) return;
+  kotak = [];
+  terpilih = -1;
+  lukis();
+  renderDaftarSlot();
+}
+
 function sinkUIFromSlot() {
-  const fn = kotak[terpilih]?.font; if (!fn) return;
-  $('#f-family').value = fn.family; $('#f-size').value = fn.size; $('#f-color').value = fn.color;
-  $('#f-style').value = fn.style; $('#f-align').value = fn.align; $('#f-pos').value = fn.pos;
-  $('#f-datefmt').value = fn.dateFmt; $('#f-caption').value = fn.caption;
+  const k = kotak[terpilih];
+  if (!k?.font) return;
+  $('#f-family').value = k.font.family;
+  $('#f-size').value = k.font.size;
+  $('#f-color').value = k.font.color;
+  $('#f-style').value = k.font.style;
+  $('#f-align').value = k.font.align;
+  $('#f-pos').value = k.font.pos;
+  $('#f-datefmt').value = k.font.dateFmt;
+  $('#f-caption').value = k.font.caption;
 }
+
 function syncFontDariUI() {
   const cfg = fontDefault();
-  if ($('#f-apply-all')?.checked) kotak.forEach(k => (k.font = { ...cfg }));
-  else if (terpilih >= 0 && kotak[terpilih]) kotak[terpilih].font = { ...cfg };
-  lukis(); renderDaftarSlot();
+  if ($('#f-apply-all')?.checked) {
+    kotak.forEach(k => (k.font = { ...cfg }));
+  } else if (terpilih >= 0 && kotak[terpilih]) {
+    kotak[terpilih].font = { ...cfg };
+  }
+  lukis();
+  renderDaftarSlot();
 }
-function salinFontKeSemua() { const cfg = fontDefault(); kotak.forEach(k => (k.font = { ...cfg })); lukis(); renderDaftarSlot(); }
+
+function salinFontKeSemua() {
+  const cfg = fontDefault();
+  kotak.forEach(k => (k.font = { ...cfg }));
+  lukis();
+  renderDaftarSlot();
+}
 
 cv.onpointerdown = e => {
-  const [px, py] = titik(e); awal = [px, py];
+  const [px, py] = titik(e);
+  awal = [px, py];
+  cv.setPointerCapture(e.pointerId);
+
+  // Cek handle resize kotak terpilih dulu
   if (terpilih >= 0 && kotak[terpilih]) {
     const k = kotak[terpilih];
-    if (Math.abs(px - (k.x + k.w)) < .035 && Math.abs(py - (k.y + k.h)) < .035) { modeDrag = 'resize'; return; }
+    if (Math.abs(px - (k.x + k.w)) < 0.035 && Math.abs(py - (k.y + k.h)) < 0.035) {
+      modeDrag = 'resize';
+      return;
+    }
   }
+
+  // Cek klik di dalam kotak yang ada
   const hit = kotak.findIndex(k => px >= k.x && px <= k.x + k.w && py >= k.y && py <= k.y + k.h);
-  if (hit >= 0) { terpilih = hit; modeDrag = 'move'; offsetDrag = [px - kotak[hit].x, py - kotak[hit].y]; sinkUIFromSlot(); lukis(); renderDaftarSlot(); return; }
+  if (hit >= 0) {
+    terpilih = hit;
+    modeDrag = 'move';
+    offsetDrag = [px - kotak[hit].x, py - kotak[hit].y];
+    sinkUIFromSlot();
+    lukis();
+    renderDaftarSlot();
+    return;
+  }
+
   modeDrag = 'create';
 };
+
 cv.onpointermove = e => {
   if (!modeDrag) return;
   const [px, py] = titik(e);
-  if (modeDrag === 'move' && terpilih >= 0) { const k = kotak[terpilih]; k.x = Math.max(0, Math.min(1 - k.w, px - offsetDrag[0])); k.y = Math.max(0, Math.min(1 - k.h, py - offsetDrag[1])); lukis(); }
-  else if (modeDrag === 'resize' && terpilih >= 0) { const k = kotak[terpilih]; k.w = Math.max(.05, Math.min(1 - k.x, px - k.x)); k.h = Math.max(.05, Math.min(1 - k.y, py - k.y)); lukis(); }
+  if (modeDrag === 'move' && terpilih >= 0) {
+    const k = kotak[terpilih];
+    k.x = Math.max(0, Math.min(1 - k.w, px - offsetDrag[0]));
+    k.y = Math.max(0, Math.min(1 - k.h, py - offsetDrag[1]));
+    lukis();
+  } else if (modeDrag === 'resize' && terpilih >= 0) {
+    const k = kotak[terpilih];
+    k.w = Math.max(0.05, Math.min(1 - k.x, px - k.x));
+    k.h = Math.max(0.05, Math.min(1 - k.y, py - k.y));
+    lukis();
+  }
 };
+
 cv.onpointerup = e => {
   if (modeDrag === 'create' && awal) {
-    const [x, y] = titik(e), w = Math.abs(x - awal[0]), h = Math.abs(y - awal[1]);
-    if (w > .03 && h > .03) { kotak.push(buatSlot(Math.min(x, awal[0]), Math.min(y, awal[1]), w, h)); terpilih = kotak.length - 1; sinkUIFromSlot(); }
+    const [x, y] = titik(e);
+    const w = Math.abs(x - awal[0]), h = Math.abs(y - awal[1]);
+    if (w > 0.03 && h > 0.03) {
+      kotak.push(buatSlot(Math.min(x, awal[0]), Math.min(y, awal[1]), w, h));
+      terpilih = kotak.length - 1;
+      sinkUIFromSlot();
+      renderDaftarSlot();
+    }
   }
-  modeDrag = null; lukis(); renderDaftarSlot();
+  modeDrag = null;
+  lukis();
+  renderDaftarSlot();
 };
+
 window.addEventListener('keydown', e => {
-  if ((e.key === 'Delete' || e.key === 'Backspace') && !$('#frame').hidden && document.activeElement.tagName !== 'INPUT' && terpilih >= 0) hapusKotak(terpilih);
+  if ((e.key === 'Delete' || e.key === 'Backspace') && !$('#frame').hidden && !['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName) && terpilih >= 0) {
+    hapusKotak(terpilih);
+  }
 });
+
 async function simpanFrame() {
   const nama = $('#fn').value.trim();
   if (!nama) return alert('Isi nama frame dulu');
   if (!kotak.length) return alert('Buat minimal 1 kotak dulu');
-  await call('simpanFrame', { id_frame: frameAktifId, nama_frame: nama, gambar: gambarBaru, slots: semua() });
+  if ($('#ganda').checked && kotak.some(k => k.x + k.w > 0.5)) return alert('Strip ganda: semua kotak harus berada di setengah kiri frame');
+  const r = await call('simpanFrame', {
+    id_frame: frameAktifId,
+    nama_frame: nama,
+    gambar: gambarBaru,
+    slots: semua()
+  });
+  frameAktifId = r.id_frame;
+  gambarBaru = null;
+  $('#ff').value = '';
   alert('Frame tersimpan');
   await muatDaftarFrame();
 }
