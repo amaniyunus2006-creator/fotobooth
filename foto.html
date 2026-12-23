@@ -5,8 +5,9 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Photobooth Studio</title>
   <link rel="stylesheet" href="photobooth.css">
+  <link rel="stylesheet" href="login.css">
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700&family=Plus+Jakarta+Sans:wght@400;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700&family=Playfair+Display:wght@700;800&family=Plus+Jakarta+Sans:wght@400;600;700&display=swap');
 :root{--ac:#1d5fe0;--hot:#1d5fe0;--muted:#5a6b8c;--ink:#10254d;--line:#d5e2f7;--soft:#eef4ff;--stage:#0c2250}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -18,11 +19,9 @@ body.studio-mode button:active:not(:disabled){transform:scale(.97)}
 body.studio-mode button:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
 body.studio-mode :focus-visible{outline:3px solid #7db0ff;outline-offset:2px}
 
-/* Login & selesai */
-#s1,#s4{margin:auto;width:calc(100% - 32px);max-width:420px;text-align:center;background:#fff;border:1px solid var(--line);border-radius:28px;padding:36px 28px;box-shadow:0 20px 50px rgba(29,95,224,.14)}
-#s1 h1,#s4 h2{font-family:Fraunces,serif;margin:0 0 12px;color:var(--ink)}
-#kode{width:100%;padding:14px;margin-bottom:12px;border:2px solid var(--line);border-radius:14px;font-size:20px;text-align:center;letter-spacing:.1em;text-transform:uppercase;background:#fff;color:var(--ink)}
-#s1 button{width:100%;padding:14px}
+/* Selesai */
+#s4{margin:auto;width:calc(100% - 32px);max-width:420px;text-align:center;background:#fff;border:1px solid var(--line);border-radius:28px;padding:36px 28px;box-shadow:0 20px 50px rgba(29,95,224,.14)}
+#s4 h2{font-family:Fraunces,serif;margin:0 0 12px;color:var(--ink)}
 
 /* Studio */
 #s2{display:flex;flex-direction:column;width:100%;height:100vh;height:100dvh;padding:12px;gap:12px}
@@ -96,19 +95,59 @@ body.studio-mode .btn-ghost{background:var(--soft);color:var(--ac)}
   body.studio-mode>*:not(#cetak){display:none!important}
   #cetak{display:block;max-width:100%;max-height:100vh;margin:auto}
 }
-  </style>
+</style>
 </head>
-<body class="gelap studio-mode">
+<body class="gelap studio-mode login-mode">
 
-  <!-- LAYAR 1: LOGIN -->
-  <div id="s1" class="card login">
-    <h1>Photobooth</h1>
-    <p style="color:var(--muted);margin-top:-4px;margin-bottom:16px">Masukkan kode sesi untuk mulai foto sepuasnya</p>
-    <form onsubmit="mulai(event)">
-      <input id="kode" placeholder="PB-XXXXXX" required>
-      <button>Mulai sesi</button>
-    </form>
-  </div>
+  <!-- LAYAR 1: LOGIN (KONSEP AY STUDIO) -->
+  <main id="s1" class="card login booth-card">
+    <section class="left-panel">
+      <div class="brand-badge">
+        <img src="logo.png" alt="Logo Ay Studio" class="brand-logo">
+        <span>Ay Studio</span>
+      </div>
+
+      <h1 class="booth-title">Photobooth</h1>
+      <p class="booth-subtitle">Masukkan kode sesi untuk mulai foto sepuasnya</p>
+
+      <form onsubmit="mulai(event)" autocomplete="off">
+        <div class="input-group">
+          <label for="kode">Ketik kode di sini</label>
+          <input id="kode" placeholder="PB-XXXXXX" maxlength="12" required>
+        </div>
+
+        <button type="submit" class="cta-btn">
+          <span>Mulai sesi</span>
+          <span class="cta-icon" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="7" y1="17" x2="17" y2="7"></line>
+              <polyline points="7 7 17 7 17 17"></polyline>
+            </svg>
+          </span>
+        </button>
+      </form>
+    </section>
+
+    <section class="right-panel" aria-label="Showcase Photobooth">
+      <img src="background.jpg" alt="Background Ay Studio" class="right-bg-img">
+
+      <div class="showcase-wrapper">
+        <img src="kamera.png" alt="Ikon Kamera" class="floating-cam-img">
+
+        <div class="print-cards-wrapper">
+          <div class="print-card card-1">
+            <img src="hasil1.jpg" alt="Hasil Cetak 1">
+            <div class="print-card-label">Ay Studio</div>
+          </div>
+
+          <div class="print-card card-2">
+            <img src="hasil2.jpg" alt="Hasil Cetak 2">
+            <div class="print-card-label">Ay Studio</div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
 
   <!-- LAYAR 2: STUDIO FOTO -->
   <div id="s2" hidden>
@@ -184,7 +223,16 @@ let pilihSlotIdx = 0;
 let sibuk = false, sisa = 0, jam, audio, seret;
 
 window.onunhandledrejection = e => { sibuk = false; alert(e.reason?.message || e.reason); };
-const layar = n => { $('#s1').hidden = n !== 1; $('#s2').hidden = n !== 2; $('#s4').hidden = n !== 4; };
+const layar = n => {
+  $('#s1').hidden = n !== 1;
+  $('#s2').hidden = n !== 2;
+  $('#s4').hidden = n !== 4;
+  document.body.classList.toggle('login-mode', n === 1);
+};
+
+$('#kode').addEventListener('input', e => {
+  e.target.value = e.target.value.toUpperCase();
+});
 
 document.querySelectorAll('.fl').forEach(p => {
   p.innerHTML = Object.keys(FILTER).map(f => `<button type="button" class="${f===filter?'on':''}" onclick="setFilter('${f}')">${f}</button>`).join('');
