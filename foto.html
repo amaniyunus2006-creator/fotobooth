@@ -1,0 +1,60 @@
+<!doctype html><!-- FOTO: layar bilik photobooth -->
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Photobooth</title><link rel="stylesheet" href="style.css">
+<style>
+video{width:100%;max-height:60vh;transform:scaleX(-1)} /* mirror hanya di preview */
+#hitung{position:fixed;inset:0;display:grid;place-items:center;font-size:22vw;color:#fff;text-shadow:0 0 20px #000;pointer-events:none}
+#flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none}
+canvas{max-width:100%;max-height:75vh}
+.thumb{width:22%;border:3px solid var(--g);margin:2px}
+</style></head><body><main>
+<form id="buka"><input id="kode" placeholder="Kode sesi (PB-XXXXXX)" required><button>Mulai sesi</button></form><!-- kunci bilik -->
+<div id="booth" hidden><h2 id="info"></h2><video id="video" autoplay playsinline muted></video>
+  <p id="filter"></p><!-- tombol filter --><button id="jepret">Ambil 4 foto</button>
+  <p>Ketuk foto untuk mengulang pose tersebut.</p><div id="thumbs"></div>
+  <canvas id="hasil"></canvas><p><button id="lanjut" hidden>Lanjut cetak</button></p></div>
+<div id="selesai" hidden><h2>Foto tersimpan</h2><a id="link" target="_blank">Buka softcopy</a><p><button onclick="print()">Cetak</button> <button onclick="location.reload()">Sesi baru</button></p></div>
+</main><div id="hitung"></div><div id="flash"></div>
+<style>@media print{body *{visibility:hidden}#cetak{visibility:visible;position:fixed;top:0;left:0;width:100%;max-height:100vh;object-fit:contain}}</style><img id="cetak" alt="" width="200">
+<script src="config.js"></script><script>
+const $ = s => document.querySelector(s), tunggu = ms => new Promise(r => setTimeout(r,ms));
+// POSISI SLOT dalam pecahan dari ukuran frame (832x1247). Ubah angka ini jika ganti frame.
+const X = [61/832, 472/832], Y = [221,429,637,845].map(y => y/1247), W = 297/832, H = 193/1247;
+const FILTER = {normal:'none', bw:'grayscale(1)', warm:'sepia(.35) saturate(1.3)', cool:'hue-rotate(15deg) saturate(.9)', soft:'brightness(1.08) contrast(.9)'};
+let kode, sesi, filter = 'normal', foto = [], retake = 0, sibuk = false, frame = new Image(), audio;
+window.onunhandledrejection = e => { sibuk = false; alert(e.reason.message); };
+$('#filter').innerHTML = Object.keys(FILTER).map(f => `<button data-f="${f}">${f}</button> `).join('');
+$('#filter').onclick = e => { if (e.target.dataset.f) { filter = e.target.dataset.f; $('#video').style.filter = FILTER[filter]; gambar(); } };
+$('#buka').onsubmit = async e => { // buka sesi
+  e.preventDefault(); audio = new AudioContext(); kode = $('#kode').value.trim();
+  $('#video').srcObject = await navigator.mediaDevices.getUserMedia({video:{width:1280,height:720,facingMode:'user'}});
+  sesi = await api('sesi',{kode}); frame.src = sesi.frame; await frame.decode();
+  $('#buka').hidden = true; $('#booth').hidden = false; gambar();
+};
+function beep(f){ const o = audio.createOscillator(); o.frequency.value = f; o.connect(audio.destination); o.start(); o.stop(audio.currentTime + .12); }
+async function jepret(i){ // hitung mundur lalu ambil pose ke-i
+  $('#info').textContent = `Pose ${i+1} dari 4`;
+  for (let n = 3; n; n--) { $('#hitung').textContent = n; beep(600); await tunggu(1000); }
+  $('#flash').style.opacity = 1; beep(1200); await tunggu(150);
+  const v = $('#video'), c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight;
+  c.getContext('2d').drawImage(v,0,0); // hasil TIDAK terbalik
+  foto[i] = c; $('#flash').style.opacity = 0; $('#hitung').textContent = ''; gambar(); await tunggu(800);
+}
+function gambar(){ // susun frame + foto
+  if (!frame.width) return;
+  const c = $('#hasil'), g = c.getContext('2d'); c.width = frame.width; c.height = frame.height; g.drawImage(frame,0,0);
+  foto.forEach((f,i) => { const w = W*c.width, h = H*c.height, s = Math.max(w/f.width, h/f.height), sw = w/s, sh = h/s; // crop tengah
+    g.filter = FILTER[filter]; X.forEach(x => g.drawImage(f,(f.width-sw)/2,(f.height-sh)/2,sw,sh,x*c.width,Y[i]*c.height,w,h)); }); // filter canvas: tidak didukung sebagian Safari
+  $('#thumbs').innerHTML = foto.map((f,i) => `<img class="thumb" src="${f.toDataURL('image/jpeg',.5)}" onclick="ulang(${i})">`).join('');
+  $('#lanjut').hidden = foto.length < 4;
+}
+$('#jepret').onclick = async () => { if (sibuk) return; sibuk = true; if (foto.length === 4) retake++; for (let i = 0; i < 4; i++) await jepret(i); sibuk = false; };
+async function ulang(i){ if (sibuk) return; sibuk = true; retake++; await jepret(i); sibuk = false; } // retake bebas
+$('#lanjut').onclick = async () => { // kunci, upload, tampilkan
+  if (sibuk) return; sibuk = true; $('#lanjut').textContent = 'Menyimpan...';
+  try { const hasil = $('#hasil').toDataURL('image/jpeg',.92);
+    const r = await api('simpan',{kode, filter, retake, frame:sesi.nama, hasil, raw:foto.map(f => f.toDataURL('image/jpeg',.9))});
+    $('#cetak').src = hasil; $('#link').href = r.link; $('#booth').hidden = true; $('#selesai').hidden = false;
+  } finally { sibuk = false; $('#lanjut').textContent = 'Lanjut cetak'; }
+};
+</script></body></html>

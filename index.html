@@ -1,0 +1,20 @@
+<!doctype html><!-- INDEX: khusus admin & kasir -->
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kafa Studio</title><link rel="stylesheet" href="style.css"></head><body>
+<nav id="nav" hidden></nav><!-- navbar diisi sesuai role -->
+<main>
+<section id="login"><h1>Kafa Studio</h1><!-- semua user -->
+  <form onsubmit="masuk(event)"><input name="username" placeholder="Username" required><input name="password" type="password" placeholder="Password" required><button>Masuk</button></form></section>
+<section id="kasir" data-role="admin kasir" hidden><h2>Transaksi baru</h2><!-- admin + kasir -->
+  <form onsubmit="bayar(event)"><input name="nama_pelanggan" placeholder="Nama / no. WA"><select name="nama_paket" id="pilihPaket"></select>
+  <input name="add_on_cetak" type="number" min="0" placeholder="Cetak ekstra"><select name="metode_bayar"><option>tunai</option><option>qris</option><option>transfer</option><option>debit</option></select><button>Terima pembayaran</button></form>
+  <h2 id="kode"></h2></section>
+<section id="antrean" data-role="admin kasir" hidden><h2>Antrean dan riwayat</h2><div class="scroll" id="tabel"></div></section><!-- queue -->
+<section id="shift" data-role="admin kasir" hidden><h2>Tutup shift</h2><!-- settlement -->
+  <form onsubmit="tutup(event)"><input name="uang" type="number" min="0" placeholder="Uang tunai di laci" required><button>Tutup shift</button></form><p id="hasilShift"></p></section>
+<section id="laporan" data-role="admin" hidden><h2>Laporan</h2><p id="rekap"></p></section><!-- admin -->
+<section id="paket" data-role="admin" hidden><h2>Paket dan harga</h2><!-- admin -->
+  <form onsubmit="kirim(event,'simpanPaket')"><input name="nama_paket" placeholder="Nama paket" required><input name="harga" type="number" placeholder="Harga" required><input name="qty_cetak" type="number" placeholder="Jumlah cetak" required><input name="harga_addon" type="number" placeholder="Harga cetak ekstra" required><input name="durasi_detik" type="number" placeholder="Durasi (detik)" required><button>Simpan paket</button></form></section>
+<section id="users" data-role="admin" hidden><h2>Pengguna</h2><!-- admin -->
+  <form onsubmit="kirim(event,'simpanUser')"><input name="nama_lengkap" placeholder="Nama lengkap" required><input name="username" placeholder="Username" required><input name="password" type="password" placeholder="Password (kosongkan jika tetap)"><select name="role"><option>kasir</option><option>admin</option></select><select name="status"><option>aktif</option><option>nonaktif</option></select><button>Simpan akun</button></form><div class="scroll" id="daftarUser"></div></section>
+</main><script src="config.js"></script><script src="javascript.js"></script></body></html>

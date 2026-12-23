@@ -1,0 +1,15 @@
+/* Tema tiket teater: ubah warna di sini */
+:root{--m:#690b0b;--c:#fff4ea;--g:#c9a36a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--c);color:#2b1212;font:16px/1.5 system-ui,sans-serif}
+h1,h2{font-family:Georgia,serif;color:var(--m)}
+nav{display:flex;flex-wrap:wrap;gap:8px;padding:12px;background:var(--m);border-bottom:4px double var(--g)}
+main{max-width:900px;margin:auto;padding:16px}
+input,select,button{font:inherit;padding:10px;border:1px solid var(--m);border-radius:6px;max-width:100%}
+button{background:var(--m);color:var(--c);cursor:pointer}
+nav button{border-color:var(--g)}
+form{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+td,th{padding:8px;border-bottom:1px solid var(--g);text-align:left;white-space:nowrap}
+[hidden]{display:none!important}
