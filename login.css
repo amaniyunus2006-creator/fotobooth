@@ -1,0 +1,292 @@
+:root {
+  --navy-dark: #071936;
+  --navy-hover: #0e2a5c;
+  --blue-accent: #1d5fe0;
+  --text-main: #0f2544;
+  --text-muted: #5a6e85;
+  --border-input: #cbd8ea;
+  --white: #ffffff;
+}
+
+body.login-mode {
+  margin: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  color: var(--text-main);
+  background: radial-gradient(circle at top left, #f4f8ff, #dce8f8);
+}
+
+body.login-mode #s1.booth-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1.12fr;
+  width: 100%;
+  max-width: 960px;
+  min-height: 510px;
+  margin: auto;
+  padding: 0;
+  text-align: left;
+  background: var(--white);
+  border: 1px solid #d5e2f7;
+  border-radius: 32px;
+  overflow: hidden;
+  box-shadow: 0 24px 60px rgba(7, 25, 54, 0.12), 0 0 0 6px rgba(255, 255, 255, 0.7);
+}
+
+.left-panel {
+  padding: 52px 48px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  background: linear-gradient(145deg, #ffffff 60%, #f5f9ff 100%);
+  position: relative;
+  z-index: 2;
+}
+
+.brand-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--navy-dark);
+  color: var(--white);
+  padding: 6px 18px 6px 8px;
+  border-radius: 999px;
+  font-size: 15px;
+  font-weight: 600;
+  width: fit-content;
+  margin-bottom: 24px;
+  box-shadow: 0 8px 20px rgba(7, 25, 54, 0.18);
+}
+
+.brand-logo {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--white);
+  flex-shrink: 0;
+}
+
+.booth-title {
+  font-family: 'Fraunces', 'Playfair Display', serif;
+  font-size: 50px;
+  font-weight: 700;
+  line-height: 1.05;
+  color: var(--navy-dark);
+  margin: 0 0 14px;
+  letter-spacing: -0.5px;
+}
+
+.booth-subtitle {
+  font-size: 16px;
+  color: var(--text-muted);
+  line-height: 1.5;
+  margin: 0 0 32px;
+  max-width: 320px;
+}
+
+.input-group {
+  position: relative;
+  margin-bottom: 20px;
+}
+
+.input-group label {
+  position: absolute;
+  top: -9px;
+  left: 16px;
+  background: var(--white);
+  padding: 0 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #4f647d;
+  border-radius: 4px;
+  z-index: 1;
+}
+
+body.login-mode #kode {
+  width: 100%;
+  padding: 16px 20px;
+  margin-bottom: 0;
+  border: 1.8px solid var(--border-input);
+  border-radius: 14px;
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-size: 18px;
+  font-weight: 600;
+  text-align: left;
+  color: var(--navy-dark);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  outline: none;
+  transition: all 0.25s ease;
+  background: var(--white);
+}
+
+body.login-mode #kode::placeholder {
+  color: #8fa0b5;
+  font-weight: 500;
+}
+
+body.login-mode #kode:focus {
+  border-color: var(--blue-accent);
+  box-shadow: 0 0 0 4px rgba(29, 95, 224, 0.14);
+}
+
+body.login-mode .cta-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--navy-dark);
+  color: var(--white);
+  border: 0;
+  border-radius: 999px;
+  padding: 10px 10px 10px 28px;
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-size: 19px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.25s ease;
+  box-shadow: 0 12px 24px rgba(7, 25, 54, 0.2);
+}
+
+body.login-mode .cta-btn:hover:not(:disabled) {
+  background: var(--navy-hover);
+  transform: translateY(-2px);
+  box-shadow: 0 16px 30px rgba(7, 25, 54, 0.26);
+}
+
+body.login-mode .cta-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.cta-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--white);
+  color: var(--navy-dark);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.25s ease;
+}
+
+body.login-mode .cta-btn:hover:not(:disabled) .cta-icon {
+  transform: translate(2px, -2px);
+}
+
+.right-panel {
+  position: relative;
+  background: linear-gradient(135deg, #b8d8f8 0%, #7fb2f0 50%, #4b7ce0 100%);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 36px;
+}
+
+.right-bg-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  z-index: 0;
+}
+
+.showcase-wrapper {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.floating-cam-img {
+  position: absolute;
+  top: -42px;
+  left: -42px;
+  width: 104px;
+  height: auto;
+  object-fit: contain;
+  filter: drop-shadow(0 14px 20px rgba(7, 25, 54, 0.28));
+  animation: floatY 4s ease-in-out infinite;
+  z-index: 5;
+  pointer-events: none;
+}
+
+@keyframes floatY {
+  0%, 100% { transform: rotate(-10deg) translateY(0); }
+  50% { transform: rotate(-10deg) translateY(-10px); }
+}
+
+.print-cards-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  z-index: 3;
+  padding: 16px;
+}
+
+.print-card {
+  width: 138px;
+  background: var(--white);
+  padding: 8px 8px 18px;
+  border-radius: 10px;
+  box-shadow: 0 18px 34px rgba(7, 25, 54, 0.26);
+  transition: transform 0.35s ease, box-shadow 0.35s ease;
+}
+
+.print-card img {
+  width: 100%;
+  height: 230px;
+  object-fit: cover;
+  border-radius: 6px;
+  display: block;
+  background: #e2e8f0;
+}
+
+.print-card-label {
+  text-align: center;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+  color: var(--navy-dark);
+  margin-top: 8px;
+  text-transform: uppercase;
+}
+
+.card-1 { transform: rotate(-7deg) translateY(-8px); }
+.card-2 { transform: rotate(6deg) translateY(10px); }
+
+.print-cards-wrapper:hover .card-1 {
+  transform: rotate(-10deg) translate(-6px, -12px);
+  box-shadow: 0 24px 40px rgba(7, 25, 54, 0.32);
+}
+
+.print-cards-wrapper:hover .card-2 {
+  transform: rotate(9deg) translate(6px, 6px);
+  box-shadow: 0 24px 40px rgba(7, 25, 54, 0.32);
+}
+
+@media (max-width: 820px) {
+  body.login-mode #s1.booth-card {
+    grid-template-columns: 1fr;
+    max-width: 480px;
+  }
+  .left-panel { padding: 40px 28px 36px; }
+  .booth-title { font-size: 42px; }
+  .right-panel { min-height: 360px; padding: 36px 20px; }
+  .floating-cam-img { width: 78px; top: -28px; left: -20px; }
+  .print-card { width: 116px; }
+  .print-card img { height: 185px; }
+}
