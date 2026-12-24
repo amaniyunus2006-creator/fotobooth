@@ -1,0 +1,12 @@
+<section id="users" class="card">
+  <h2>Pengguna</h2>
+  <form onsubmit="kirimForm(event,'simpanUser')">
+    <input name="nama_lengkap" placeholder="Nama lengkap" required>
+    <input name="username" placeholder="Username" required>
+    <input name="password" type="password" placeholder="Password (kosong = tetap)">
+    <select name="role"><option>kasir</option><option>admin</option></select>
+    <select name="status"><option>aktif</option><option>nonaktif</option></select>
+    <button>Simpan akun</button>
+  </form>
+  <div id="du" class="scroll"></div>
+</section>
