@@ -5,6 +5,7 @@ const PAKET_DEFAULT = {
   'Strip 4 Pose': { nama_paket: 'Strip 4 Pose', harga: 35000, qty_cetak: 2, harga_addon: 10000, durasi_detik: 300 },
   '#frame': { nama_paket: '#frame', harga: 250000, qty_cetak: 2, harga_addon: 5000, durasi_detik: 120 }
 };
+const ADMIN_CODES = ['ADMIN-PB', 'ADMINSESI'];
 const FONT_MAP = {
   fraunces: "'Fraunces', serif",
   playfair: "'Playfair Display', serif",
@@ -30,6 +31,7 @@ let retakeTarget = null;
 let dragFotoIdx = null;
 let modeTukar = false;
 let swapAnchorSlot = null;
+let modeAdminTanpaTimer = false;
 let sibuk = false, sisa = 0, jam, audio, seret, seretModal, dragTextState = null, lastAlarmDetik = -1;
 
 window.onunhandledrejection = e => {
@@ -108,6 +110,7 @@ async function muatFontFrame(fontFamily) {
   } catch (_) {}
 }
 
+// ---------- RECTANGLE TEKS BAWAAN PER FRAME (KUNCI FONT, TANPA DEFAULT HARDCODED) ----------
 function ekstrakTeksBawaanFrame(fr, idx) {
   const out = [];
   const frameFont = kunciFontFrame(fr?.fontFamily || fr?.font?.family || fr?.font);
@@ -325,119 +328,64 @@ function tglFmt(fmt) {
   return '';
 }
 
-function normalisasiFrames(rawSes) {
-  const arr = Array.isArray(rawSes?.frames)
-    ? rawSes.frames
-    : Array.isArray(rawSes?.data?.frames)
-      ? rawSes.data.frames
-      : [];
-
-  return arr
-    .map((f, idx) => ({
-      nama: f?.nama || f?.name || `Frame ${idx + 1}`,
-      gambar: f?.gambar || f?.image || f?.url || f?.src || '',
-      slots: f?.slots ?? f?.rects ?? null,
-      textBoxes: f?.textBoxes ?? f?.texts ?? null,
-      fontFamily: f?.fontFamily || f?.font || ''
-    }))
-    .filter(f => Boolean(f.gambar));
-}
-
-async function bukaKameraAman() {
-  if (!navigator.mediaDevices?.getUserMedia) {
-    throw new Error('Browser tidak mendukung akses kamera (gunakan HTTPS atau localhost).');
-  }
-  try {
-    return await navigator.mediaDevices.getUserMedia({
-      video: { width: { ideal: 1280 }, height: { ideal: 960 }, facingMode: 'user' },
-      audio: false
-    });
-  } catch {
-    return await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
-  }
-}
-
-const ADMIN_CODES = ['ADMIN-PB', 'ADMINSESI']; // ganti sesuai kode admin kamu
-let modeAdminTanpaTimer = false;
-
 async function mulai(e) {
   e.preventDefault();
-  const form = e.currentTarget || e.target;
-  const tombol = form.querySelector('button[type="submit"]');
-  if (tombol) tombol.disabled = true;
-
-  try {
-    if (typeof api !== 'function') {
-      throw new Error('Fungsi api() tidak ditemukan. Cek path ../config.js.');
-    }
-
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    if (AudioCtx && !audio) audio = new AudioCtx();
-    if (audio?.state === 'suspended') await audio.resume().catch(() => {});
-
-    kode = $('#kode').value.trim().toUpperCase();
-    if (!kode) throw new Error('Kode sesi wajib diisi.');
-
-    const rawSesi = await api('sesi', { kode });
-    const kodeUpper = kode.toUpperCase();
-modeAdminTanpaTimer = Boolean(
-  sesi?.is_admin ||
-  sesi?.unlimited_time ||
-  sesi?.paket?.tanpa_timer ||
-  ADMIN_CODES.includes(kodeUpper)
-);
-
-renderDaftarFrame();
-await pakai(frameChecklist[0] ?? 0);
-layar(2);
-
-if (modeAdminTanpaTimer) {
+  const tombol = e.target.querySelector('button');
+  tombol.disabled = true;
   clearInterval(jam);
-  sisa = 0;
-  $('#timerBox').classList.remove('warn');
-  $('#waktu').textContent = '∞ (Admin)';
-  $('#paketInfo').textContent = `Mode Admin • ${paketAktif.nama_paket} (Qty: ${paketAktif.qty_cetak})`;
-} else {
-  sisa = paketAktif.durasi_detik;
-  tik();
-  jam = setInterval(tik, 1000);
-}
-    if (!rawSesi || rawSesi.ok === false || rawSesi.error) {
-      throw new Error(rawSesi?.error || rawSesi?.message || `Sesi "${kode}" tidak valid atau belum aktif.`);
+  modeAdminTanpaTimer = false;
+  try {
+    audio = new (window.AudioContext || window.webkitAudioContext)();
+    kode = $('#kode').value.trim();
+    const kodeUpper = kode.toUpperCase();
+    const isLocalAdmin = ADMIN_CODES.includes(kodeUpper);
+
+    $('#video').srcObject = await navigator.mediaDevices.getUserMedia({video:{width:1280,height:960,facingMode:'user'}});
+
+    try {
+      sesi = await api('sesi', {kode});
+    } catch (apiErr) {
+      if (!isLocalAdmin) throw apiErr;
+      sesi = { frames: [] };
     }
 
-    const frames = normalisasiFrames(rawSesi);
-    if (!frames.length) {
-      throw new Error('Data frame untuk sesi ini kosong.');
-    }
-
-    sesi = { ...(rawSesi.data || rawSesi), frames };
     paketAktif = resolvePaket(sesi);
-    $('#paketInfo').textContent = `Paket: ${paketAktif.nama_paket} (Qty: ${paketAktif.qty_cetak})`;
+    modeAdminTanpaTimer = Boolean(
+      isLocalAdmin ||
+      sesi?.is_admin ||
+      sesi?.unlimited_time ||
+      sesi?.paket?.tanpa_timer
+    );
 
+    if (modeAdminTanpaTimer) {
+      $('#paketInfo').textContent = `Mode Admin • ${paketAktif.nama_paket} (Qty: ${paketAktif.qty_cetak})`;
+    } else {
+      $('#paketInfo').textContent = `Paket: ${paketAktif.nama_paket} (Qty: ${paketAktif.qty_cetak})`;
+    }
+
+    const frames = Array.isArray(sesi?.frames) ? sesi.frames : [];
     frameChecklist = frames.slice(0, paketAktif.qty_cetak).map((_, i) => i);
-    if (!frameChecklist.length) frameChecklist = [0];
-
-    const stream = await bukaKameraAman();
-    const videoEl = $('#video');
-    videoEl.srcObject = stream;
-    await videoEl.play().catch(() => {});
+    if (!frameChecklist.length && frames.length) frameChecklist = [0];
 
     renderDaftarFrame();
-    await pakai(frameChecklist[0] ?? 0);
-
+    if (frames.length) {
+      await pakai(frameChecklist[0] ?? 0);
+    }
     layar(2);
-    clearInterval(jam);
-    sisa = paketAktif.durasi_detik;
-    lastAlarmDetik = -1;
-    tik();
-    jam = setInterval(tik, 1000);
+
+    if (modeAdminTanpaTimer) {
+      sisa = 0;
+      $('#timerBox').classList.remove('warn');
+      $('#waktu').textContent = '∞';
+    } else {
+      sisa = paketAktif.durasi_detik;
+      tik();
+      jam = setInterval(tik, 1000);
+    }
   } catch (err) {
     $('#video').srcObject?.getTracks().forEach(t => t.stop());
-    $('#video').srcObject = null;
-    if (tombol) tombol.disabled = false;
-    console.error('Gagal mulai sesi:', err);
-    alert(err?.message || 'Gagal memulai sesi.');
+    tombol.disabled = false;
+    alert(err.message);
   }
 }
 
@@ -468,8 +416,9 @@ async function muatGambarFrame(idx) {
 
 function renderDaftarFrame() {
   const maks = paketAktif?.qty_cetak || 1;
+  const frames = Array.isArray(sesi?.frames) ? sesi.frames : [];
   $('#frameCheckInfo').textContent = `Dipilih ${frameChecklist.length} / ${maks}`;
-  $('#frameList').innerHTML = sesi.frames.map((f, i) => {
+  $('#frameList').innerHTML = frames.map((f, i) => {
     const checked = frameChecklist.includes(i);
     return `
       <div class="frame-card ${i === frameIdx ? 'on' : ''} ${checked ? 'checked' : ''}" onclick="pakai(${i})">
@@ -518,6 +467,11 @@ function isiOtomatis() {
 }
 
 function tik() {
+  if (modeAdminTanpaTimer) {
+    $('#waktu').textContent = '∞';
+    $('#timerBox').classList.remove('warn');
+    return;
+  }
   $('#waktu').textContent = `${String(Math.floor(sisa/60)).padStart(2,'0')}:${String(sisa%60).padStart(2,'0')}`;
   const isWarn = sisa <= 15 && sisa > 0;
   $('#timerBox').classList.toggle('warn', isWarn);
@@ -544,7 +498,7 @@ function retakeFotoTerpilih() {
 }
 
 async function jepret() {
-  if (sibuk || sisa <= 0) return;
+  if (sibuk || (!modeAdminTanpaTimer && sisa <= 0)) return;
   sibuk = true;
   $('#shot').disabled = true;
   const detik = Math.max(1, Number($('#countdownSec')?.value || 3));
@@ -602,7 +556,7 @@ async function jepret() {
     $('#flash').style.opacity = 0;
     $('#hitung').textContent = '';
     sibuk = false;
-    if (sisa > 0) $('#shot').disabled = false;
+    if (modeAdminTanpaTimer || sisa > 0) $('#shot').disabled = false;
     else if (foto.length) simpan();
   }
 }
