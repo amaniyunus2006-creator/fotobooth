@@ -6,6 +6,7 @@
   <title>Photobooth Studio</title>
   <link rel="stylesheet" href="photobooth.css">
   <link rel="stylesheet" href="login.css">
+  <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.4/build/qrcode.min.js" defer></script>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700&family=Playfair+Display:wght@700;800&family=Plus+Jakarta+Sans:wght@400;600;700&display=swap');
 :root{--ac:#1d5fe0;--hot:#1d5fe0;--muted:#5a6b8c;--ink:#10254d;--line:#d5e2f7;--soft:#eef4ff;--stage:#0c2250}
@@ -20,25 +21,35 @@ body.studio-mode button:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
 body.studio-mode :focus-visible{outline:3px solid #7db0ff;outline-offset:2px}
 
 /* Selesai */
-#s4{margin:auto;width:calc(100% - 32px);max-width:420px;text-align:center;background:#fff;border:1px solid var(--line);border-radius:28px;padding:36px 28px;box-shadow:0 20px 50px rgba(29,95,224,.14)}
+#s4{margin:auto;width:calc(100% - 32px);max-width:460px;text-align:center;background:#fff;border:1px solid var(--line);border-radius:28px;padding:32px 28px;box-shadow:0 20px 50px rgba(29,95,224,.14)}
 #s4 h2{font-family:Fraunces,serif;margin:0 0 12px;color:var(--ink)}
+.qr-box{display:flex;flex-direction:column;align-items:center;gap:8px;margin:14px auto 18px;padding:14px;border:1px solid var(--line);border-radius:18px;background:var(--soft);width:fit-content}
+#qrCanvas{border-radius:10px;background:#fff;padding:6px}
 
 /* Studio */
 #s2{display:flex;flex-direction:column;width:100%;height:100vh;height:100dvh;padding:12px;gap:12px}
 .topbar,.bottom-bar,.panel{background:#fff;border:1px solid var(--line);border-radius:18px}
-.topbar{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 14px}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 14px;flex-wrap:wrap}
 .topbar .timer{display:flex;align-items:center;gap:8px;font:700 24px Fraunces,serif;font-variant-numeric:tabular-nums;color:var(--ac);background:var(--soft);padding:4px 18px;border-radius:999px}
-.studio-grid{flex:1;min-height:0;display:grid;grid-template-columns:200px minmax(0,1fr) 310px;grid-template-rows:minmax(0,1fr);gap:12px}
+.topbar .timer.warn{background:#fee2e2;color:#b91c1c;animation:pulseWarn .6s ease-in-out infinite alternate}
+@keyframes pulseWarn{from{transform:scale(1)}to{transform:scale(1.04)}}
+.paket-chip{font-size:12px;font-weight:700;color:var(--ink);background:var(--soft);border:1px solid var(--line);padding:5px 12px;border-radius:999px}
+
+.studio-grid{flex:1;min-height:0;display:grid;grid-template-columns:215px minmax(0,1fr) 330px;grid-template-rows:minmax(0,1fr);gap:12px}
 .panel{display:flex;flex-direction:column;min-height:0;padding:12px}
-.panel-title{display:flex;justify-content:space-between;align-items:center;margin:0 0 10px;font-size:14px;font-weight:700;color:var(--ink)}
+.panel-title{display:flex;justify-content:space-between;align-items:center;gap:6px;margin:0 0 10px;font-size:14px;font-weight:700;color:var(--ink)}
 #slotInfo{color:var(--ac)!important;background:var(--soft);padding:3px 10px;border-radius:999px}
 aside.panel:last-child{overflow-y:auto}
 
 /* Daftar foto */
+.photo-tools{display:flex;gap:6px;margin-bottom:8px}
+body.studio-mode .photo-tools button{flex:1;padding:7px 10px;font-size:12px;background:var(--soft);color:var(--ac)}
+body.studio-mode .photo-tools button.swap-on{background:#071936;color:#fff}
 .photo-list{flex:1;min-height:0;overflow-y:auto;display:grid;grid-template-columns:1fr;align-content:start;gap:8px;padding:3px}
 .photo-item{position:relative;border:3px solid transparent;border-radius:12px;overflow:hidden;cursor:pointer;background:var(--soft)}
 .photo-item img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover}
 .photo-item.on{border-color:var(--ac);box-shadow:0 0 0 3px rgba(29,95,224,.25)}
+.photo-item.swap-pick{border-color:#d97706;box-shadow:0 0 0 3px rgba(217,119,6,.3)}
 .photo-item .badge,.photo-item .slot-tag{position:absolute;color:#fff;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px}
 .photo-item .badge{top:6px;left:6px;background:rgba(12,34,80,.8)}
 .photo-item .slot-tag{bottom:6px;right:6px;background:var(--ac)}
@@ -52,20 +63,36 @@ body.studio-mode .filter-bar button{background:rgba(255,255,255,.14);border-radi
 body.studio-mode .filter-bar button.on{background:#fff;color:var(--ac)}
 
 /* Preview & bingkai */
-.preview-box{flex:1 0 280px;min-height:0;display:flex;align-items:center;justify-content:center;position:relative;background:var(--soft);border-radius:14px;margin-bottom:10px}
+.preview-box{flex:1 0 250px;min-height:0;display:flex;align-items:center;justify-content:center;position:relative;background:var(--soft);border-radius:14px;margin-bottom:10px;overflow:hidden}
 #hasil{position:absolute;inset:8px;margin:auto;max-width:calc(100% - 16px);max-height:calc(100% - 16px);border-radius:6px;box-shadow:0 8px 22px rgba(12,34,80,.2);cursor:grab;touch-action:none}
 #hasil:active{cursor:grabbing}
-.zoom-row{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--muted);margin-bottom:10px}
+.zoom-row{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);margin-bottom:8px}
 .zoom-row input{flex:1;accent-color:var(--ac)}
-.mini-actions{display:flex;gap:6px;margin-bottom:12px}
-body.studio-mode .mini-actions button{flex:1;background:var(--soft);color:var(--ac)}
+body.studio-mode .zoom-btn{padding:5px 10px;font-size:12px;background:var(--soft);color:var(--ac);border-radius:8px}
+.mini-actions{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+body.studio-mode .mini-actions button{flex:1 1 auto;background:var(--soft);color:var(--ac);font-size:12px;padding:8px 10px}
 body.studio-mode .mini-actions button:first-child{background:#fdecee;color:#b4232f}
-.frame-list{flex-shrink:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;max-height:180px;overflow-y:auto;padding:2px}
-.frame-card{border:2px solid var(--line);border-radius:12px;padding:6px;cursor:pointer;text-align:center}
+body.studio-mode .mini-actions button.popup-btn{background:#071936;color:#fff;flex:1 0 100%}
+
+/* Daftar frame + ceklis */
+.frame-list{flex-shrink:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;max-height:195px;overflow-y:auto;padding:2px}
+.frame-card{position:relative;border:2px solid var(--line);border-radius:12px;padding:6px;cursor:pointer;text-align:center;background:#fff}
 .frame-card:hover{border-color:#9bbcf5}
 .frame-card.on{border-color:var(--ac);background:var(--soft)}
-.frame-card img{display:block;width:100%;height:70px;object-fit:contain;margin-bottom:4px}
+.frame-card.checked{box-shadow:inset 0 0 0 1px var(--ac)}
+.frame-check{position:absolute;top:6px;left:6px;width:18px;height:18px;accent-color:var(--ac);cursor:pointer;z-index:2}
+.frame-card img{display:block;width:100%;height:68px;object-fit:contain;margin-bottom:4px}
 .frame-card span{display:block;font-size:11px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* Modal Pop-up Preview */
+.modal-backdrop{position:fixed;inset:0;z-index:80;background:rgba(7,25,54,.68);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:18px}
+.modal-card{width:100%;max-width:860px;max-height:92vh;background:#fff;border-radius:24px;padding:18px;display:flex;flex-direction:column;gap:12px;box-shadow:0 24px 60px rgba(0,0,0,.35)}
+.modal-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.modal-stage{flex:1;min-height:320px;background:var(--soft);border:1px solid var(--line);border-radius:16px;display:flex;align-items:center;justify-content:center;overflow:auto;position:relative;padding:16px}
+#modalCanvas{max-width:100%;max-height:100%;border-radius:8px;box-shadow:0 12px 30px rgba(12,34,80,.22);cursor:grab;touch-action:none}
+#modalCanvas:active{cursor:grabbing}
+.modal-controls{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.modal-controls input[type=range]{flex:1;min-width:160px;accent-color:var(--ac)}
 
 /* Tombol bawah */
 .bottom-bar{display:flex;justify-content:center;align-items:center;gap:12px;padding:10px 16px}
@@ -76,7 +103,7 @@ body.studio-mode .btn-ghost{background:var(--soft);color:var(--ac)}
 /* Hitung mundur, flash, cetak */
 #hitung{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;pointer-events:none;font:700 180px Fraunces,serif;color:#fff;text-shadow:0 6px 40px rgba(12,34,80,.8)}
 #flash{position:fixed;inset:0;z-index:60;background:#fff;opacity:0;pointer-events:none;transition:opacity .15s ease-out}
-#cetak{display:none}
+#cetakWrap{display:none}
 
 @media (max-width:980px){
   body.studio-mode{height:auto;min-height:100dvh;overflow:auto}
@@ -85,15 +112,17 @@ body.studio-mode .btn-ghost{background:var(--soft);color:var(--ac)}
   .cam-wrap{order:-1}
   #video{flex:none;height:auto;aspect-ratio:4/3}
   .photo-list{grid-template-columns:repeat(auto-fill,minmax(110px,1fr));max-height:200px}
-  .preview-box{flex:none;height:420px}
+  .preview-box{flex:none;height:360px}
   .bottom-bar{position:sticky;bottom:8px;z-index:20;box-shadow:0 8px 24px rgba(12,34,80,.18)}
   body.studio-mode #shot{padding:14px 26px}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 @media print{
   body.studio-mode{display:block;height:auto;background:#fff}
-  body.studio-mode>*:not(#cetak){display:none!important}
-  #cetak{display:block;max-width:100%;max-height:100vh;margin:auto}
+  body.studio-mode>*:not(#cetakWrap){display:none!important}
+  #cetakWrap{display:block}
+  #cetakWrap img{display:block;max-width:100%;max-height:98vh;margin:0 auto 12px;page-break-after:always}
+  #cetakWrap img:last-child{page-break-after:auto}
 }
 </style>
 </head>
@@ -130,16 +159,13 @@ body.studio-mode .btn-ghost{background:var(--soft);color:var(--ac)}
 
     <section class="right-panel" aria-label="Showcase Photobooth">
       <img src="background.jpg" alt="Background Ay Studio" class="right-bg-img">
-
       <div class="showcase-wrapper">
         <img src="kamera.png" alt="Ikon Kamera" class="floating-cam-img">
-
         <div class="print-cards-wrapper">
           <div class="print-card card-1">
             <img src="hasil1.jpg" alt="Hasil Cetak 1">
             <div class="print-card-label">Ay Studio</div>
           </div>
-
           <div class="print-card card-2">
             <img src="hasil2.jpg" alt="Hasil Cetak 2">
             <div class="print-card-label">Ay Studio</div>
@@ -153,13 +179,20 @@ body.studio-mode .btn-ghost{background:var(--soft);color:var(--ac)}
   <div id="s2" hidden>
     <header class="topbar">
       <div style="font-family:Fraunces,serif;font-size:20px">Photobooth Studio</div>
-      <div class="timer">⏱ <span id="waktu">00:00</span></div>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+        <span id="paketInfo" class="paket-chip">Paket: - (Qty: 2)</span>
+        <div id="timerBox" class="timer">⏱ <span id="waktu">00:00</span></div>
+      </div>
       <button type="button" class="btn-ghost" onclick="operator()">Operator</button>
     </header>
 
     <div class="studio-grid">
       <aside class="panel">
         <div class="panel-title"><span>Hasil Foto</span><span id="jmlFoto">0</span></div>
+        <div class="photo-tools">
+          <button id="btnSwapMode" type="button" onclick="toggleSwapMode()">⇄ Tukar Slot</button>
+          <button type="button" onclick="tukarFotoDenganSlotAktif()">Tukar Aktif</button>
+        </div>
         <div id="photoList" class="photo-list">
           <div class="empty-hint">Belum ada foto.<br>Klik tombol <b>Ambil Foto</b> di bawah untuk mulai!</div>
         </div>
@@ -177,14 +210,20 @@ body.studio-mode .btn-ghost{background:var(--soft);color:var(--ac)}
         </div>
         <div class="preview-box"><canvas id="hasil"></canvas></div>
         <div class="zoom-row">
-          <span>Zoom</span>
-          <input id="zoom" type="range" min="1" max="3" step=".05" value="1">
+          <button type="button" class="zoom-btn" onclick="stepZoom(-0.15)">-</button>
+          <input id="zoom" type="range" min="0.4" max="3" step=".05" value="1">
+          <button type="button" class="zoom-btn" onclick="stepZoom(0.15)">+</button>
+          <span id="zoomVal">100%</span>
         </div>
         <div class="mini-actions">
           <button type="button" onclick="hapusFotoTerpilih()">Hapus Foto</button>
           <button type="button" onclick="isiOtomatis()">Reset Isi Frame</button>
+          <button type="button" class="popup-btn" onclick="bukaPopupPreview()">🔍 Pop-up Preview & Zoom Out</button>
         </div>
-        <div class="panel-title"><span>Daftar Frame</span></div>
+        <div class="panel-title">
+          <span>Daftar Frame</span>
+          <small id="frameCheckInfo">Dipilih 0 / 2</small>
+        </div>
         <div id="frameList" class="frame-list"></div>
       </aside>
     </div>
@@ -195,17 +234,43 @@ body.studio-mode .btn-ghost{background:var(--soft);color:var(--ac)}
     </footer>
   </div>
 
+  <!-- MODAL POP-UP PREVIEW -->
+  <div id="previewModal" class="modal-backdrop" hidden>
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <strong style="font-size:16px">Preview Bingkai Penuh</strong>
+          <small id="modalSlotInfo" style="margin-left:8px;color:var(--ac);font-weight:700">Slot 1</small>
+        </div>
+        <button type="button" class="btn-ghost" onclick="tutupPopupPreview()">Tutup ✕</button>
+      </div>
+      <div class="modal-stage">
+        <canvas id="modalCanvas"></canvas>
+      </div>
+      <div class="modal-controls">
+        <button type="button" class="zoom-btn" onclick="stepZoom(-0.2)">Zoom Out</button>
+        <input id="modalZoom" type="range" min="0.4" max="3" step=".05" value="1">
+        <button type="button" class="zoom-btn" onclick="stepZoom(0.2)">Zoom In</button>
+        <button type="button" class="btn-ghost" onclick="resetPosisiSlot()">Reset Posisi</button>
+      </div>
+    </div>
+  </div>
+
   <!-- LAYAR 4: SELESAI -->
   <div id="s4" hidden class="card">
     <h2>Foto tersimpan 🎉</h2>
-    <p><a id="link" target="_blank" style="color:var(--ac);font-weight:700">Buka softcopy</a></p>
-    <p style="display:flex;gap:10px;justify-content:center">
-      <button onclick="print()">Cetak</button>
-      <button onclick="location.reload()">Sesi baru</button>
+    <div class="qr-box">
+      <canvas id="qrCanvas" width="180" height="180"></canvas>
+      <small style="color:var(--muted);font-weight:600">Scan QR untuk buka softcopy</small>
+    </div>
+    <p><a id="link" target="_blank" style="color:var(--ac);font-weight:700;word-break:break-all">Buka softcopy</a></p>
+    <p style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+      <button type="button" onclick="cetakSemuaFrame()">Cetak Ulang</button>
+      <button type="button" onclick="location.reload()">Sesi baru</button>
     </p>
   </div>
 
-  <img id="cetak" alt="">
+  <div id="cetakWrap"></div>
   <div id="hitung"></div>
   <div id="flash"></div>
 
@@ -214,13 +279,21 @@ body.studio-mode .btn-ghost{background:var(--soft);color:var(--ac)}
 const $ = s => document.querySelector(s), tunggu = ms => new Promise(r => setTimeout(r,ms));
 const FILTER = {normal:'none',bw:'grayscale(1)',warm:'sepia(.35) saturate(1.3)',cool:'hue-rotate(15deg) saturate(.9)',soft:'brightness(1.08) contrast(.9)'};
 const BAWAAN = [61,472].flatMap(x => [221,429,637,845].map((y,pose) => ({pose,x:x/832,y:y/1247,w:297/832,h:193/1247})));
+const PAKET_DEFAULT = {
+  'Strip 4 Pose': { nama_paket: 'Strip 4 Pose', harga: 35000, qty_cetak: 2, harga_addon: 10000, durasi_detik: 300 },
+  '#frame': { nama_paket: '#frame', harga: 250000, qty_cetak: 2, harga_addon: 5000, durasi_detik: 120 }
+};
 
-let kode, sesi, frame, frameIdx = 0, img = new Image(), filter = 'normal';
-let foto = [];      // Semua foto yang dijepret
-let slotMap = [];   // indeks pose frame -> indeks foto
+let kode, sesi, paketAktif, frame, frameIdx = 0, img = new Image(), filter = 'normal';
+let foto = [];          // {c, thumb, z, x, y}
+let slotMap = [];       // indeks pose frame -> indeks foto
+let frameChecklist = [];// array index frame yang diceklis sesuai qty_cetak
+let frameCache = {};    // frameIdx -> Image
 let pilihFotoIdx = 0;
 let pilihSlotIdx = 0;
-let sibuk = false, sisa = 0, jam, audio, seret;
+let modeTukar = false;
+let swapAnchorSlot = null;
+let sibuk = false, sisa = 0, jam, audio, seret, seretModal, lastAlarmDetik = -1;
 
 window.onunhandledrejection = e => { sibuk = false; alert(e.reason?.message || e.reason); };
 const layar = n => {
@@ -230,9 +303,7 @@ const layar = n => {
   document.body.classList.toggle('login-mode', n === 1);
 };
 
-$('#kode').addEventListener('input', e => {
-  e.target.value = e.target.value.toUpperCase();
-});
+$('#kode').addEventListener('input', e => { e.target.value = e.target.value.toUpperCase(); });
 
 document.querySelectorAll('.fl').forEach(p => {
   p.innerHTML = Object.keys(FILTER).map(f => `<button type="button" class="${f===filter?'on':''}" onclick="setFilter('${f}')">${f}</button>`).join('');
@@ -245,16 +316,34 @@ function setFilter(f) {
   gambar();
 }
 
-function beep(f) {
+function beep(f, dur = 0.12, vol = 0.18) {
+  if (!audio) return;
   const o = audio.createOscillator();
+  const g = audio.createGain();
+  o.type = 'sine';
   o.frequency.value = f;
-  o.connect(audio.destination);
+  g.gain.value = vol;
+  o.connect(g);
+  g.connect(audio.destination);
   o.start();
-  o.stop(audio.currentTime + .12);
+  o.stop(audio.currentTime + dur);
 }
 
-const daftarSlot = () => frame?.slots?.length ? (typeof aturPose === 'function' ? aturPose(frame.slots) : frame.slots) : BAWAAN;
-function totalPose() { return Math.max(...daftarSlot().map(s => s.pose)) + 1; }
+const daftarSlot = (fr = frame) => fr?.slots?.length ? (typeof aturPose === 'function' ? aturPose(fr.slots) : fr.slots) : BAWAAN;
+function totalPose(fr = frame) { return Math.max(...daftarSlot(fr).map(s => s.pose)) + 1; }
+
+function resolvePaket(dataSesi) {
+  const p = dataSesi?.paket || {};
+  const nama = p.nama_paket || dataSesi?.nama_paket || 'Strip 4 Pose';
+  const ref = PAKET_DEFAULT[nama] || {};
+  return {
+    nama_paket: nama,
+    harga: Number(p.harga ?? ref.harga ?? 35000),
+    qty_cetak: Math.max(1, Number(p.qty_cetak ?? ref.qty_cetak ?? 2)),
+    harga_addon: Number(p.harga_addon ?? ref.harga_addon ?? 10000),
+    durasi_detik: Number(p.durasi_detik ?? dataSesi?.durasi ?? ref.durasi_detik ?? 300)
+  };
+}
 
 function tglFmt(fmt) {
   const d = new Date(), p = n => String(n).padStart(2,'0');
@@ -270,14 +359,20 @@ async function mulai(e) {
   const tombol = e.target.querySelector('button');
   tombol.disabled = true;
   try {
-    audio = new AudioContext();
+    audio = new (window.AudioContext || window.webkitAudioContext)();
     kode = $('#kode').value.trim();
     $('#video').srcObject = await navigator.mediaDevices.getUserMedia({video:{width:1280,height:960,facingMode:'user'}});
     sesi = await api('sesi', {kode});
+    paketAktif = resolvePaket(sesi);
+    $('#paketInfo').textContent = `Paket: ${paketAktif.nama_paket} (Qty: ${paketAktif.qty_cetak})`;
+
+    frameChecklist = sesi.frames.slice(0, paketAktif.qty_cetak).map((_, i) => i);
+    if (!frameChecklist.length && sesi.frames.length) frameChecklist = [0];
+
     renderDaftarFrame();
-    await pakai(0);
+    await pakai(frameChecklist[0] ?? 0);
     layar(2);
-    sisa = sesi.durasi;
+    sisa = paketAktif.durasi_detik;
     tik();
     jam = setInterval(tik, 1000);
   } catch (err) {
@@ -287,21 +382,52 @@ async function mulai(e) {
   }
 }
 
+async function muatGambarFrame(idx) {
+  if (frameCache[idx]) return frameCache[idx];
+  const im = new Image();
+  im.crossOrigin = 'anonymous';
+  im.src = sesi.frames[idx].gambar;
+  await im.decode();
+  frameCache[idx] = im;
+  return im;
+}
+
 function renderDaftarFrame() {
-  $('#frameList').innerHTML = sesi.frames.map((f, i) => `
-    <div class="frame-card ${i === frameIdx ? 'on' : ''}" onclick="pakai(${i})">
-      <img src="${f.gambar}" alt="${f.nama}">
-      <span>${f.nama}</span>
-    </div>
-  `).join('');
+  const maks = paketAktif?.qty_cetak || 1;
+  $('#frameCheckInfo').textContent = `Dipilih ${frameChecklist.length} / ${maks}`;
+  $('#frameList').innerHTML = sesi.frames.map((f, i) => {
+    const checked = frameChecklist.includes(i);
+    return `
+      <div class="frame-card ${i === frameIdx ? 'on' : ''} ${checked ? 'checked' : ''}" onclick="pakai(${i})">
+        <input type="checkbox" class="frame-check" ${checked ? 'checked' : ''} onclick="event.stopPropagation();toggleCeklisFrame(${i}, this.checked)">
+        <img src="${f.gambar}" alt="${f.nama}">
+        <span>${f.nama}</span>
+      </div>
+    `;
+  }).join('');
+}
+
+function toggleCeklisFrame(idx, isChecked) {
+  const maks = paketAktif?.qty_cetak || 1;
+  if (isChecked) {
+    if (!frameChecklist.includes(idx)) {
+      if (frameChecklist.length >= maks) {
+        frameChecklist.shift(); // ganti yang paling awal agar jumlah tetap sesuai qty_cetak
+      }
+      frameChecklist.push(idx);
+    }
+  } else {
+    frameChecklist = frameChecklist.filter(i => i !== idx);
+    if (!frameChecklist.length) frameChecklist = [idx];
+  }
+  renderDaftarFrame();
 }
 
 async function pakai(i) {
   if (sibuk) return;
   frameIdx = i;
   frame = sesi.frames[i];
-  img.src = frame.gambar;
-  await img.decode();
+  img = await muatGambarFrame(i);
   renderDaftarFrame();
   isiOtomatis();
 }
@@ -317,8 +443,15 @@ function isiOtomatis() {
 
 function tik() {
   $('#waktu').textContent = `${String(Math.floor(sisa/60)).padStart(2,'0')}:${String(sisa%60).padStart(2,'0')}`;
+  const isWarn = sisa <= 15 && sisa > 0;
+  $('#timerBox').classList.toggle('warn', isWarn);
+  if (isWarn && sisa !== lastAlarmDetik) {
+    lastAlarmDetik = sisa;
+    beep(sisa <= 5 ? 1050 : 820, 0.16, 0.25);
+  }
   if (sisa <= 0) {
     clearInterval(jam);
+    $('#timerBox').classList.remove('warn');
     $('#shot').disabled = true;
     $('#shot').textContent = '⏱ Waktu Habis';
     if (foto.length > 0) simpan();
@@ -364,7 +497,7 @@ async function jepret() {
     }
 
     pilihFotoIdx = idxBaru;
-    $('#zoom').value = 1;
+    syncZoomUI(1);
     $('#lanjut').disabled = false;
 
     renderDaftarFoto();
@@ -379,6 +512,42 @@ async function jepret() {
   }
 }
 
+function toggleSwapMode() {
+  modeTukar = !modeTukar;
+  swapAnchorSlot = null;
+  $('#btnSwapMode').classList.toggle('swap-on', modeTukar);
+  renderDaftarFoto();
+}
+
+function tukarSlot(slotA, slotB) {
+  if (slotA === slotB || slotA < 0 || slotB < 0) return;
+  const tmp = slotMap[slotA];
+  slotMap[slotA] = slotMap[slotB];
+  slotMap[slotB] = tmp;
+  pilihSlotIdx = slotB;
+  if (slotMap[pilihSlotIdx] >= 0) pilihFotoIdx = slotMap[pilihSlotIdx];
+  updateInfoSlot();
+  renderDaftarFoto();
+  gambar();
+}
+
+function tukarFotoDenganSlotAktif() {
+  if (!foto.length || !slotMap.length) return;
+  const currentFoto = slotMap[pilihSlotIdx];
+  if (currentFoto === pilihFotoIdx) {
+    // Tukar dengan foto berikutnya yang ada
+    const nextIdx = (pilihFotoIdx + 1) % foto.length;
+    slotMap[pilihSlotIdx] = nextIdx;
+    pilihFotoIdx = nextIdx;
+  } else {
+    const slotLain = slotMap.findIndex(fi => fi === pilihFotoIdx);
+    slotMap[pilihSlotIdx] = pilihFotoIdx;
+    if (slotLain !== -1) slotMap[slotLain] = currentFoto;
+  }
+  renderDaftarFoto();
+  gambar();
+}
+
 function renderDaftarFoto() {
   $('#jmlFoto').textContent = foto.length;
   if (!foto.length) {
@@ -387,8 +556,9 @@ function renderDaftarFoto() {
   }
   $('#photoList').innerHTML = foto.map((f, i) => {
     const dipakai = slotMap.map((fi, si) => fi === i ? si + 1 : null).filter(Boolean);
+    const isSwapPick = modeTukar && swapAnchorSlot !== null && slotMap[swapAnchorSlot] === i;
     return `
-      <div class="photo-item ${i === pilihFotoIdx ? 'on' : ''}" onclick="pilihFoto(${i})">
+      <div class="photo-item ${i === pilihFotoIdx ? 'on' : ''} ${isSwapPick ? 'swap-pick' : ''}" onclick="pilihFoto(${i})">
         <span class="badge">#${i + 1}</span>
         ${dipakai.length ? `<span class="slot-tag">Slot ${dipakai.join(',')}</span>` : ''}
         <img src="${f.thumb}" alt="Foto ${i+1}">
@@ -398,10 +568,24 @@ function renderDaftarFoto() {
 }
 
 function pilihFoto(i) {
+  if (modeTukar && slotMap.length) {
+    const slotTarget = slotMap.findIndex(fi => fi === i);
+    if (swapAnchorSlot === null) {
+      swapAnchorSlot = slotTarget !== -1 ? slotTarget : pilihSlotIdx;
+      pilihFotoIdx = i;
+      renderDaftarFoto();
+      return;
+    } else {
+      const targetB = slotTarget !== -1 ? slotTarget : pilihSlotIdx;
+      tukarSlot(swapAnchorSlot, targetB);
+      swapAnchorSlot = null;
+      return;
+    }
+  }
   pilihFotoIdx = i;
   if (slotMap.length) {
     slotMap[pilihSlotIdx] = i;
-    $('#zoom').value = foto[i].z;
+    syncZoomUI(foto[i].z);
   }
   renderDaftarFoto();
   gambar();
@@ -421,22 +605,25 @@ function hapusFotoTerpilih() {
 }
 
 function updateInfoSlot() {
-  $('#slotInfo').textContent = `Slot ${pilihSlotIdx + 1} / ${totalPose()}`;
+  const txt = `Slot ${pilihSlotIdx + 1} / ${totalPose()}`;
+  $('#slotInfo').textContent = txt;
+  $('#modalSlotInfo').textContent = txt;
 }
 
-function gambar() {
-  if (!frame || !img.width) return;
-  const c = $('#hasil'), g = c.getContext('2d');
-  c.width = img.width;
-  c.height = img.height;
-  g.drawImage(img, 0, 0);
+function renderFrameKeCanvas(targetCanvas, frIdx, frImg) {
+  const fr = sesi.frames[frIdx];
+  if (!fr || !frImg?.width) return;
+  const g = targetCanvas.getContext('2d');
+  targetCanvas.width = frImg.width;
+  targetCanvas.height = frImg.height;
+  g.drawImage(frImg, 0, 0);
 
-  daftarSlot().forEach(k => {
+  daftarSlot(fr).forEach(k => {
     const fi = slotMap[k.pose];
     const f = (fi !== undefined && fi >= 0) ? foto[fi] : null;
     if (!f) return;
 
-    const x = k.x * c.width, y = k.y * c.height, w = k.w * c.width, h = k.h * c.height;
+    const x = k.x * targetCanvas.width, y = k.y * targetCanvas.height, w = k.w * targetCanvas.width, h = k.h * targetCanvas.height;
     const s = Math.max(w / f.c.width, h / f.c.height) * f.z;
     const dw = f.c.width * s, dh = f.c.height * s;
 
@@ -464,45 +651,106 @@ function gambar() {
   });
 }
 
-// Zoom & geser foto pada slot aktif
-$('#zoom').oninput = e => {
+function gambar() {
+  if (!frame || !img.width) return;
+  renderFrameKeCanvas($('#hasil'), frameIdx, img);
+  if (!$('#previewModal').hidden) renderFrameKeCanvas($('#modalCanvas'), frameIdx, img);
+}
+
+function syncZoomUI(val) {
+  const clamped = Math.max(0.4, Math.min(3, +val || 1));
+  $('#zoom').value = clamped;
+  $('#modalZoom').value = clamped;
+  $('#zoomVal').textContent = `${Math.round(clamped * 100)}%`;
+}
+
+function setZoomSlot(val) {
+  const z = Math.max(0.4, Math.min(3, +val));
+  syncZoomUI(z);
   const fi = slotMap[pilihSlotIdx];
-  if (fi >= 0 && foto[fi]) { foto[fi].z = +e.target.value; gambar(); }
-};
+  if (fi >= 0 && foto[fi]) { foto[fi].z = z; gambar(); }
+}
+
+function stepZoom(delta) {
+  const cur = Number($('#zoom').value || 1);
+  setZoomSlot(cur + delta);
+}
+
+function resetPosisiSlot() {
+  const fi = slotMap[pilihSlotIdx];
+  if (fi >= 0 && foto[fi]) {
+    foto[fi].z = 1;
+    foto[fi].x = 0;
+    foto[fi].y = 0;
+    syncZoomUI(1);
+    gambar();
+  }
+}
+
+async function bukaPopupPreview() {
+  $('#previewModal').hidden = false;
+  await muatGambarFrame(frameIdx);
+  updateInfoSlot();
+  const fi = slotMap[pilihSlotIdx];
+  syncZoomUI(fi >= 0 && foto[fi] ? foto[fi].z : 1);
+  gambar();
+}
+
+function tutupPopupPreview() {
+  $('#previewModal').hidden = true;
+}
+
+$('#zoom').oninput = e => setZoomSlot(e.target.value);
+$('#modalZoom').oninput = e => setZoomSlot(e.target.value);
 
 const batas = v => Math.max(-.5, Math.min(.5, v));
 
-$('#hasil').onpointerdown = e => {
-  const rect = e.target.getBoundingClientRect();
-  const nx = (e.clientX - rect.left) / rect.width;
-  const ny = (e.clientY - rect.top) / rect.height;
-  const hit = daftarSlot().find(k => nx >= k.x && nx <= k.x + k.w && ny >= k.y && ny <= k.y + k.h);
-  if (hit) {
-    pilihSlotIdx = hit.pose;
-    updateInfoSlot();
+function bindCanvasPointer(canvasEl, getDragState, setDragState) {
+  canvasEl.onpointerdown = e => {
+    const rect = e.target.getBoundingClientRect();
+    const nx = (e.clientX - rect.left) / rect.width;
+    const ny = (e.clientY - rect.top) / rect.height;
+    const hit = daftarSlot().find(k => nx >= k.x && nx <= k.x + k.w && ny >= k.y && ny <= k.y + k.h);
+    if (hit) {
+      if (modeTukar && swapAnchorSlot !== null && swapAnchorSlot !== hit.pose) {
+        tukarSlot(swapAnchorSlot, hit.pose);
+        swapAnchorSlot = null;
+      } else if (modeTukar) {
+        swapAnchorSlot = hit.pose;
+        pilihSlotIdx = hit.pose;
+        updateInfoSlot();
+        renderDaftarFoto();
+      } else {
+        pilihSlotIdx = hit.pose;
+        updateInfoSlot();
+        const fi = slotMap[pilihSlotIdx];
+        if (fi >= 0 && foto[fi]) {
+          pilihFotoIdx = fi;
+          syncZoomUI(foto[fi].z);
+          renderDaftarFoto();
+        }
+      }
+    }
+    setDragState([e.clientX, e.clientY]);
+    e.target.setPointerCapture(e.pointerId);
+  };
+  canvasEl.onpointerup = () => setDragState(null);
+  canvasEl.onpointermove = e => {
+    const st = getDragState();
+    if (!st) return;
     const fi = slotMap[pilihSlotIdx];
     if (fi >= 0 && foto[fi]) {
-      pilihFotoIdx = fi;
-      $('#zoom').value = foto[fi].z;
-      renderDaftarFoto();
+      const f = foto[fi];
+      f.x = batas(f.x + (e.clientX - st[0]) / 150);
+      f.y = batas(f.y + (e.clientY - st[1]) / 150);
+      setDragState([e.clientX, e.clientY]);
+      gambar();
     }
-  }
-  seret = [e.clientX, e.clientY];
-  e.target.setPointerCapture(e.pointerId);
-};
+  };
+}
 
-$('#hasil').onpointerup = () => seret = null;
-$('#hasil').onpointermove = e => {
-  if (!seret) return;
-  const fi = slotMap[pilihSlotIdx];
-  if (fi >= 0 && foto[fi]) {
-    const f = foto[fi];
-    f.x = batas(f.x + (e.clientX - seret[0]) / 150);
-    f.y = batas(f.y + (e.clientY - seret[1]) / 150);
-    seret = [e.clientX, e.clientY];
-    gambar();
-  }
-};
+bindCanvasPointer($('#hasil'), () => seret, v => seret = v);
+bindCanvasPointer($('#modalCanvas'), () => seretModal, v => seretModal = v);
 
 async function operator() {
   const pin = prompt('PIN operator');
@@ -511,26 +759,72 @@ async function operator() {
   if (confirm('Hentikan sesi? Transaksi tetap aman.')) location.reload();
 }
 
+async function bangunAntreanCetak() {
+  const targets = frameChecklist.length ? frameChecklist.slice(0, paketAktif?.qty_cetak || frameChecklist.length) : [frameIdx];
+  const wrap = $('#cetakWrap');
+  wrap.innerHTML = '';
+  const dataUrls = [];
+  for (const idx of targets) {
+    const frImg = await muatGambarFrame(idx);
+    const tmp = document.createElement('canvas');
+    renderFrameKeCanvas(tmp, idx, frImg);
+    const url = tmp.toDataURL('image/jpeg', .92);
+    dataUrls.push({ frame: sesi.frames[idx].nama, url });
+    const im = document.createElement('img');
+    im.src = url;
+    im.alt = sesi.frames[idx].nama;
+    wrap.appendChild(im);
+  }
+  return dataUrls;
+}
+
+function cetakSemuaFrame() {
+  if (!$('#cetakWrap').children.length) return;
+  window.print();
+}
+
+async function renderQR(url) {
+  const canvas = $('#qrCanvas');
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  if (!url) return;
+  if (window.QRCode && typeof QRCode.toCanvas === 'function') {
+    await QRCode.toCanvas(canvas, url, { width: 164, margin: 1 });
+  } else {
+    ctx.fillStyle = '#071936';
+    ctx.font = '600 11px sans-serif';
+    ctx.fillText('QR Library tidak termuat', 16, 90);
+  }
+}
+
 async function simpan() {
   if (sibuk || !foto.length) return;
   sibuk = true;
   clearInterval(jam);
+  $('#timerBox').classList.remove('warn');
   $('#lanjut').disabled = true;
   $('#shot').disabled = true;
   try {
-    const hasil = $('#hasil').toDataURL('image/jpeg', .92);
+    const cetakan = await bangunAntreanCetak();
+    const hasilUtama = cetakan[0]?.url || $('#hasil').toDataURL('image/jpeg', .92);
     const r = await api('simpan', {
       kode,
+      paket: paketAktif?.nama_paket,
+      qty_cetak: paketAktif?.qty_cetak,
+      frames_terpilih: cetakan.map(c => c.frame),
       filter,
       retake: Math.max(0, foto.length - totalPose()),
       frame: frame.nama,
-      hasil,
+      hasil: hasilUtama,
+      cetakan: cetakan.map(c => c.url),
       raw: foto.map(f => f.c.toDataURL('image/jpeg', .9))
     });
-    $('#cetak').src = hasil;
     $('#link').href = r.link;
+    $('#link').textContent = r.link || 'Buka softcopy';
+    await renderQR(r.link);
     $('#video').srcObject?.getTracks().forEach(t => t.stop());
     layar(4);
+    setTimeout(() => window.print(), 350);
   } finally {
     sibuk = false;
     $('#lanjut').disabled = false;
