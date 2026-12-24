@@ -418,6 +418,7 @@ function renderDaftarFrame() {
   const maks = paketAktif?.qty_cetak || 1;
   const frames = Array.isArray(sesi?.frames) ? sesi.frames : [];
   $('#frameCheckInfo').textContent = `Dipilih ${frameChecklist.length} / ${maks}`;
+  $('#frameList').classList.toggle('single', maks === 1);
   $('#frameList').innerHTML = frames.map((f, i) => {
     const checked = frameChecklist.includes(i);
     return `
@@ -454,7 +455,9 @@ async function pakai(i) {
   await muatFontFrame(frameFont);
   renderDaftarFrame();
   syncKotakTeksUIFromBox();
-  isiOtomatis();
+  // ganti frame: posisi foto di tiap slot dipertahankan
+  while (slotMap.length < totalPose()) slotMap.push(-1);
+  pilihSlot(0);
 }
 
 function isiOtomatis() {
@@ -492,7 +495,8 @@ function tik() {
 }
 
 function retakeFotoTerpilih() {
-  if (!foto.length || pilihFotoIdx < 0 || sibuk) return;
+  if (sibuk) return;
+  if (!foto[pilihFotoIdx]) return jepret();
   retakeTarget = { fotoIdx: pilihFotoIdx, slotIdx: pilihSlotIdx };
   jepret();
 }
@@ -528,19 +532,18 @@ async function jepret() {
       foto[targetIdx] = dataBaru;
       pilihFotoIdx = targetIdx;
       pilihSlotIdx = retakeTarget.slotIdx;
-      slotMap[pilihSlotIdx] = targetIdx;
       retakeTarget = null;
     } else {
       const idxBaru = foto.length;
       foto.push(dataBaru);
 
-      const kosong = slotMap.indexOf(-1);
+      // isi slot aktif bila kosong, lalu slot kosong pertama; slot terisi tidak ditimpa
+      const n = totalPose();
+      while (slotMap.length < n) slotMap.push(-1);
+      const kosong = slotMap[pilihSlotIdx] === -1 ? pilihSlotIdx : slotMap.slice(0, n).indexOf(-1);
       if (kosong !== -1) {
         slotMap[kosong] = idxBaru;
         pilihSlotIdx = kosong;
-      } else {
-        slotMap[pilihSlotIdx % slotMap.length] = idxBaru;
-        pilihSlotIdx = (pilihSlotIdx + 1) % slotMap.length;
       }
       pilihFotoIdx = idxBaru;
     }
@@ -581,7 +584,7 @@ function tukarSlot(slotA, slotB) {
 }
 
 function tukarFotoDenganSlotAktif() {
-  if (!foto.length || !slotMap.length) return;
+  if (!foto[pilihFotoIdx] || !slotMap.length) return;
   const currentFoto = slotMap[pilihSlotIdx];
   if (currentFoto === pilihFotoIdx) {
     const nextIdx = (pilihFotoIdx + 1) % foto.length;
@@ -597,74 +600,65 @@ function tukarFotoDenganSlotAktif() {
 }
 
 function renderDaftarFoto() {
-  $('#jmlFoto').textContent = foto.length;
-  if (!foto.length) {
-    $('#photoList').innerHTML = `<div class="empty-hint">Belum ada foto.<br>Klik tombol <b>Ambil Foto</b> di bawah untuk mulai!</div>`;
-    return;
-  }
-  $('#photoList').innerHTML = foto.map((f, i) => {
-    const dipakai = slotMap.map((fi, si) => fi === i ? si + 1 : null).filter(Boolean);
-    const isSwapPick = modeTukar && swapAnchorSlot !== null && slotMap[swapAnchorSlot] === i;
-    return `
-      <div class="photo-item ${i === pilihFotoIdx ? 'on' : ''} ${isSwapPick ? 'swap-pick' : ''}"
-           draggable="true"
-           ondragstart="onDragFotoStart(${i})"
-           ondragover="event.preventDefault();this.classList.add('drag-over')"
-           ondragleave="this.classList.remove('drag-over')"
-           ondrop="event.preventDefault();this.classList.remove('drag-over');onDropFoto(${i})"
-           onclick="pilihFoto(${i})">
-        <span class="badge">#${i + 1}</span>
-        ${dipakai.length ? `<span class="slot-tag">Slot ${dipakai.join(',')}</span>` : ''}
-        <img src="${f.thumb}" alt="Foto ${i+1}">
-      </div>
-    `;
-  }).join('');
+  const n = sesi ? totalPose() : 4;
+  const isi = Array.from({length: n}, (_, s) => foto[slotMap[s]]);
+  $('#jmlFoto').textContent = `${isi.filter(Boolean).length}/${n}`;
+  const seret = (tipe, i) => `draggable="true" ondragstart="onDragFotoStart('${tipe}',${i})"`;
+  const kartuSlot = isi.map((f, s) => `
+    <div class="photo-item ${f ? '' : 'kosong'} ${s === pilihSlotIdx ? 'on' : ''} ${modeTukar && swapAnchorSlot === s ? 'swap-pick' : ''}"
+         data-slot="${s}" ${f ? seret('slot', s) : ''} onclick="klikSlot(${s})"
+         ondragover="event.preventDefault()" ondrop="event.preventDefault();onDropSlot(${s})">
+      ${f ? `<span class="badge">#${s + 1}</span><img src="${f.thumb}" alt="Foto slot ${s + 1}"><span class="slot-tag">Slot ${s + 1}</span>`
+          : `<span>Slot ${s + 1}</span><b>+</b>`}
+    </div>`).join('');
+  const cadangan = foto.map((f, i) => slotMap.slice(0, n).includes(i) ? '' : `
+    <div class="foto-cadangan ${i === pilihFotoIdx ? 'on' : ''}" ${seret('foto', i)} onclick="pilihFoto(${i})">
+      <img src="${f.thumb}" alt="Foto cadangan"><span>Cadangan</span>
+    </div>`).join('');
+  $('#photoList').innerHTML = kartuSlot + cadangan;
 }
 
-function onDragFotoStart(idx) { dragFotoIdx = idx; }
+function onDragFotoStart(tipe, i) { dragFotoIdx = { tipe, i }; }
 
-function onDropFoto(targetFotoIdx) {
-  if (dragFotoIdx === null || dragFotoIdx === targetFotoIdx || !slotMap.length) return;
-  const slotA = slotMap.findIndex(fi => fi === dragFotoIdx);
-  const slotB = slotMap.findIndex(fi => fi === targetFotoIdx);
-  if (slotA !== -1 && slotB !== -1) {
-    tukarSlot(slotA, slotB);
-  } else if (slotA !== -1) {
-    slotMap[slotA] = targetFotoIdx;
-    pilihFotoIdx = targetFotoIdx;
-    renderDaftarFoto();
-    gambar();
-  } else if (slotB !== -1) {
-    slotMap[slotB] = dragFotoIdx;
-    pilihFotoIdx = dragFotoIdx;
-    renderDaftarFoto();
-    gambar();
-  }
+function onDropSlot(s) {
+  const d = dragFotoIdx;
   dragFotoIdx = null;
+  if (!d) return;
+  if (d.tipe === 'slot') return tukarSlot(d.i, s);
+  slotMap[s] = d.i;
+  pilihSlot(s);
+}
+
+function pilihSlot(s) {
+  pilihSlotIdx = s;
+  pilihFotoIdx = slotMap[s] ?? -1;
+  if (foto[pilihFotoIdx]) syncZoomUI(foto[pilihFotoIdx].z);
+  updateInfoSlot();
+  renderDaftarFoto();
+  gambar();
+}
+
+function klikSlot(s) {
+  if (!modeTukar) return pilihSlot(s);
+  if (swapAnchorSlot === null) {
+    swapAnchorSlot = s;
+    renderDaftarFoto();
+  } else {
+    const a = swapAnchorSlot;
+    swapAnchorSlot = null;
+    tukarSlot(a, s);
+    renderDaftarFoto();
+  }
+}
+
+function fotoUrlSlot(s) {
+  const f = foto[slotMap[s]];
+  return f ? f.c.toDataURL('image/jpeg', .92) : '';
 }
 
 function pilihFoto(i) {
-  if (modeTukar && slotMap.length) {
-    const slotTarget = slotMap.findIndex(fi => fi === i);
-    if (swapAnchorSlot === null) {
-      swapAnchorSlot = slotTarget !== -1 ? slotTarget : pilihSlotIdx;
-      pilihFotoIdx = i;
-      renderDaftarFoto();
-      return;
-    } else {
-      const targetB = slotTarget !== -1 ? slotTarget : pilihSlotIdx;
-      tukarSlot(swapAnchorSlot, targetB);
-      swapAnchorSlot = null;
-      return;
-    }
-  }
   pilihFotoIdx = i;
-  if (slotMap.length) {
-    slotMap[pilihSlotIdx] = i;
-    syncZoomUI(foto[i].z);
-  }
   renderDaftarFoto();
-  gambar();
 }
 
 function hapusFotoTerpilih() {
@@ -674,7 +668,7 @@ function hapusFotoTerpilih() {
     if (fi === pilihFotoIdx) return -1;
     return fi > pilihFotoIdx ? fi - 1 : fi;
   });
-  pilihFotoIdx = Math.max(0, Math.min(pilihFotoIdx, foto.length - 1));
+  pilihFotoIdx = slotMap[pilihSlotIdx] ?? -1;
   $('#lanjut').disabled = foto.length === 0;
   renderDaftarFoto();
   gambar();
