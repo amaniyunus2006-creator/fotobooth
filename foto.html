@@ -318,7 +318,19 @@ let modeTukar = false;
 let swapAnchorSlot = null;
 let sibuk = false, sisa = 0, jam, audio, seret, seretModal, lastAlarmDetik = -1;
 
-window.onunhandledrejection = e => { sibuk = false; alert(e.reason?.message || e.reason); };
+window.onunhandledrejection = e => {
+  sibuk = false;
+  const r = e.reason;
+  const msg =
+    r instanceof Error ? r.message :
+    r?.message ? r.message :
+    r?.target?.src ? `Gagal memuat gambar: ${r.target.src}` :
+    r instanceof Event ? `Terjadi error (${r.type || 'event'})` :
+    String(r ?? 'Terjadi kesalahan');
+  console.error('Unhandled rejection:', r);
+  alert(msg);
+};
+
 const layar = n => {
   $('#s1').hidden = n !== 1;
   $('#s2').hidden = n !== 2;
@@ -352,8 +364,17 @@ function beep(f, dur = 0.12, vol = 0.18) {
   o.stop(audio.currentTime + dur);
 }
 
-const daftarSlot = (fr = frame) => fr?.slots?.length ? (typeof aturPose === 'function' ? aturPose(fr.slots) : fr.slots) : BAWAAN;
-function totalPose(fr = frame) { return Math.max(...daftarSlot(fr).map(s => s.pose)) + 1; }
+const daftarSlot = (fr = frame) => {
+  const raw = typeof fr?.slots === 'string' ? JSON.parse(fr.slots || '[]') : fr?.slots;
+  if (Array.isArray(raw) && raw.length) {
+    return typeof aturPose === 'function' ? aturPose(raw) : raw.map((s, i) => ({ ...s, pose: s.pose ?? i }));
+  }
+  return BAWAAN;
+};
+function totalPose(fr = frame) {
+  const slots = daftarSlot(fr);
+  return Math.max(...slots.map(s => s.pose ?? 0), 0) + 1;
+}
 
 function resolvePaket(dataSesi) {
   const p = dataSesi?.paket || {};
@@ -407,10 +428,26 @@ async function mulai(e) {
 
 async function muatGambarFrame(idx) {
   if (frameCache[idx]) return frameCache[idx];
+  const src = sesi?.frames?.[idx]?.gambar;
+  if (!src) throw new Error('URL gambar frame kosong');
+
   const im = new Image();
   im.crossOrigin = 'anonymous';
-  im.src = sesi.frames[idx].gambar;
-  await im.decode();
+  im.src = src;
+  try {
+    await im.decode();
+  } catch {
+    // Fallback tanpa crossOrigin jika server gambar menolak CORS
+    await new Promise((resolve, reject) => {
+      const f = new Image();
+      f.onload = () => {
+        im.src = f.src;
+        resolve();
+      };
+      f.onerror = () => reject(new Error(`Gagal memuat frame: ${src}`));
+      f.src = src;
+    });
+  }
   frameCache[idx] = im;
   return im;
 }
@@ -677,65 +714,97 @@ function updateInfoSlot() {
   $('#modalSlotInfo').textContent = txt;
 }
 
-async function renderFrameKeCanvas(canvas, frameSrc, slots = [], photos = []) {
-  if (!canvas) return;
+// ---------- RENDER CANVAS: FOTO DI BELAKANG, FRAME DI ATAS ----------
+function gambarCanvas(canvas, targetFrameIdx = frameIdx, targetImg = img) {
+  if (!canvas || !sesi?.frames?.[targetFrameIdx] || !targetImg?.width) return;
   const ctx = canvas.getContext('2d');
+  const slots = daftarSlot(sesi.frames[targetFrameIdx]);
 
-  const loadImg = src => new Promise((resolve, reject) => {
-  if (!src) return resolve(null);
-  if (src instanceof HTMLImageElement && src.complete && src.naturalWidth) return resolve(src);
-  const im = new Image();
-  im.crossOrigin = 'anonymous';
-  im.onload = () => resolve(im);
-  im.onerror = () => reject(new Error(`Gagal memuat gambar frame/foto: ${typeof src === 'string' ? src : 'sumber tidak valid'}`));
-  im.src = src;
-});
-  
-  const frameImg = await loadImg(frameSrc);
-  if (frameImg) {
-    canvas.width = frameImg.naturalWidth || canvas.width || 1080;
-    canvas.height = frameImg.naturalHeight || canvas.height || 1440;
-  }
+  canvas.width = targetImg.naturalWidth || targetImg.width || 1080;
+  canvas.height = targetImg.naturalHeight || targetImg.height || 1440;
 
   ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-  // 1. Foto pelanggan di tiap slot (di belakang frame)
-  for (let i = 0; i < slots.length; i++) {
-    const slot = slots[i];
-    const photoSrc = photos[i];
-    if (!slot || !photoSrc) continue;
-    const photo = await loadImg(photoSrc);
-    if (!photo) continue;
-
-    const x = slot.x * canvas.width;
-    const y = slot.y * canvas.height;
-    const w = slot.w * canvas.width;
-    const h = slot.h * canvas.height;
+  // 1. LAYER BAWAH: Foto pelanggan di tiap slot (di belakang frame)
+  slots.forEach((s, i) => {
+    const poseIdx = s.pose ?? i;
+    const fIdx = slotMap[poseIdx] ?? -1;
+    const item = fIdx >= 0 ? foto[fIdx] : null;
+    const x = s.x * canvas.width;
+    const y = s.y * canvas.height;
+    const w = s.w * canvas.width;
+    const h = s.h * canvas.height;
 
     ctx.save();
     ctx.beginPath();
     ctx.rect(x, y, w, h);
     ctx.clip();
 
-    const scale = Math.max(w / photo.naturalWidth, h / photo.naturalHeight);
-    const dw = photo.naturalWidth * scale;
-    const dh = photo.naturalHeight * scale;
-    const dx = x + (w - dw) / 2;
-    const dy = y + (h - dh) / 2;
-    ctx.drawImage(photo, dx, dy, dw, dh);
+    if (item?.c) {
+      ctx.filter = FILTER[filter] || 'none';
+      const baseScale = Math.max(w / item.c.width, h / item.c.height);
+      const z = item.z || 1;
+      const dw = item.c.width * baseScale * z;
+      const dh = item.c.height * baseScale * z;
+      const dx = x + (w - dw) / 2 + (item.x || 0) * w;
+      const dy = y + (h - dh) / 2 + (item.y || 0) * h;
+      ctx.drawImage(item.c, dx, dy, dw, dh);
+      ctx.filter = 'none';
+    } else {
+      ctx.fillStyle = '#eef4ff';
+      ctx.fillRect(x, y, w, h);
+      ctx.fillStyle = '#5a6b8c';
+      ctx.font = `600 ${Math.max(14, Math.round(Math.min(w, h) * 0.14))}px 'Plus Jakarta Sans', sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(`Slot ${poseIdx + 1}`, x + w / 2, y + h / 2);
+    }
     ctx.restore();
-  }
+  });
 
-  // 2. Frame PNG transparan di atas foto
-  if (frameImg) {
-    ctx.drawImage(frameImg, 0, 0, canvas.width, canvas.height);
-  }
+  // 2. LAYER TENGAH: Frame PNG transparan di atas foto
+  ctx.drawImage(targetImg, 0, 0, canvas.width, canvas.height);
+
+  // 3. LAYER ATAS: Highlight tipis slot aktif + caption/timestamp
+  slots.forEach((s, i) => {
+    const poseIdx = s.pose ?? i;
+    const x = s.x * canvas.width;
+    const y = s.y * canvas.height;
+    const w = s.w * canvas.width;
+    const h = s.h * canvas.height;
+
+    if (canvas.id === 'hasil' || canvas.id === 'modalCanvas') {
+      if (poseIdx === pilihSlotIdx) {
+        ctx.save();
+        ctx.strokeStyle = '#1d5fe0';
+        ctx.lineWidth = Math.max(3, Math.round(canvas.width * 0.004));
+        ctx.strokeRect(x, y, w, h);
+        ctx.restore();
+      }
+    }
+
+    const fn = s.font;
+    if (!fn) return;
+    const teks = [fn.caption, tglFmt(fn.dateFmt)].filter(Boolean).join(' • ');
+    if (!teks) return;
+
+    ctx.save();
+    ctx.font = `${fn.style || 'normal'} ${fn.size || 22}px ${fn.family || 'sans-serif'}`;
+    ctx.fillStyle = fn.color || '#ffffff';
+    ctx.textAlign = fn.align || 'left';
+    const tx = fn.align === 'right' ? x + w - 10 : fn.align === 'center' ? x + w / 2 : x + 10;
+    const ty = fn.pos === 'top' ? y + (fn.size || 22) + 10 : fn.pos === 'center' ? y + h / 2 : y + h - 12;
+    ctx.fillText(teks, tx, ty, Math.max(20, w - 20));
+    ctx.restore();
+  });
 }
 
 function gambar() {
-  if (!frame || !img.width) return;
-  renderFrameKeCanvas($('#hasil'), frameIdx, img);
-  if (!$('#previewModal').hidden) renderFrameKeCanvas($('#modalCanvas'), frameIdx, img);
+  if (!frame || !img?.width) return;
+  gambarCanvas($('#hasil'), frameIdx, img);
+  if (!$('#previewModal').hidden) gambarCanvas($('#modalCanvas'), frameIdx, img);
 }
 
 function syncZoomUI(val) {
@@ -848,7 +917,7 @@ async function bangunAntreanCetak() {
     const idx = targets[i];
     const frImg = await muatGambarFrame(idx);
     const tmp = document.createElement('canvas');
-    renderFrameKeCanvas(tmp, idx, frImg);
+    gambarCanvas(tmp, idx, frImg);
     const url = tmp.toDataURL('image/jpeg', .92);
     items.push({ key: `hasil${i + 1}`, frame: sesi.frames[idx].nama, url });
     const im = document.createElement('img');
