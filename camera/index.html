@@ -327,21 +327,158 @@
     </div>
   </div>
 
-  <!-- LAYAR 4: SELESAI -->
-  <div id="s4" hidden class="card">
-    <h2>Foto tersimpan 🎉</h2>
-    <div class="qr-box">
-      <canvas id="qrCanvas" width="176" height="176"></canvas>
-      <img id="qrFallback" alt="QR Code Hasil Foto" hidden>
-      <small style="color:var(--muted);font-weight:600">Scan QR untuk buka hasil foto</small>
+<!-- LAYAR 4: SELESAI -->
+<div id="s4" hidden class="ay-dashboard">
+  <!-- TOP NAVBAR -->
+  <header class="ay-topbar">
+    <div class="ay-brand-wrap">
+      <div class="ay-brand">
+        <div class="ay-logo-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/>
+            <circle cx="12" cy="13" r="3"/>
+          </svg>
+        </div>
+        <div class="ay-brand-text">
+          <strong>Ay Studio</strong>
+          <span>Photo &amp; Creative Studio</span>
+        </div>
+      </div>
+      <div class="ay-divider"></div>
+      <span class="ay-badge-success">
+        <span class="ay-dot"></span> Sesi Berhasil &bull; Selesai
+      </span>
     </div>
-    <p id="statusMedia" aria-live="polite"></p>
-    <p><a id="link" target="_blank" style="color:var(--ac);font-weight:700;word-break:break-all">Buka hasil foto</a></p>
-    <p style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
-      <button type="button" onclick="cetakSemuaFrame()">Cetak Ulang</button>
-      <button type="button" onclick="location.reload()">Sesi baru</button>
-    </p>
+
+    <div class="ay-topbar-right">
+      <div class="ay-pill-clock">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+        </svg>
+        <span id="liveClock">12:42 PM</span>
+      </div>
+      <button type="button" class="ay-icon-btn" aria-label="Notifikasi">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+          <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- BANNER JUDUL -->
+  <section class="ay-card ay-hero-card">
+    <h2>Foto Tersimpan! 🎉</h2>
+    <p>Scan QR untuk buka hasil foto &bull; Foto berhasil disimpan di server</p>
+    <p id="statusMedia" aria-live="polite" class="ay-status-media"></p>
+  </section>
+
+  <!-- GRID UTAMA 3 KOLOM -->
+  <div class="ay-grid">
+    <!-- KOLOM 1: QR CODE -->
+    <section class="ay-card ay-col-qr">
+      <div class="ay-card-head">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2">
+          <rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/>
+          <rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM18 18h3v3h-3zM18 14h3M14 18v3"/>
+        </svg>
+        <h3>QR Code Akses</h3>
+      </div>
+
+      <div class="qr-box ay-qr-box">
+        <canvas id="qrCanvas" width="176" height="176"></canvas>
+        <img id="qrFallback" alt="QR Code Hasil Foto" hidden>
+        <small>Scan QR untuk buka hasil foto 📸</small>
+      </div>
+
+      <div class="ay-qr-foot">
+        <span class="ay-dot"></span> Status: Aktif &bull; Resolusi Tinggi
+      </div>
+    </section>
+
+    <!-- KOLOM 2: BUKA HASIL & RING PROGRESS -->
+    <section class="ay-card ay-col-center">
+      <div class="ay-card-head">
+        <h3>Buka Hasil Foto</h3>
+      </div>
+
+      <a id="link" target="_blank" class="ay-btn-primary">
+        <span>Buka Hasil Foto</span>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>
+          <polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/>
+        </svg>
+      </a>
+
+      <!-- Ilustrasi Mockup + Donut Chart 100% -->
+      <div class="ay-visual-box">
+        <div class="ay-mockup-frame">
+          <div class="ay-mockup-dots"><i></i><i></i><i></i></div>
+          <div class="ay-strip-mini">
+            <div class="ay-strip-slot"></div>
+            <div class="ay-strip-slot"></div>
+            <div class="ay-strip-slot"></div>
+          </div>
+          <div class="ay-cam-badge">📷</div>
+        </div>
+
+        <div class="ay-donut-wrap">
+          <svg viewBox="0 0 100 100" class="ay-donut">
+            <circle cx="50" cy="50" r="40" class="ay-donut-bg" />
+            <circle cx="50" cy="50" r="40" class="ay-donut-fill" />
+          </svg>
+          <div class="ay-donut-label">
+            <strong>100%</strong>
+            <span>Tersimpan</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- KOLOM 3: CETAK ULANG & SESI BARU -->
+    <div class="ay-col-actions">
+      <section class="ay-card ay-action-card">
+        <div class="ay-action-head">
+          <div class="ay-action-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="6 9 6 2 18 2 18 9"/>
+              <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
+              <rect x="6" y="14" width="12" height="8"/>
+            </svg>
+          </div>
+          <h3>Cetak Ulang</h3>
+        </div>
+        <h4>Cetak Ulang Foto</h4>
+        <p>Kirim ke mesin printer photo booth</p>
+        <button type="button" class="ay-btn-outline" onclick="cetakSemuaFrame()">Cetak Sekarang</button>
+      </section>
+
+      <section class="ay-card ay-action-card">
+        <div class="ay-action-head">
+          <div class="ay-action-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+              <path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/>
+              <path d="M16 16h5v5"/>
+            </svg>
+          </div>
+          <h3>Sesi Baru</h3>
+        </div>
+        <h4>Mulai Sesi Baru</h4>
+        <p>Siap untuk pengguna berikutnya</p>
+        <button type="button" class="ay-btn-outline" onclick="location.reload()">Sesi Baru</button>
+      </section>
+    </div>
   </div>
+
+  <!-- FOOTER INFO -->
+  <footer class="ay-footer">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>
+    </svg>
+    <span>Informasi Sesi: ID #48291 &bull; Waktu: <span id="liveTimeFull">12:42:00 PM</span> &bull; Status: Completed <b class="ay-check">✓</b> &bull; Server: Cloud Connected</span>
+  </footer>
+</div>
 
   <div id="cetakWrap"></div>
   <div id="hitung"></div>
