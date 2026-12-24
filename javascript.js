@@ -631,6 +631,7 @@ window.addEventListener('DOMContentLoaded', async () => {
 });
 
 // ---------- PAKET & HARGA (CRUD, Filter A-Z, Konversi Menit->Detik, Bulk Delete) ----------
+// ---------- PAKET & HARGA (CRUD, Modal Popup, Filter A-Z, Konversi Menit->Detik, Bulk Delete) ----------
 let paketTerpilih = new Set();
 
 function formatDurasiLabel(detik) {
@@ -652,6 +653,42 @@ function updatePreviewDurasi() {
   if (info) info.innerHTML = `Disimpan ke database sebagai: <b>${totalDetik} detik</b>`;
 }
 
+// --- Kontrol Modal Popup ---
+function bukaModalPaket() {
+  const modal = $('#pkg-modal');
+  if (!modal) return;
+  modal.hidden = false;
+  document.body.style.overflow = 'hidden'; // cegah scroll background
+  setTimeout(() => $('#fp-nama')?.focus(), 50);
+}
+
+function bukaModalTambahPaket() {
+  resetFormPaket();
+  bukaModalPaket();
+}
+
+function tutupModalPaket() {
+  const modal = $('#pkg-modal');
+  if (!modal) return;
+  modal.hidden = true;
+  document.body.style.overflow = '';
+}
+
+function handleBackdropClick(e) {
+  if (e.target && e.target.id === 'pkg-modal') {
+    tutupModalPaket();
+  }
+}
+
+// Tutup modal dengan tombol Escape
+window.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    const modal = $('#pkg-modal');
+    if (modal && !modal.hidden) tutupModalPaket();
+  }
+});
+
+// --- Load & Render Tabel ---
 async function muatPaket() {
   paket = await call('paket');
   const validNames = new Set(paket.map(p => p.nama_paket));
@@ -693,8 +730,8 @@ function renderTabelPaket() {
           <input type="checkbox" ${checked} onchange="togglePilihPaket(decodeURIComponent('${encodedName}'), this.checked)">
         </td>
         <td class="pkg-name-cell">${esc(p.nama_paket)}</td>
-        <td>${rp(p.harga)}</td>
-        <td>${esc(p.qty_cetak)}</td>
+        <td class="pkg-price-cell">${rp(p.harga)}</td>
+        <td>${esc(p.qty_cetak)} lbr</td>
         <td>${rp(p.harga_addon || 0)}</td>
         <td><span class="dur-badge">${esc(formatDurasiLabel(p.durasi_detik))}</span></td>
         <td class="col-action">
@@ -736,9 +773,11 @@ function togglePilihSemuaPaket(checked) {
   renderTabelPaket();
 }
 
+// --- Edit, Reset & Simpan ---
 function editPaket(nama) {
   const p = paket.find(x => x.nama_paket === nama);
   if (!p) return;
+
   $('#fp-orig').value = p.nama_paket;
   $('#fp-nama').value = p.nama_paket;
   $('#fp-harga').value = p.harga;
@@ -757,8 +796,7 @@ function editPaket(nama) {
 
   $('#fp-title').textContent = `Edit Paket: ${p.nama_paket}`;
   $('#fp-submit').textContent = 'Update Paket';
-  $('#fp-cancel').hidden = false;
-  $('#fp-nama').focus();
+  bukaModalPaket(); // <--- ini yang memunculkan popup saat klik Edit
 }
 
 function resetFormPaket() {
@@ -768,35 +806,48 @@ function resetFormPaket() {
   $('#fp-satuan').value = 'menit';
   $('#fp-title').textContent = 'Tambah Paket Baru';
   $('#fp-submit').textContent = 'Simpan Paket';
-  $('#fp-cancel').hidden = true;
   updatePreviewDurasi();
 }
 
 async function simpanPaketUI(e) {
   e.preventDefault();
-  const nama = $('#fp-nama').value.trim();
-  const harga = Number($('#fp-harga').value || 0);
-  const qty_cetak = Number($('#fp-qty').value || 1);
-  const rawAddon = $('#fp-addon').value.trim();
-  const harga_addon = rawAddon === '' ? 0 : Number(rawAddon);
+  const btn = $('#fp-submit');
+  const origText = btn ? btn.textContent : 'Simpan Paket';
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = 'Menyimpan...';
+  }
 
-  const durasiNilai = Number($('#fp-durasi').value || 0);
-  const durasiSatuan = $('#fp-satuan').value;
-  const durasi_detik = durasiSatuan === 'menit' ? Math.round(durasiNilai * 60) : Math.round(durasiNilai);
+  try {
+    const nama = $('#fp-nama').value.trim();
+    const harga = Number($('#fp-harga').value || 0);
+    const qty_cetak = Number($('#fp-qty').value || 1);
+    const rawAddon = $('#fp-addon').value.trim();
+    const harga_addon = rawAddon === '' ? 0 : Number(rawAddon);
 
-  const payload = {
-    original_nama_paket: $('#fp-orig').value || undefined,
-    nama_paket: nama,
-    harga,
-    qty_cetak,
-    harga_addon,
-    durasi_detik
-  };
+    const durasiNilai = Number($('#fp-durasi').value || 0);
+    const durasiSatuan = $('#fp-satuan').value;
+    const durasi_detik = durasiSatuan === 'menit' ? Math.round(durasiNilai * 60) : Math.round(durasiNilai);
 
-  await call('simpanPaket', payload);
-  alert(payload.original_nama_paket ? 'Paket berhasil diperbarui' : 'Paket berhasil disimpan');
-  resetFormPaket();
-  await muatPaket();
+    const payload = {
+      original_nama_paket: $('#fp-orig').value || undefined,
+      nama_paket: nama,
+      harga,
+      qty_cetak,
+      harga_addon,
+      durasi_detik
+    };
+
+    await call('simpanPaket', payload);
+    tutupModalPaket();
+    resetFormPaket();
+    await muatPaket();
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = origText;
+    }
+  }
 }
 
 async function hapusSatuPaket(nama) {
