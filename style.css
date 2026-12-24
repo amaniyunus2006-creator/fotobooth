@@ -826,3 +826,356 @@ canvas {
   }
 }
 /* ===== PAKET & HARGA — BLUE WHITE THEME ===== */
+
+
+
+
+/* ==========================================================================
+   KASIR / TRANSAKSI — HTML ASLI DIPERTAHANKAN + RINCIAN & QRIS 2 KOLOM
+   ========================================================================== */
+
+/* 1. Kontainer Utama Kasir */
+#kasir.kasir-card {
+  --k-bg-soft: #faf9ff;
+  --k-border: #e5e0f5;
+  --k-ink: var(--ink, #191436);
+  --k-muted: var(--muted, #645e82);
+  --k-accent: var(--ac, #5b3df5);
+  --k-accent-soft: var(--ac-soft, #ede9fe);
+  --k-danger: var(--danger, #e11d48);
+
+  background: var(--card, #ffffff);
+  border: 1px solid var(--k-border);
+  border-radius: 22px;
+  padding: 24px;
+  box-shadow: 0 14px 36px rgba(27, 22, 56, 0.06);
+}
+
+/* 2. Header Section */
+#kasir .sec-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+#kasir .sec-head h2 {
+  margin: 0 0 4px;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 1.45rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--k-ink);
+}
+
+/* 3. Form & Baris Input Atas (4 Kolom) */
+#kasir form#fk {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+#kasir .kasir-top-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px 16px;
+}
+
+#kasir .k-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+#kasir .k-field > label {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--k-ink);
+}
+
+#kasir .kasir-top-grid input,
+#kasir .kasir-top-grid select {
+  width: 100%;
+  height: 44px;
+  padding: 0 14px;
+  border-radius: 12px;
+  border: 1px solid #dcd6ef;
+  background: #ffffff;
+  color: var(--k-ink);
+}
+
+/* Stepper +/- pada Cetak ekstra */
+#kasir .stepper-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+#kasir .stepper-wrap input[type="number"] {
+  padding-right: 76px;
+  -moz-appearance: textfield;
+}
+
+#kasir .stepper-wrap input[type="number"]::-webkit-outer-spin-button,
+#kasir .stepper-wrap input[type="number"]::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+#kasir .stepper-btns {
+  position: absolute;
+  right: 6px;
+  display: inline-flex;
+  gap: 4px;
+}
+
+#kasir .stepper-btns button {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border-radius: 8px;
+  background: #f5f3ff;
+  color: var(--k-muted);
+  font-weight: 700;
+  transform: none;
+}
+
+/* 4. Grid 2 Kolom (Rincian + Uang Diterima | QRIS) */
+#kasir .kasir-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 18px;
+  align-items: stretch;
+}
+
+#kasir .kasir-panel {
+  background: #ffffff;
+  border: 1px solid var(--k-border);
+  border-radius: 18px;
+  padding: 20px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  box-shadow: 0 6px 20px rgba(27, 22, 56, 0.03);
+}
+
+#kasir .panel-heading {
+  margin: 0;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: var(--k-ink);
+}
+
+/* 5. Rincian Pembayaran & Input Uang Diterima Menyatu */
+#kasir .kasir-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+
+#kasir .rincian-row {
+  display: grid;
+  grid-template-columns: 130px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+}
+
+#kasir .rincian-row .label {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--k-muted);
+}
+
+#kasir .rincian-total-val {
+  justify-self: end;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 1.75rem;
+  font-weight: 800;
+  color: var(--k-ink);
+}
+
+#kasir .uang-input-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 46px;
+  padding: 0 14px;
+  border-radius: 12px;
+  border: 1.5px solid #dcd6ef;
+  background: var(--k-bg-soft);
+}
+
+#kasir .uang-input-box .prefix {
+  font-weight: 700;
+  color: var(--k-muted);
+}
+
+#kasir .uang-input-box input[name="uang_bayar"] {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  text-align: right;
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: var(--k-ink);
+  box-shadow: none;
+}
+
+#kasir .kembalian-val {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+}
+
+#kasir #kembali.besar,
+#kasir .kasir-summary .besar {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 1.1rem;
+  font-weight: 800;
+  color: var(--k-danger);
+}
+
+/* 6. Chip Nominal Cepat & Tombol Submit */
+#kasir .chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+}
+
+#kasir .chip-row button {
+  padding: 8px 13px;
+  border-radius: 10px;
+  border: 1px solid #dcd6ef;
+  background: #ffffff;
+  color: var(--k-ink);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+#kasir #ok {
+  width: 100%;
+  height: 48px;
+  margin-top: auto;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #8b76f6, #6d52f2);
+  color: #ffffff;
+  font-weight: 700;
+}
+
+/* 7. Panel QRIS Pembayaran */
+#kasir .qris-body {
+  display: grid;
+  grid-template-columns: 164px minmax(0, 1fr);
+  gap: 16px;
+  align-items: center;
+}
+
+#kasir .qris-frame {
+  aspect-ratio: 1 / 1;
+  padding: 12px;
+  border-radius: 16px;
+  border: 1.5px solid #dcd6ef;
+  background: #ffffff;
+  display: grid;
+  place-items: center;
+}
+
+#kasir .qris-frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: 8px;
+}
+
+#kasir .qris-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+#kasir .qris-actions button,
+#kasir .qris-upload-label {
+  width: 100%;
+  height: 42px;
+  border-radius: 11px;
+  border: 1px solid #d5cfe9;
+  background: #ffffff;
+  color: var(--k-ink);
+  font-size: 13px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+#kasir .qris-status-bar {
+  margin-top: auto;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--k-bg-soft);
+  border: 1px solid var(--k-border);
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+#kasir .qris-hint {
+  margin: 0;
+  font-size: 12px;
+  color: var(--k-muted);
+}
+
+/* 8. Kode Sesi */
+#kasir .kode-sesi {
+  margin: 14px 0 0;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: var(--k-accent-soft);
+  color: var(--k-accent);
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 1.05rem;
+  font-weight: 800;
+}
+
+#kasir .kode-sesi:empty {
+  display: none;
+}
+
+/* 9. Responsif */
+@media (max-width: 960px) {
+  #kasir .kasir-top-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #kasir .kasir-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 560px) {
+  #kasir.kasir-card {
+    padding: 16px;
+  }
+  #kasir .kasir-top-grid,
+  #kasir .rincian-row,
+  #kasir .qris-body {
+    grid-template-columns: 1fr;
+  }
+  #kasir .rincian-total-val {
+    justify-self: start;
+  }
+}
+
+/* ==========================================================================
+   KASIR / TRANSAKSI — HTML ASLI DIPERTAHANKAN + RINCIAN & QRIS 2 KOLOM
+   ========================================================================== */
