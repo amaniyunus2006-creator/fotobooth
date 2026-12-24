@@ -90,9 +90,12 @@ body.studio-mode .mini-actions button.popup-btn{background:#071936;color:#fff;fl
 .frame-card img{display:block;width:100%;height:56px;object-fit:contain;margin-bottom:4px}
 .frame-card span{display:block;font-size:11px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
-/* Kontrol Teks Rectangle */
+/* Kontrol Rectangle Teks Bebas */
 .text-box{border:1px solid var(--line);background:var(--soft);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:8px}
 .text-box-head{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:12.5px;font-weight:700;color:var(--ink)}
+.text-pills{display:flex;flex-wrap:wrap;gap:5px}
+body.studio-mode .text-pill{padding:4px 9px;font-size:11px;border-radius:999px;background:#fff;color:var(--ink);border:1px solid var(--line)}
+body.studio-mode .text-pill.on{background:var(--ac);color:#fff;border-color:var(--ac)}
 .text-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 .text-field{display:flex;flex-direction:column;gap:3px;font-size:11px;font-weight:600;color:var(--muted)}
 .text-field.span-2{grid-column:span 2}
@@ -102,6 +105,7 @@ body.studio-mode .mini-actions button.popup-btn{background:#071936;color:#fff;fl
 .text-actions{display:flex;gap:6px;flex-wrap:wrap}
 body.studio-mode .text-actions button{flex:1;padding:7px 9px;font-size:11.5px;border-radius:9px;background:#fff;color:var(--ac);border:1px solid var(--line)}
 body.studio-mode .text-actions button.primary-sm{background:var(--ac);color:#fff;border-color:var(--ac)}
+body.studio-mode .text-actions button.danger-sm{background:#fdecee;color:#b4232f;border-color:#f8c8ce}
 
 /* Modal Pop-up Preview diperluas */
 .modal-backdrop{position:fixed;inset:0;z-index:80;background:rgba(7,25,54,.72);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:12px}
@@ -251,68 +255,77 @@ body.studio-mode .btn-ghost{background:var(--soft);color:var(--ac)}
         </div>
         <div id="frameList" class="frame-list"></div>
 
-        <!-- KONTROL TEKS RECTANGLE -->
+        <!-- KONTROL RECTANGLE TEKS BEBAS -->
         <div class="text-box">
           <div class="text-box-head">
-            <span>✏️ Teks Rectangle</span>
-            <select id="textSlotSelect" onchange="pilihSlotDariDropdown(this.value)" style="border:1px solid var(--line);border-radius:8px;padding:3px 7px;font:700 11.5px 'Plus Jakarta Sans',sans-serif;background:#fff;color:var(--ac)">
-              <option value="0">Slot 1</option>
-            </select>
+            <span>▭ Kotak Teks</span>
+            <button type="button" onclick="tambahKotakTeks()" style="padding:4px 10px;font-size:11px;border-radius:8px">+ Tambah</button>
           </div>
+          <div id="textBoxList" class="text-pills"></div>
 
           <div class="text-grid">
             <label class="text-field span-2">
-              <span>Isi Teks / Caption</span>
-              <input id="txtCaption" type="text" placeholder="Ketik teks di dalam kotak..." oninput="syncTeksDariUI()">
+              <span>Isi Teks</span>
+              <input id="txtCaption" type="text" placeholder="Contoh: 12 desember 2026" oninput="syncKotakTeksDariUI()">
             </label>
 
             <label class="text-field">
-              <span>Posisi Teks</span>
-              <select id="txtPos" onchange="syncTeksDariUI()">
-                <option value="bottom">Bawah kotak</option>
-                <option value="top">Atas kotak</option>
-                <option value="center">Tengah kotak</option>
-              </select>
+              <span>Ukuran Teks (px)</span>
+              <input id="txtSize" type="range" min="12" max="160" step="1" value="36" oninput="syncKotakTeksDariUI(true)">
+            </label>
+
+            <label class="text-field">
+              <span>Angka &amp; Warna</span>
+              <div style="display:flex;gap:5px;align-items:center">
+                <input id="txtSizeNum" type="number" min="12" max="220" value="36" oninput="syncKotakTeksDariNum()">
+                <input id="txtColor" type="color" value="#ffffff" oninput="syncKotakTeksDariUI()">
+              </div>
+            </label>
+
+            <label class="text-field">
+              <span>Posisi X (%)</span>
+              <input id="txtX" type="range" min="0" max="90" step="0.5" value="15" oninput="syncKotakTeksDariUI()">
+            </label>
+
+            <label class="text-field">
+              <span>Posisi Y (%)</span>
+              <input id="txtY" type="range" min="0" max="90" step="0.5" value="10" oninput="syncKotakTeksDariUI()">
+            </label>
+
+            <label class="text-field">
+              <span>Lebar Kotak (%)</span>
+              <input id="txtW" type="range" min="10" max="95" step="0.5" value="70" oninput="syncKotakTeksDariUI()">
+            </label>
+
+            <label class="text-field">
+              <span>Tinggi Kotak (%)</span>
+              <input id="txtH" type="range" min="4" max="40" step="0.5" value="10" oninput="syncKotakTeksDariUI()">
             </label>
 
             <label class="text-field">
               <span>Perataan</span>
-              <select id="txtAlign" onchange="syncTeksDariUI()">
-                <option value="left">Kiri</option>
+              <select id="txtAlign" onchange="syncKotakTeksDariUI()">
                 <option value="center">Tengah</option>
+                <option value="left">Kiri</option>
                 <option value="right">Kanan</option>
               </select>
             </label>
 
             <label class="text-field">
-              <span>Ukuran (px)</span>
-              <input id="txtSize" type="range" min="10" max="120" step="1" value="22" oninput="syncTeksDariUI(true)">
-            </label>
-
-            <label class="text-field">
-              <span>Angka Ukuran &amp; Warna</span>
-              <div style="display:flex;gap:5px;align-items:center">
-                <input id="txtSizeNum" type="number" min="10" max="160" value="22" oninput="syncTeksDariNum()">
-                <input id="txtColor" type="color" value="#ffffff" oninput="syncTeksDariUI()">
-              </div>
-            </label>
-
-            <label class="text-field span-2">
               <span>Tanggal / Waktu</span>
-              <select id="txtDateFmt" onchange="syncTeksDariUI()">
-                <option value="none">Tanpa tanggal/waktu</option>
-                <option value="date">Tanggal saja (DD/MM/YYYY)</option>
-                <option value="datetime">Tanggal &amp; Jam (DD/MM/YYYY HH:mm)</option>
-                <option value="iso">ID Lokal Lengkap</option>
+              <select id="txtDateFmt" onchange="syncKotakTeksDariUI()">
+                <option value="none">Manual saja</option>
+                <option value="date">Tanggal (DD/MM/YYYY)</option>
+                <option value="datetime">Tanggal &amp; Jam</option>
               </select>
             </label>
           </div>
 
           <div class="text-actions">
-            <button type="button" onclick="resetPosisiTeksSlot()">Reset Posisi Teks</button>
-            <button type="button" class="primary-sm" onclick="terapkanTeksKeSemuaSlot()">Samakan Semua</button>
+            <button type="button" class="primary-sm" onclick="toggleBorderKotakTeks()">Garis Kotak</button>
+            <button type="button" class="danger-sm" onclick="hapusKotakTeksAktif()">Hapus Kotak</button>
           </div>
-          <small style="color:var(--muted);font-size:10.5px">Tips: klik/drag teks di preview untuk menggeser posisinya.</small>
+          <small style="color:var(--muted);font-size:10.5px">Drag kotak teks langsung di preview. Drag pojok kanan-bawah kotak untuk ubah ukuran kotak.</small>
         </div>
       </aside>
     </div>
@@ -348,8 +361,7 @@ body.studio-mode .btn-ghost{background:var(--soft);color:var(--ac)}
         <button type="button" class="zoom-btn" onclick="stepZoom(-0.2)">Zoom Out</button>
         <input id="modalZoom" type="range" min="0.4" max="3" step=".05" value="1">
         <button type="button" class="zoom-btn" onclick="stepZoom(0.2)">Zoom In</button>
-        <button type="button" class="btn-ghost" onclick="resetPosisiSlot()">Reset Posisi</button>
-        <button type="button" class="btn-ghost" onclick="resetPosisiTeksSlot()">Reset Teks</button>
+        <button type="button" class="btn-ghost" onclick="resetPosisiSlot()">Reset Foto</button>
       </div>
     </div>
   </div>
@@ -386,7 +398,8 @@ const PAKET_DEFAULT = {
 let kode, sesi, paketAktif, frame, frameIdx = 0, img = new Image(), filter = 'normal';
 let foto = [];          // {c, thumb, z, x, y}
 let slotMap = [];       // indeks pose frame -> indeks foto
-let slotTextOverrides = {}; // `${frameIdx}:${poseIdx}` -> { caption, size, pos, align, color, dateFmt, dx, dy }
+let textBoxesByFrame = {}; // frameIdx -> [{ id, text, x, y, w, h, size, color, align, dateFmt, showBorder }]
+let aktifTextId = null;
 let frameChecklist = [];// array index frame yang diceklis sesuai qty_cetak
 let frameCache = {};    // frameIdx -> Image
 let pilihFotoIdx = 0;
@@ -395,7 +408,7 @@ let retakeTarget = null;// { fotoIdx, slotIdx } saat retake foto tertentu
 let dragFotoIdx = null;
 let modeTukar = false;
 let swapAnchorSlot = null;
-let sibuk = false, sisa = 0, jam, audio, seret, seretModal, seretTeks, lastAlarmDetik = -1;
+let sibuk = false, sisa = 0, jam, audio, seret, seretModal, dragTextState = null, lastAlarmDetik = -1;
 
 window.onunhandledrejection = e => {
   sibuk = false;
@@ -455,99 +468,148 @@ function totalPose(fr = frame) {
   return Math.max(...slots.map(s => s.pose ?? 0), 0) + 1;
 }
 
-function getSlotTextConfig(targetFrameIdx, slot) {
-  const poseIdx = slot?.pose ?? 0;
-  const key = `${targetFrameIdx}:${poseIdx}`;
-  const baseFont = slot?.font || {};
-  if (!slotTextOverrides[key]) {
-    slotTextOverrides[key] = {
-      caption: baseFont.caption || '',
-      size: Number(baseFont.size || 22),
-      pos: baseFont.pos || 'bottom',
-      align: baseFont.align || 'left',
-      color: baseFont.color || '#ffffff',
-      dateFmt: baseFont.dateFmt || 'none',
-      dx: 0,
-      dy: 0
-    };
+// ---------- RECTANGLE TEKS BEBAS ----------
+function getTextBoxes(idx = frameIdx) {
+  if (!textBoxesByFrame[idx]) {
+    textBoxesByFrame[idx] = [
+      {
+        id: `tb_${idx}_1`,
+        text: '12 desember 2026',
+        x: 0.16,
+        y: 0.08,
+        w: 0.68,
+        h: 0.09,
+        size: 46,
+        color: '#ffffff',
+        align: 'center',
+        dateFmt: 'none',
+        showBorder: true
+      }
+    ];
   }
-  return slotTextOverrides[key];
+  return textBoxesByFrame[idx];
 }
 
-function syncTextDropdown() {
-  const sel = $('#textSlotSelect');
-  if (!sel) return;
-  const n = totalPose();
-  const current = Math.max(0, Math.min(n - 1, pilihSlotIdx));
-  sel.innerHTML = Array.from({ length: n }, (_, i) => `<option value="${i}">Slot ${i + 1}</option>`).join('');
-  sel.value = String(current);
+function getAktifTextBox(idx = frameIdx) {
+  const list = getTextBoxes(idx);
+  if (!list.length) return null;
+  let found = list.find(t => t.id === aktifTextId);
+  if (!found) {
+    found = list[0];
+    aktifTextId = found.id;
+  }
+  return found;
 }
 
-function syncTextUIFromSlot() {
-  const slots = daftarSlot(sesi?.frames?.[frameIdx] || frame);
-  const slot = slots.find(s => (s.pose ?? 0) === pilihSlotIdx) || slots[0] || { pose: pilihSlotIdx };
-  const cfg = getSlotTextConfig(frameIdx, slot);
-  syncTextDropdown();
-  if ($('#txtCaption')) $('#txtCaption').value = cfg.caption || '';
-  if ($('#txtPos')) $('#txtPos').value = cfg.pos || 'bottom';
-  if ($('#txtAlign')) $('#txtAlign').value = cfg.align || 'left';
-  if ($('#txtSize')) $('#txtSize').value = Math.min(120, Math.max(10, Number(cfg.size || 22)));
-  if ($('#txtSizeNum')) $('#txtSizeNum').value = Number(cfg.size || 22);
-  if ($('#txtColor')) $('#txtColor').value = cfg.color || '#ffffff';
-  if ($('#txtDateFmt')) $('#txtDateFmt').value = cfg.dateFmt || 'none';
+function renderTextBoxList() {
+  const wrap = $('#textBoxList');
+  if (!wrap) return;
+  const list = getTextBoxes(frameIdx);
+  const aktif = getAktifTextBox(frameIdx);
+  wrap.innerHTML = list.map((t, i) => `
+    <button type="button" class="text-pill ${aktif && t.id === aktif.id ? 'on' : ''}" onclick="pilihKotakTeks('${t.id}')">
+      Teks #${i + 1}
+    </button>
+  `).join('');
 }
 
-function pilihSlotDariDropdown(val) {
-  pilihSlotIdx = Math.max(0, Math.min(totalPose() - 1, Number(val) || 0));
-  updateInfoSlot();
-  syncTextUIFromSlot();
+function pilihKotakTeks(id) {
+  aktifTextId = id;
+  syncKotakTeksUIFromBox();
+  renderTextBoxList();
   gambar();
 }
 
-function syncTeksDariUI(fromRange = false) {
-  const slots = daftarSlot(sesi?.frames?.[frameIdx] || frame);
-  const slot = slots.find(s => (s.pose ?? 0) === pilihSlotIdx) || slots[0] || { pose: pilihSlotIdx };
-  const cfg = getSlotTextConfig(frameIdx, slot);
-  const sizeVal = fromRange ? Number($('#txtSize')?.value || 22) : Number($('#txtSizeNum')?.value || $('#txtSize')?.value || 22);
-  cfg.caption = $('#txtCaption')?.value ?? '';
-  cfg.pos = $('#txtPos')?.value || 'bottom';
-  cfg.align = $('#txtAlign')?.value || 'left';
-  cfg.size = Math.max(10, Math.min(160, sizeVal));
-  cfg.color = $('#txtColor')?.value || '#ffffff';
-  cfg.dateFmt = $('#txtDateFmt')?.value || 'none';
-  if ($('#txtSize')) $('#txtSize').value = Math.min(120, cfg.size);
-  if ($('#txtSizeNum')) $('#txtSizeNum').value = cfg.size;
+function tambahKotakTeks() {
+  const list = getTextBoxes(frameIdx);
+  const n = list.length;
+  const box = {
+    id: `tb_${frameIdx}_${Date.now()}`,
+    text: `Teks ${n + 1}`,
+    x: 0.15,
+    y: Math.min(0.82, 0.14 + n * 0.12),
+    w: 0.70,
+    h: 0.09,
+    size: 38,
+    color: '#ffffff',
+    align: 'center',
+    dateFmt: 'none',
+    showBorder: true
+  };
+  list.push(box);
+  aktifTextId = box.id;
+  syncKotakTeksUIFromBox();
+  renderTextBoxList();
   gambar();
 }
 
-function syncTeksDariNum() {
+function hapusKotakTeksAktif() {
+  const list = getTextBoxes(frameIdx);
+  const aktif = getAktifTextBox(frameIdx);
+  if (!aktif) return;
+  textBoxesByFrame[frameIdx] = list.filter(t => t.id !== aktif.id);
+  aktifTextId = textBoxesByFrame[frameIdx][0]?.id || null;
+  syncKotakTeksUIFromBox();
+  renderTextBoxList();
+  gambar();
+}
+
+function toggleBorderKotakTeks() {
+  const box = getAktifTextBox(frameIdx);
+  if (!box) return;
+  box.showBorder = !box.showBorder;
+  gambar();
+}
+
+function syncKotakTeksUIFromBox() {
+  const box = getAktifTextBox(frameIdx);
+  const disabled = !box;
+  ['#txtCaption','#txtSize','#txtSizeNum','#txtColor','#txtX','#txtY','#txtW','#txtH','#txtAlign','#txtDateFmt'].forEach(sel => {
+    const el = $(sel);
+    if (el) el.disabled = disabled;
+  });
+  if (!box) {
+    if ($('#txtCaption')) $('#txtCaption').value = '';
+    return;
+  }
+  $('#txtCaption').value = box.text ?? '';
+  $('#txtSize').value = Math.min(160, Math.max(12, Number(box.size || 36)));
+  $('#txtSizeNum').value = Number(box.size || 36);
+  $('#txtColor').value = box.color || '#ffffff';
+  $('#txtX').value = (box.x * 100).toFixed(1);
+  $('#txtY').value = (box.y * 100).toFixed(1);
+  $('#txtW').value = (box.w * 100).toFixed(1);
+  $('#txtH').value = (box.h * 100).toFixed(1);
+  $('#txtAlign').value = box.align || 'center';
+  $('#txtDateFmt').value = box.dateFmt || 'none';
+}
+
+function syncKotakTeksDariUI(fromRange = false) {
+  const box = getAktifTextBox(frameIdx);
+  if (!box) return;
+  box.text = $('#txtCaption')?.value ?? '';
+  const rawSize = fromRange ? Number($('#txtSize')?.value || 36) : Number($('#txtSizeNum')?.value || $('#txtSize')?.value || 36);
+  box.size = Math.max(12, Math.min(220, rawSize));
+  box.color = $('#txtColor')?.value || '#ffffff';
+  box.w = Math.max(0.1, Math.min(0.95, Number($('#txtW')?.value || 70) / 100));
+  box.h = Math.max(0.04, Math.min(0.45, Number($('#txtH')?.value || 10) / 100));
+  box.x = Math.max(0, Math.min(1 - box.w, Number($('#txtX')?.value || 0) / 100));
+  box.y = Math.max(0, Math.min(1 - box.h, Number($('#txtY')?.value || 0) / 100));
+  box.align = $('#txtAlign')?.value || 'center';
+  box.dateFmt = $('#txtDateFmt')?.value || 'none';
+
+  if ($('#txtSize')) $('#txtSize').value = Math.min(160, box.size);
+  if ($('#txtSizeNum')) $('#txtSizeNum').value = box.size;
+  gambar();
+}
+
+function syncKotakTeksDariNum() {
   const numEl = $('#txtSizeNum');
   if (!numEl) return;
-  const v = Math.max(10, Math.min(160, Number(numEl.value) || 22));
+  const v = Math.max(12, Math.min(220, Number(numEl.value) || 36));
   numEl.value = v;
-  if ($('#txtSize')) $('#txtSize').value = Math.min(120, v);
-  syncTeksDariUI(false);
-}
-
-function resetPosisiTeksSlot() {
-  const slots = daftarSlot(sesi?.frames?.[frameIdx] || frame);
-  const slot = slots.find(s => (s.pose ?? 0) === pilihSlotIdx) || slots[0] || { pose: pilihSlotIdx };
-  const cfg = getSlotTextConfig(frameIdx, slot);
-  cfg.dx = 0;
-  cfg.dy = 0;
-  cfg.pos = 'bottom';
-  syncTextUIFromSlot();
-  gambar();
-}
-
-function terapkanTeksKeSemuaSlot() {
-  const slots = daftarSlot(sesi?.frames?.[frameIdx] || frame);
-  const src = getSlotTextConfig(frameIdx, slots.find(s => (s.pose ?? 0) === pilihSlotIdx) || slots[0] || { pose: pilihSlotIdx });
-  slots.forEach((s, i) => {
-    const poseIdx = s.pose ?? i;
-    slotTextOverrides[`${frameIdx}:${poseIdx}`] = { ...src };
-  });
-  gambar();
+  if ($('#txtSize')) $('#txtSize').value = Math.min(160, v);
+  syncKotakTeksDariUI(false);
 }
 
 function resolvePaket(dataSesi) {
@@ -568,7 +630,6 @@ function tglFmt(fmt) {
   const tgl = `${p(d.getDate())}/${p(d.getMonth()+1)}/${d.getFullYear()}`, jamStr = `${p(d.getHours())}:${p(d.getMinutes())}`;
   if (fmt === 'date') return tgl;
   if (fmt === 'datetime') return `${tgl} ${jamStr}`;
-  if (fmt === 'iso') return d.toLocaleString('id-ID');
   return '';
 }
 
@@ -660,6 +721,8 @@ async function pakai(i) {
   frame = sesi.frames[i];
   img = await muatGambarFrame(i);
   renderDaftarFrame();
+  renderTextBoxList();
+  syncKotakTeksUIFromBox();
   isiOtomatis();
 }
 
@@ -668,7 +731,6 @@ function isiOtomatis() {
   slotMap = Array.from({length: n}, (_, p) => foto[p] ? p : (foto.length ? p % foto.length : -1));
   pilihSlotIdx = 0;
   updateInfoSlot();
-  syncTextUIFromSlot();
   renderDaftarFoto();
   gambar();
 }
@@ -752,7 +814,6 @@ async function jepret() {
 
     renderDaftarFoto();
     updateInfoSlot();
-    syncTextUIFromSlot();
     gambar();
   } finally {
     retakeTarget = null;
@@ -779,7 +840,6 @@ function tukarSlot(slotA, slotB) {
   pilihSlotIdx = slotB;
   if (slotMap[pilihSlotIdx] >= 0) pilihFotoIdx = slotMap[pilihSlotIdx];
   updateInfoSlot();
-  syncTextUIFromSlot();
   renderDaftarFoto();
   gambar();
 }
@@ -890,24 +950,8 @@ function updateInfoSlot() {
   $('#modalSlotInfo').textContent = txt;
 }
 
-function hitungKoordinatTeks(slot, cfg, canvas) {
-  const x = slot.x * canvas.width;
-  const y = slot.y * canvas.height;
-  const w = slot.w * canvas.width;
-  const h = slot.h * canvas.height;
-  const size = Number(cfg.size || 22);
-  const align = cfg.align || 'left';
-  const pos = cfg.pos || 'bottom';
-
-  const baseTx = align === 'right' ? x + w - 12 : align === 'center' ? x + w / 2 : x + 12;
-  const baseTy = pos === 'top' ? y + size + 12 : pos === 'center' ? y + h / 2 : y + h - 12;
-  const tx = baseTx + (cfg.dx || 0) * w;
-  const ty = baseTy + (cfg.dy || 0) * h;
-  return { x, y, w, h, tx, ty, size, align, pos };
-}
-
-// ---------- RENDER CANVAS: FOTO DI BELAKANG, FRAME DI ATAS, TEKS DI PALING ATAS ----------
-function gambarCanvas(canvas, targetFrameIdx = frameIdx, targetImg = img) {
+// ---------- RENDER CANVAS: FOTO DI BELAKANG, FRAME DI ATAS, KOTAK TEKS DI PALING ATAS ----------
+function gambarCanvas(canvas, targetFrameIdx = frameIdx, targetImg = img, forPrint = false) {
   if (!canvas || !sesi?.frames?.[targetFrameIdx] || !targetImg?.width) return;
   const ctx = canvas.getContext('2d');
   const slots = daftarSlot(sesi.frames[targetFrameIdx]);
@@ -919,7 +963,7 @@ function gambarCanvas(canvas, targetFrameIdx = frameIdx, targetImg = img) {
   ctx.fillStyle = '#ffffff';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-  // 1. LAYER BAWAH: Foto pelanggan di tiap slot (di belakang frame)
+  // 1. Foto pelanggan di tiap slot (di belakang frame)
   slots.forEach((s, i) => {
     const poseIdx = s.pose ?? i;
     const fIdx = slotMap[poseIdx] ?? -1;
@@ -956,42 +1000,52 @@ function gambarCanvas(canvas, targetFrameIdx = frameIdx, targetImg = img) {
     ctx.restore();
   });
 
-  // 2. LAYER TENGAH: Frame PNG transparan di atas foto
+  // 2. Frame PNG transparan di atas foto
   ctx.drawImage(targetImg, 0, 0, canvas.width, canvas.height);
 
-  // 3. LAYER ATAS: Highlight tipis slot aktif + teks/timestamp yang dapat diubah & digeser
-  slots.forEach((s, i) => {
-    const poseIdx = s.pose ?? i;
-    const x = s.x * canvas.width;
-    const y = s.y * canvas.height;
-    const w = s.w * canvas.width;
-    const h = s.h * canvas.height;
+  // 3. Kotak Rectangle Teks Bebas
+  const boxes = getTextBoxes(targetFrameIdx);
+  const aktif = getAktifTextBox(targetFrameIdx);
 
-    if ((canvas.id === 'hasil' || canvas.id === 'modalCanvas') && poseIdx === pilihSlotIdx) {
+  boxes.forEach(box => {
+    const x = box.x * canvas.width;
+    const y = box.y * canvas.height;
+    const w = box.w * canvas.width;
+    const h = box.h * canvas.height;
+    const isSel = !forPrint && aktif && box.id === aktif.id;
+
+    if (!forPrint && (box.showBorder || isSel)) {
       ctx.save();
-      ctx.strokeStyle = '#1d5fe0';
-      ctx.lineWidth = Math.max(3, Math.round(canvas.width * 0.004));
+      ctx.strokeStyle = isSel ? '#1d5fe0' : 'rgba(29,95,224,.55)';
+      ctx.lineWidth = isSel ? Math.max(3, Math.round(canvas.width * 0.004)) : 2;
       ctx.strokeRect(x, y, w, h);
+      if (isSel) {
+        const hs = Math.max(10, Math.round(canvas.width * 0.014));
+        ctx.fillStyle = '#1d5fe0';
+        ctx.fillRect(x + w - hs, y + h - hs, hs, hs);
+      }
       ctx.restore();
     }
 
-    const cfg = getSlotTextConfig(targetFrameIdx, s);
-    const teks = [cfg.caption, tglFmt(cfg.dateFmt)].filter(Boolean).join(' • ');
+    const tgl = tglFmt(box.dateFmt);
+    const teks = [box.text, tgl].filter(Boolean).join(' • ');
     if (!teks) return;
-
-    const { tx, ty, size, align, pos } = hitungKoordinatTeks(s, cfg, canvas);
-    const fn = s.font || {};
 
     ctx.save();
     ctx.beginPath();
     ctx.rect(x, y, w, h);
     ctx.clip();
-    ctx.font = `${fn.style || 'bold'} ${size}px ${fn.family || "'Plus Jakarta Sans', sans-serif"}`;
-    ctx.fillStyle = cfg.color || '#ffffff';
-    ctx.textAlign = align;
-    ctx.textBaseline = pos === 'center' ? 'middle' : 'alphabetic';
+
+    const fontSize = Number(box.size || 36);
+    ctx.font = `700 ${fontSize}px 'Fraunces', 'Playfair Display', serif`;
+    ctx.fillStyle = box.color || '#ffffff';
+    ctx.textAlign = box.align || 'center';
+    ctx.textBaseline = 'middle';
     ctx.shadowColor = 'rgba(0,0,0,.45)';
-    ctx.shadowBlur = 4;
+    ctx.shadowBlur = 6;
+
+    const tx = box.align === 'left' ? x + 12 : box.align === 'right' ? x + w - 12 : x + w / 2;
+    const ty = y + h / 2;
     ctx.fillText(teks, tx, ty, Math.max(24, w - 16));
     ctx.restore();
   });
@@ -999,8 +1053,8 @@ function gambarCanvas(canvas, targetFrameIdx = frameIdx, targetImg = img) {
 
 function gambar() {
   if (!frame || !img?.width) return;
-  gambarCanvas($('#hasil'), frameIdx, img);
-  if (!$('#previewModal').hidden) gambarCanvas($('#modalCanvas'), frameIdx, img);
+  gambarCanvas($('#hasil'), frameIdx, img, false);
+  if (!$('#previewModal').hidden) gambarCanvas($('#modalCanvas'), frameIdx, img, false);
 }
 
 function syncZoomUI(val) {
@@ -1048,16 +1102,35 @@ $('#zoom').oninput = e => setZoomSlot(e.target.value);
 $('#modalZoom').oninput = e => setZoomSlot(e.target.value);
 
 const batas = v => Math.max(-.5, Math.min(.5, v));
-const batasTeks = v => Math.max(-.45, Math.min(.45, v));
 
 function bindCanvasPointer(canvasEl, getDragState, setDragState) {
   canvasEl.onpointerdown = e => {
     const rect = e.target.getBoundingClientRect();
     const nx = (e.clientX - rect.left) / rect.width;
     const ny = (e.clientY - rect.top) / rect.height;
-    const slots = daftarSlot();
-    const hit = slots.find(k => nx >= k.x && nx <= k.x + k.w && ny >= k.y && ny <= k.y + k.h);
 
+    // 1. Cek hit kotak teks (resize handle pojok kanan-bawah atau move)
+    const boxes = getTextBoxes(frameIdx);
+    const hitBox = [...boxes].reverse().find(b => nx >= b.x && nx <= b.x + b.w && ny >= b.y && ny <= b.y + b.h);
+    if (hitBox) {
+      aktifTextId = hitBox.id;
+      syncKotakTeksUIFromBox();
+      renderTextBoxList();
+      const nearCorner = Math.abs(nx - (hitBox.x + hitBox.w)) < 0.05 && Math.abs(ny - (hitBox.y + hitBox.h)) < 0.04;
+      dragTextState = {
+        mode: nearCorner ? 'resize' : 'move',
+        boxId: hitBox.id,
+        startNx: nx,
+        startNy: ny,
+        orig: { ...hitBox }
+      };
+      e.target.setPointerCapture(e.pointerId);
+      gambar();
+      return;
+    }
+
+    // 2. Cek hit slot foto
+    const hit = daftarSlot().find(k => nx >= k.x && nx <= k.x + k.w && ny >= k.y && ny <= k.y + k.h);
     if (hit) {
       if (modeTukar && swapAnchorSlot !== null && swapAnchorSlot !== hit.pose) {
         tukarSlot(swapAnchorSlot, hit.pose);
@@ -1066,12 +1139,10 @@ function bindCanvasPointer(canvasEl, getDragState, setDragState) {
         swapAnchorSlot = hit.pose;
         pilihSlotIdx = hit.pose;
         updateInfoSlot();
-        syncTextUIFromSlot();
         renderDaftarFoto();
       } else {
         pilihSlotIdx = hit.pose;
         updateInfoSlot();
-        syncTextUIFromSlot();
         const fi = slotMap[pilihSlotIdx];
         if (fi >= 0 && foto[fi]) {
           pilihFotoIdx = fi;
@@ -1079,40 +1150,39 @@ function bindCanvasPointer(canvasEl, getDragState, setDragState) {
           renderDaftarFoto();
         }
       }
-
-      // Cek apakah pointer menekan area teks di dalam slot aktif
-      const cfg = getSlotTextConfig(frameIdx, hit);
-      const hasText = Boolean([cfg.caption, tglFmt(cfg.dateFmt)].filter(Boolean).length);
-      const textBandY = cfg.pos === 'top' ? hit.y : cfg.pos === 'center' ? hit.y + hit.h * 0.35 : hit.y + hit.h * 0.72;
-      const inTextArea = hasText && !e.shiftKey && ny >= textBandY + (cfg.dy || 0) && ny <= textBandY + (cfg.dy || 0) + 0.22;
-      seretTeks = inTextArea ? hit.pose : null;
-    } else {
-      seretTeks = null;
     }
-
     setDragState([e.clientX, e.clientY]);
     e.target.setPointerCapture(e.pointerId);
   };
+
   canvasEl.onpointerup = () => {
     setDragState(null);
-    seretTeks = null;
+    dragTextState = null;
   };
-  canvasEl.onpointermove = e => {
-    const st = getDragState();
-    if (!st) return;
-    const dxNorm = (e.clientX - st[0]) / 180;
-    const dyNorm = (e.clientY - st[1]) / 180;
 
-    if (seretTeks !== null) {
-      const slot = daftarSlot().find(s => (s.pose ?? 0) === seretTeks) || { pose: seretTeks };
-      const cfg = getSlotTextConfig(frameIdx, slot);
-      cfg.dx = batasTeks((cfg.dx || 0) + dxNorm);
-      cfg.dy = batasTeks((cfg.dy || 0) + dyNorm);
-      setDragState([e.clientX, e.clientY]);
+  canvasEl.onpointermove = e => {
+    if (dragTextState) {
+      const rect = e.target.getBoundingClientRect();
+      const nx = (e.clientX - rect.left) / rect.width;
+      const ny = (e.clientY - rect.top) / rect.height;
+      const box = getTextBoxes(frameIdx).find(b => b.id === dragTextState.boxId);
+      if (!box) return;
+      const dx = nx - dragTextState.startNx;
+      const dy = ny - dragTextState.startNy;
+      if (dragTextState.mode === 'resize') {
+        box.w = Math.max(0.1, Math.min(1 - box.x, dragTextState.orig.w + dx));
+        box.h = Math.max(0.04, Math.min(1 - box.y, dragTextState.orig.h + dy));
+      } else {
+        box.x = Math.max(0, Math.min(1 - box.w, dragTextState.orig.x + dx));
+        box.y = Math.max(0, Math.min(1 - box.h, dragTextState.orig.y + dy));
+      }
+      syncKotakTeksUIFromBox();
       gambar();
       return;
     }
 
+    const st = getDragState();
+    if (!st) return;
     const fi = slotMap[pilihSlotIdx];
     if (fi >= 0 && foto[fi]) {
       const f = foto[fi];
@@ -1144,7 +1214,7 @@ async function bangunAntreanCetak() {
     const idx = targets[i];
     const frImg = await muatGambarFrame(idx);
     const tmp = document.createElement('canvas');
-    gambarCanvas(tmp, idx, frImg);
+    gambarCanvas(tmp, idx, frImg, true);
     const url = tmp.toDataURL('image/jpeg', .92);
     items.push({ key: `hasil${i + 1}`, frame: sesi.frames[idx].nama, url });
     const im = document.createElement('img');
