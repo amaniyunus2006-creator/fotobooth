@@ -865,3 +865,191 @@ async function hapusPaketTerpilih() {
   paketTerpilih.clear();
   await muatPaket();
 }
+
+
+
+// Muat data rekening & QRIS tersimpan saat halaman dibuka
+(function initKasirExtras() {
+  const savedOwner = localStorage.getItem('qris_owner_name');
+  const savedBank = localStorage.getItem('qris_bank_info');
+  const savedQris = localStorage.getItem('qris_custom_img');
+
+  if (savedOwner) document.getElementById('qris-owner-name').textContent = savedOwner;
+  if (savedBank) document.getElementById('qris-bank-info').textContent = savedBank;
+  if (savedQris) document.getElementById('qris-img').src = savedQris;
+
+  // Tampilkan tombol struk otomatis jika #kode terisi oleh fungsi bayar() lama
+  const kodeEl = document.getElementById('kode');
+  const actionsEl = document.getElementById('struk-actions');
+  if (kodeEl && actionsEl) {
+    const obs = new MutationObserver(() => {
+      actionsEl.hidden = !kodeEl.textContent.trim();
+    });
+    obs.observe(kodeEl, { childList: true, characterData: true, subtree: true });
+  }
+})();
+
+// Stepper +/- untuk Cetak ekstra
+function stepCetak(delta) {
+  const input = document.querySelector('#fk input[name="add_on_cetak"]');
+  input.value = Math.max(0, (Number(input.value) || 0) + delta);
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+}
+
+// Ganti / unggah gambar QRIS
+function gantiQris(event) {
+  const file = event.target.files?.[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    document.getElementById('qris-img').src = reader.result;
+    localStorage.setItem('qris_custom_img', reader.result);
+  };
+  reader.readAsDataURL(file);
+}
+
+// Ubah nama pemilik rekening / info bank
+function editRekening() {
+  const ownerEl = document.getElementById('qris-owner-name');
+  const bankEl = document.getElementById('qris-bank-info');
+
+  const nama = prompt('Nama pemilik rekening / studio:', ownerEl.textContent.trim());
+  if (nama === null) return;
+  const rek = prompt('Info rekening / QRIS (contoh: QRIS · BCA 1234567890):', bankEl.textContent.trim());
+  if (rek === null) return;
+
+  ownerEl.textContent = nama.trim() || 'Ay Studio';
+  bankEl.textContent = rek.trim() || 'QRIS';
+
+  localStorage.setItem('qris_owner_name', ownerEl.textContent);
+  localStorage.setItem('qris_bank_info', bankEl.textContent);
+}
+
+// Highlight panel QRIS sesuai metode bayar
+function toggleQrisPanel() {
+  const metode = document.querySelector('#fk select[name="metode_bayar"]').value;
+  const panel = document.getElementById('qris-panel');
+  if (panel) panel.style.opacity = metode === 'qris' ? '1' : '0.78';
+}
+
+// Generate struk ke <canvas> (PNG)
+function renderStrukCanvas() {
+  const canvas = document.getElementById('struk-canvas');
+  const ctx = canvas.getContext('2d');
+
+  const owner = document.getElementById('qris-owner-name').textContent.trim() || 'Ay Studio';
+  const bank = document.getElementById('qris-bank-info').textContent.trim() || 'QRIS';
+  const nama = document.querySelector('#fk input[name="nama_pelanggan"]').value.trim() || 'Pelanggan';
+  const paket = document.getElementById('pp').selectedOptions?.[0]?.text || '-';
+  const cetak = Number(document.querySelector('#fk input[name="add_on_cetak"]').value) || 0;
+  const metode = document.querySelector('#fk select[name="metode_bayar"]').value.toUpperCase();
+  const total = document.getElementById('total').textContent.trim() || 'Rp0';
+  const bayarVal = Number(document.querySelector('#fk input[name="uang_bayar"]').value) || 0;
+  const kembali = document.getElementById('kembali').textContent.trim() || 'Rp0';
+  const kode = document.getElementById('kode').textContent.trim() || '-';
+
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  ctx.fillStyle = '#5b3df5';
+  ctx.font = '800 26px "Plus Jakarta Sans", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(owner, canvas.width / 2, 52);
+
+  ctx.fillStyle = '#645e82';
+  ctx.font = '500 13px "Plus Jakarta Sans", sans-serif';
+  ctx.fillText(bank, canvas.width / 2, 76);
+  ctx.fillText(new Date().toLocaleString('id-ID'), canvas.width / 2, 98);
+
+  ctx.strokeStyle = '#e5e0f5';
+  ctx.setLineDash([6, 6]);
+  ctx.beginPath();
+  ctx.moveTo(28, 118);
+  ctx.lineTo(canvas.width - 28, 118);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  const rows = [
+    ['Pelanggan', nama],
+    ['Paket / Frame', paket],
+    ['Cetak ekstra', String(cetak)],
+    ['Metode bayar', metode],
+    ['Total Tagihan', total],
+    ['Uang Diterima', 'Rp ' + bayarVal.toLocaleString('id-ID')],
+    ['Kembalian', kembali],
+  ];
+
+  let y = 154;
+  rows.forEach(([k, v]) => {
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#645e82';
+    ctx.font = '600 14px "Plus Jakarta Sans", sans-serif';
+    ctx.fillText(k, 28, y);
+
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#191436';
+    ctx.font = '700 14px "Plus Jakarta Sans", sans-serif';
+    ctx.fillText(v, canvas.width - 28, y);
+    y += 34;
+  });
+
+  ctx.fillStyle = '#f2efff';
+  ctx.fillRect(28, y + 10, canvas.width - 56, 74);
+  ctx.fillStyle = '#5b3df5';
+  ctx.textAlign = 'center';
+  ctx.font = '700 12px "Plus Jakarta Sans", sans-serif';
+  ctx.fillText('KODE SESI / STRUK', canvas.width / 2, y + 36);
+  ctx.font = '800 16px "Plus Jakarta Sans", sans-serif';
+  ctx.fillText(kode, canvas.width / 2, y + 64);
+
+  ctx.fillStyle = '#645e82';
+  ctx.font = '500 12px "Plus Jakarta Sans", sans-serif';
+  ctx.fillText('Terima kasih telah berkunjung ke ' + owner, canvas.width / 2, canvas.height - 28);
+}
+
+function bukaModalStruk() {
+  renderStrukCanvas();
+  document.getElementById('struk-modal').hidden = false;
+}
+
+function tutupModalStruk() {
+  document.getElementById('struk-modal').hidden = true;
+}
+
+function unduhStrukPNG() {
+  renderStrukCanvas();
+  const a = document.createElement('a');
+  a.download = `struk-${Date.now()}.png`;
+  a.href = document.getElementById('struk-canvas').toDataURL('image/png');
+  a.click();
+}
+
+function cetakStrukLangsung() {
+  window.print();
+}
+
+async function bagikanStrukWA() {
+  renderStrukCanvas();
+  const owner = document.getElementById('qris-owner-name').textContent.trim() || 'Ay Studio';
+  const kode = document.getElementById('kode').textContent.trim();
+  const total = document.getElementById('total').textContent.trim();
+  const teks = `*${owner} - Struk Transaksi*\n${kode}\nTotal: ${total}`;
+
+  // Jika browser mendukung share file gambar (mobile / modern browser)
+  const canvas = document.getElementById('struk-canvas');
+  const blob = await new Promise((res) => canvas.toBlob(res, 'image/png'));
+  const file = blob ? new File([blob], 'struk.png', { type: 'image/png' }) : null;
+
+  if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+    await navigator.share({ title: `Struk ${owner}`, text: teks, files: [file] });
+    return;
+  }
+
+  // Fallback ke WhatsApp Web / Aplikasi WA dengan nomor jika ada
+  const rawWa = document.querySelector('#fk input[name="nama_pelanggan"]').value.replace(/\D/g, '');
+  const waNum = rawWa ? (rawWa.startsWith('0') ? '62' + rawWa.slice(1) : rawWa) : '';
+  const url = waNum
+    ? `https://wa.me/${waNum}?text=${encodeURIComponent(teks)}`
+    : `https://wa.me/?text=${encodeURIComponent(teks)}`;
+  window.open(url, '_blank', 'noopener');
+}
