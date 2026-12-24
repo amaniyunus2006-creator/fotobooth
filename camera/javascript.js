@@ -1,5 +1,5 @@
 const $ = s => document.querySelector(s), tunggu = ms => new Promise(r => setTimeout(r,ms));
-const FILTER = {normal:'none',bw:'grayscale(1)',warm:'sepia(.35) saturate(1.3)',cool:'hue-rotate(15deg) saturate(.9)',soft:'brightness(1.08) contrast(.9)'};
+const FILTER = {normal:'none',bw:'grayscale(1)',warm:'sepia(.35) saturate(1.3)',cool:'hue-rotate(15deg) saturate(.9)',soft:'brightness(1.08) contrast(.9)',vintage:'sepia(.6) contrast(.9) brightness(1.05)',vivid:'saturate(1.7) contrast(1.1)',noir:'grayscale(1) contrast(1.5) brightness(.9)',pink:'sepia(.25) hue-rotate(-30deg) saturate(1.4)',fade:'saturate(.7) contrast(.8) brightness(1.15)'};
 const BAWAAN = [61,472].flatMap(x => [221,429,637,845].map((y,pose) => ({pose,x:x/832,y:y/1247,w:297/832,h:193/1247})));
 const PAKET_DEFAULT = {
   'Strip 4 Pose': { nama_paket: 'Strip 4 Pose', harga: 35000, qty_cetak: 2, harga_addon: 10000, durasi_detik: 300 },
@@ -986,7 +986,7 @@ async function simpan() {
       paket: paketAktif?.nama_paket,
       qty_cetak: paketAktif?.qty_cetak,
       frames_terpilih: cetakan.map(c => c.frame),
-      filter,
+      filter: filterDipilih.join(", "),
       retake: Math.max(0, foto.length - totalPose()),
       frame: frame.nama,
       hasil: hasilUtama,
@@ -1005,3 +1005,136 @@ async function simpan() {
     $('#lanjut').disabled = false;
   }
 }
+
+/* ===== FITUR TAMBAHAN ===== */
+/* Multi filter: semua yang dicentang ikut disimpan & dicetak */
+let filterDipilih = ['normal'];
+function setFilter(f) {
+  if (!filterDipilih.includes(f)) filterDipilih.push(f);
+  else if (filterDipilih.length > 1) filterDipilih = filterDipilih.filter(x => x !== f);
+  filter = filterDipilih.includes(f) ? f : filterDipilih.at(-1);
+  $('#video').style.filter = FILTER[filter];
+  document.querySelectorAll('.fl button').forEach(b => b.classList.toggle('on', filterDipilih.includes(b.textContent.trim())));
+  gambar();
+}
+
+async function bangunAntreanCetak() {
+  const targets = (frameChecklist.length ? frameChecklist : [frameIdx]).slice(0, paketAktif?.qty_cetak || 1);
+  const wrap = $('#cetakWrap'), items = [], awal = filter;
+  wrap.innerHTML = '';
+  for (const idx of targets) {
+    const frImg = await muatGambarFrame(idx);
+    for (const f of filterDipilih) {
+      filter = f;
+      const c = document.createElement('canvas');
+      gambarCanvas(c, idx, frImg, true);
+      const url = c.toDataURL('image/jpeg', .92);
+      items.push({ key: `hasil${items.length + 1}`, frame: `${sesi.frames[idx].nama} (${f})`, url });
+      const im = document.createElement('img'); im.src = url; wrap.appendChild(im);
+    }
+  }
+  filter = awal;
+  return items;
+}
+
+/* Grup frame dari kata pertama nama */
+let grupAktif = 'semua';
+const grupDari = f => (String(f.nama || '').trim().split(/[\s_-]+/)[0] || 'lainnya').toLowerCase();
+const aman = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+function setGrup(i) { grupAktif = i < 0 ? 'semua' : [...new Set(sesi.frames.map(grupDari))][i]; renderDaftarFrame(); }
+function renderDaftarFrame() {
+  const frames = sesi?.frames || [], maks = paketAktif?.qty_cetak || 1;
+  const grup = [...new Set(frames.map(grupDari))];
+  $('#frameCheckInfo').textContent = `Dipilih ${frameChecklist.length} / ${maks}`;
+  $('#frameCats').innerHTML = ['semua', ...grup].map((g, i) => `<button type="button" class="cat-pill ${g === grupAktif ? 'on' : ''}" onclick="setGrup(${i - 1})">${aman(g)}</button>`).join('');
+  $('#frameList').classList.toggle('single', maks === 1);
+  $('#frameList').innerHTML = grup.filter(g => grupAktif === 'semua' || g === grupAktif).map(g => `<h4>${aman(g)}</h4><div class="grup-grid">${frames.map((f, i) => grupDari(f) !== g ? '' : `
+    <div class="frame-card ${i === frameIdx ? 'on' : ''}" onclick="pakai(${i})">
+      <input type="checkbox" class="frame-check" ${frameChecklist.includes(i) ? 'checked' : ''} onclick="event.stopPropagation();toggleCeklisFrame(${i},this.checked)">
+      <img src="${aman(f.gambar)}" alt="${aman(f.nama)}" loading="lazy"><span>${aman(f.nama)}</span>
+    </div>`).join('')}</div>`).join('');
+}
+
+/* Geser foto: presisi mengikuti ukuran slot, juga di pop-up kolase */
+let seretKolase;
+const kolase = $('#slotModalCollageCanvas');
+bindCanvasPointer(kolase, () => seretKolase, v => seretKolase = v);
+[[$('#hasil'), () => seret, v => seret = v], [$('#modalCanvas'), () => seretModal, v => seretModal = v], [kolase, () => seretKolase, v => seretKolase = v]].forEach(([el, get, set]) => {
+  const asli = el.onpointermove;
+  el.style.cursor = 'grab';
+  el.onpointermove = e => {
+    const st = get(), f = foto[slotMap[pilihSlotIdx]];
+    if (dragTextState || !st || !f) return asli(e);
+    const r = el.getBoundingClientRect(), s = daftarSlot().find((k, i) => (k.pose ?? i) === pilihSlotIdx);
+    if (!s) return;
+    f.x = batas(f.x + (e.clientX - st[0]) / (r.width * s.w));
+    f.y = batas(f.y + (e.clientY - st[1]) / (r.height * s.h));
+    set([e.clientX, e.clientY]); gambar();
+  };
+  el.onpointercancel = el.onpointerup;
+});
+const gambarAsli = gambar;
+gambar = () => { gambarAsli(); if (!$('#slotPhotoModal').hidden && !kolase.hidden) gambarCanvas(kolase); };
+
+/* Live photo & video slideshow */
+function rekam(lukis) {
+  if (!window.MediaRecorder) return null;
+  const c = document.createElement('canvas'); c.width = 640; c.height = 480;
+  const g = c.getContext('2d');
+  const tick = () => lukis(g);
+  tick();
+  const timer = setInterval(tick, 40);
+  const mime = ['video/mp4', 'video/webm'].find(m => MediaRecorder.isTypeSupported(m));
+  const rec = new MediaRecorder(c.captureStream(25), { mimeType: mime, videoBitsPerSecond: 1500000 });
+  const data = [];
+  rec.ondataavailable = e => data.push(e.data);
+  rec.start();
+  return () => new Promise(res => { rec.onstop = () => { clearInterval(timer); res(new Blob(data, { type: mime })); }; rec.stop(); });
+}
+
+const jepretAsli = jepret;
+jepret = async () => {
+  if (sibuk) return;
+  const lama = new Set(foto), v = $('#video');
+  const stop = rekam(g => { g.save(); g.filter = FILTER[filter]; g.translate(640, 0); g.scale(-1, 1); g.drawImage(v, 0, 0, 640, 480); g.restore(); });
+  try { await jepretAsli(); }
+  finally {
+    if (stop) { const blob = await stop(); const baru = foto.find(f => !lama.has(f)); if (baru) baru.live = blob; }
+  }
+};
+
+async function buatSlideshow() {
+  const mulaiT = performance.now(), durasi = foto.length * 2000;
+  const stop = rekam(g => {
+    const f = foto[Math.floor((performance.now() - mulaiT) / 1000) % foto.length];
+    g.filter = FILTER[filter]; g.drawImage(f.c, 0, 0, 640, 480);
+  });
+  if (!stop) return null;
+  await tunggu(durasi);
+  return stop();
+}
+
+const keBase64 = blob => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result.split(',')[1]); r.onerror = rej; r.readAsDataURL(blob); });
+
+const simpanAsli = simpan;
+simpan = async () => {
+  if (sibuk || !foto.length) return;
+  await simpanAsli();
+  if ($('#s4').hidden) return;
+  const status = $('#statusMedia');
+  try {
+    await tunggu(800);
+    status.textContent = 'Membuat video, jangan tutup halaman…';
+    const media = foto.map((f, i) => [`live_${i + 1}`, f.live]).filter(m => m[1]);
+    media.push(['slideshow', await buatSlideshow()]);
+    let n = 0;
+    for (const [nama, blob] of media) {
+      if (!blob) continue;
+      status.textContent = `Mengunggah video ${++n} dari ${media.length}…`;
+      await api('simpanMedia', { kode, nama, mime: blob.type, data: await keBase64(blob) });
+    }
+    status.textContent = 'Live photo dan video tersimpan di Drive.';
+  } catch (err) {
+    status.textContent = `Video gagal diunggah: ${err.message}`;
+  }
+};
