@@ -835,6 +835,7 @@ canvas {
    ========================================================================== */
 
 #kasir.kasir-card {
+  /* Variabel warna & tema — ubah di sini untuk mengganti nuansa warna */
   --k-bg-soft: #f8f7fc;
   --k-border: #e5e0f5;
   --k-ink: #191436;
@@ -853,6 +854,12 @@ canvas {
   box-shadow: 0 12px 32px rgba(27, 22, 56, 0.06);
   color: var(--k-ink);
   font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+}
+
+/* PENTING: Pastikan atribut hidden selalu menyembunyikan elemen
+   (tidak tertimpa display: flex / display: grid) */
+#kasir [hidden] {
+  display: none !important;
 }
 
 #kasir svg {
@@ -925,6 +932,12 @@ canvas {
   border-radius: 16px;
   padding: 14px 18px;
   margin-bottom: 18px;
+  transition: opacity 0.2s ease;
+}
+
+/* Tampilan sedikit redup saat mode Tunai aktif */
+#kasir .qris-top-card.qris-panel-muted {
+  opacity: 0.72;
 }
 
 #kasir .qris-top-head {
@@ -1067,6 +1080,7 @@ canvas {
   padding: 9px 10px;
 }
 
+/* Warna badge bank — sesuaikan jika menambah bank baru */
 #kasir .bank-badge {
   font-size: 10px;
   font-weight: 800;
@@ -1076,7 +1090,6 @@ canvas {
   letter-spacing: 0.02em;
   flex-shrink: 0;
 }
-
 #kasir .bank-badge.bca { background: #005caa; }
 #kasir .bank-badge.bni { background: #f15a23; }
 #kasir .bank-badge.dana { background: #108ee9; }
@@ -1166,7 +1179,7 @@ canvas {
   box-sizing: border-box;
 }
 
-/* Stepper */
+/* Stepper Cetak Ekstra */
 #kasir .stepper-wrap {
   position: relative;
   display: flex;
@@ -1202,7 +1215,7 @@ canvas {
   cursor: pointer;
 }
 
-/* 4. Grid 2 Kolom */
+/* 4. Grid 2 Kolom (Kiri Rincian | Kanan Kode Sesi) */
 #kasir .kasir-grid {
   display: grid;
   grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
@@ -1271,6 +1284,11 @@ canvas {
   border-radius: 10px;
   border: 1px solid #d9d3eb;
   background: var(--k-bg-soft);
+}
+
+/* Dipakai oleh JS untuk menyembunyikan baris Uang Diterima saat non-tunai */
+#kasir .is-hidden {
+  display: none !important;
 }
 
 #kasir .uang-input-box .prefix {
@@ -1572,7 +1590,7 @@ canvas {
   flex-wrap: wrap;
 }
 
-/* Responsif */
+/* Responsif tablet & HP */
 @media (max-width: 960px) {
   #kasir .qris-top-grid,
   #kasir .kasir-grid {
