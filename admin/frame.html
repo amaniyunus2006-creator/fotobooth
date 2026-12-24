@@ -1,0 +1,126 @@
+<section id="frame" class="card frame-studio">
+  <div class="sec-head">
+    <div>
+      <h2>Frame &amp; Slot Studio</h2>
+      <p class="muted">Pilih frame dari Google Drive atau upload baru, lalu atur kotak foto (bebas jumlahnya) dan font/tanggal di bawah preview.</p>
+    </div>
+    <div class="frame-actions-top">
+      <button type="button" class="ghost" onclick="muatDaftarFrame()">↻ Refresh Drive</button>
+      <button type="button" onclick="simpanFrame()">Simpan frame</button>
+    </div>
+  </div>
+
+  <div class="drive-panel">
+    <div class="panel-title">
+      <span>☁️ Frame di Google Drive</span>
+      <small id="lf" class="muted">Memuat...</small>
+    </div>
+    <div id="drive-frames" class="drive-grid"></div>
+  </div>
+
+  <div class="upload-bar">
+    <input id="fn" placeholder="Nama frame (mis. Strip Pastel 01)">
+    <label class="file-btn">
+      <span>Pilih gambar PNG/JPG</span>
+      <input id="ff" type="file" accept="image/png,image/jpeg" hidden>
+    </label>
+    <label class="check-pill">
+      <input type="checkbox" id="ganda" onchange="lukis()">
+      <span>Strip ganda (salin ke kanan)</span>
+    </label>
+  </div>
+
+  <div class="canvas-stage">
+    <canvas id="cv" width="1080" height="1440"></canvas>
+  </div>
+
+  <div class="rect-dock">
+    <div class="dock-toolbar">
+      <div class="tool-group">
+        <button type="button" class="ghost" onclick="tambahKotakDefault()">+ Tambah kotak</button>
+        <button type="button" class="danger" onclick="hapusKotakTerpilih()">Hapus kotak terpilih</button>
+        <button type="button" class="ghost" onclick="hapusSemuaKotak()">Reset semua</button>
+      </div>
+      <div class="tool-group">
+        <span class="pill" id="info-kotak">Kotak: 0 • Terpilih: -</span>
+        <span class="pill">Drag: geser • Pojok: resize • Del: hapus</span>
+      </div>
+    </div>
+
+    <div class="dock-grid">
+      <div class="subcard">
+        <h3>Daftar Rectangle Pose</h3>
+        <div id="slot-list" class="slot-list"></div>
+      </div>
+
+      <div class="subcard">
+        <h3>Style Font &amp; Timestamp Rectangle</h3>
+        <div class="font-grid">
+          <label>
+            <span>Jenis Font</span>
+            <select id="f-family" onchange="syncFontDariUI()">
+              <option value="'Plus Jakarta Sans', sans-serif">Plus Jakarta Sans</option>
+              <option value="'Fraunces', serif">Fraunces (Serif)</option>
+              <option value="'Courier New', monospace">Monospace / Retro</option>
+              <option value="Georgia, serif">Georgia Classic</option>
+              <option value="Arial, sans-serif">Arial Clean</option>
+            </select>
+          </label>
+          <label>
+            <span>Ukuran (px)</span>
+            <input id="f-size" type="number" min="10" max="160" value="22" oninput="syncFontDariUI()">
+          </label>
+          <label>
+            <span>Warna Teks</span>
+            <input id="f-color" type="color" value="#ffffff" oninput="syncFontDariUI()">
+          </label>
+          <label>
+            <span>Gaya</span>
+            <select id="f-style" onchange="syncFontDariUI()">
+              <option value="normal">Normal</option>
+              <option value="bold">Bold</option>
+              <option value="italic">Italic</option>
+              <option value="bold italic">Bold Italic</option>
+            </select>
+          </label>
+          <label>
+            <span>Perataan</span>
+            <select id="f-align" onchange="syncFontDariUI()">
+              <option value="left">Kiri</option>
+              <option value="center">Tengah</option>
+              <option value="right">Kanan</option>
+            </select>
+          </label>
+          <label>
+            <span>Posisi Teks</span>
+            <select id="f-pos" onchange="syncFontDariUI()">
+              <option value="bottom">Bawah kotak</option>
+              <option value="top">Atas kotak</option>
+              <option value="center">Tengah kotak</option>
+            </select>
+          </label>
+          <label class="span-2">
+            <span>Format Tanggal &amp; Waktu</span>
+            <select id="f-datefmt" onchange="syncFontDariUI()">
+              <option value="none">Tanpa tanggal/waktu</option>
+              <option value="date">Tanggal saja (DD/MM/YYYY)</option>
+              <option value="datetime">Tanggal &amp; Jam (DD/MM/YYYY HH:mm)</option>
+              <option value="iso">ID Lokal Lengkap</option>
+            </select>
+          </label>
+          <label class="span-2">
+            <span>Label / Caption Tambahan</span>
+            <input id="f-caption" placeholder="Contoh: Pose #1 • Kafa Studio" oninput="syncFontDariUI()">
+          </label>
+        </div>
+        <div class="font-actions">
+          <label class="check-pill">
+            <input type="checkbox" id="f-apply-all" checked>
+            <span>Terapkan ke semua kotak</span>
+          </label>
+          <button type="button" class="ghost" onclick="salinFontKeSemua()">Salin ke semua</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
