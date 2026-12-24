@@ -457,44 +457,7 @@
         }
       };
 
-      function renderSlotModalContent(){
-        const imgEl = document.getElementById('slotModalImg');
-        const colCanvas = document.getElementById('slotModalCollageCanvas');
-        const emptyEl = document.getElementById('slotModalEmpty');
-        const titleEl = document.getElementById('slotModalTitle');
-        const subEl = document.getElementById('slotModalSub');
-        const btnCol = document.getElementById('btnModalCollage');
-
-        titleEl.textContent = modalCollageMode ? 'Kolase Frame Aktif' : `Lihat Foto — Slot ${inspectedSlotIdx + 1}`;
-        subEl.textContent = modalCollageMode ? 'Mode Kolase' : 'Mode Foto Slot';
-        if(btnCol) btnCol.classList.toggle('is-active', modalCollageMode);
-
-        if(modalCollageMode){
-          imgEl.hidden = true;
-          emptyEl.hidden = true;
-          colCanvas.hidden = false;
-          const srcCanvas = document.getElementById('modalCanvas') || document.getElementById('hasil');
-          if(srcCanvas && srcCanvas.width && srcCanvas.height){
-            colCanvas.width = srcCanvas.width;
-            colCanvas.height = srcCanvas.height;
-            colCanvas.getContext('2d').drawImage(srcCanvas, 0, 0);
-          }
-          return;
-        }
-
-        colCanvas.hidden = true;
-        const fotos = Array.isArray(window.fotoSlots) ? window.fotoSlots : (Array.isArray(window.fotos) ? window.fotos : []);
-        const item = fotos[inspectedSlotIdx];
-        const dataUrl = typeof item === 'string' ? item : (item && (item.src || item.dataUrl || item.url));
-        if(dataUrl){
-          imgEl.src = dataUrl;
-          imgEl.hidden = false;
-          emptyEl.hidden = true;
-        }else{
-          imgEl.hidden = true;
-          emptyEl.hidden = false;
-        }
-      }
+      renderSlotModalContent()
 
       /* Inject tombol "Lihat Foto" ke tiap slot tanpa mengubah urutan pinggir slot */
       const photoList = document.getElementById('photoList');
