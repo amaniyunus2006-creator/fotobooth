@@ -6,11 +6,13 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><path d="M12 17.5v-11"/></svg>
       </div>
       <div>
+        <!-- Ubah judul & subjudul di sini -->
         <h2>Pesanan Baru</h2>
         <p class="muted">Buat transaksi cepat dan cetak kode sesi pelanggan.</p>
       </div>
     </div>
 
+    <!-- Tombol cepat buka modal struk transaksi terakhir -->
     <button type="button" class="btn-print-top" onclick="bukaModalStruk()">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg>
       <span>Cetak Struk</span>
@@ -24,11 +26,12 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/></svg>
         QRIS &amp; Metode Pembayaran Non-Tunai
       </span>
-      <span class="qris-badge" id="qris-label">QRIS Aktif</span>
+      <!-- Badge status metode pembayaran — diperbarui otomatis oleh toggleQrisPanel() -->
+      <span class="qris-badge" id="qris-label">Mode Tunai</span>
     </div>
 
     <div class="qris-top-grid">
-      <!-- Kiri: QRIS -->
+      <!-- Kiri: Gambar QRIS & tombol unggah -->
       <div class="qris-left-box">
         <div class="qris-frame">
           <img id="qris-img" src="qris-default.png" alt="QRIS">
@@ -94,7 +97,7 @@
     </div>
   </div>
 
-  <!-- Form utama: ID, onsubmit, oninput, name, dan id elemen lama dipertahankan -->
+  <!-- Form utama transaksi -->
   <form id="fk" onsubmit="bayar(event)" oninput="hitung()">
     <!-- Baris 4 Input Atas -->
     <div class="kasir-top-grid">
@@ -109,8 +112,9 @@
       <div class="k-field">
         <label for="pp">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
-          Frame
+          Paket / Frame
         </label>
+        <!-- Opsi diisi otomatis dari API paket di buka('kasir') -->
         <select name="nama_paket" id="pp"></select>
       </div>
 
@@ -157,9 +161,10 @@
             <div class="besar rincian-total-val" id="total">Rp0</div>
           </div>
 
-          <div class="rincian-row">
+          <!-- Baris ini disembunyikan otomatis saat metode non-tunai -->
+          <div class="rincian-row" id="row-uang-bayar">
             <label class="label" for="f-uang">Uang Diterima</label>
-            <div class="uang-input-box">
+            <div class="uang-input-box" id="uang-input-box">
               <span class="prefix">Rp</span>
               <input id="f-uang" name="uang_bayar" type="number" min="0" placeholder="Uang diterima">
             </div>
@@ -173,17 +178,17 @@
           </div>
         </div>
 
-        <!-- Chip Nominal Cepat (diisi otomatis oleh JS lama ke #cepat) -->
+        <!-- Chip nominal cepat (otomatis dibuat oleh hitung()) -->
         <p id="cepat" class="chip-row"></p>
 
-        <!-- Tombol Submit Utama -->
+        <!-- Tombol submit transaksi -->
         <button id="ok" type="submit">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/></svg>
           <span>Terima Pembayaran</span>
         </button>
       </div>
 
-      <!-- Panel Kanan: Kode Sesi & Status (Muncul setelah Terima Pembayaran) -->
+      <!-- Panel Kanan: Kode Sesi & Status -->
       <div class="kasir-panel sesi-panel" id="sesi-panel">
         <div class="sesi-panel-head">
           <h3 class="panel-heading">
@@ -193,7 +198,7 @@
           <span class="sesi-note" id="sesi-status-badge">Menunggu Pembayaran</span>
         </div>
 
-        <!-- State Kosong sebelum Bayar -->
+        <!-- State Kosong sebelum pembayaran -->
         <div id="sesi-empty" class="sesi-empty">
           <div class="empty-icon">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>
@@ -201,7 +206,7 @@
           <p>Kode sesi akan muncul otomatis di sini setelah Anda klik <strong>Terima Pembayaran</strong>.</p>
         </div>
 
-        <!-- State Aktif setelah Bayar -->
+        <!-- State Aktif setelah pembayaran berhasil -->
         <div id="sesi-active" class="sesi-active" hidden>
           <div class="kode-box">
             <div class="kode-box-info">
