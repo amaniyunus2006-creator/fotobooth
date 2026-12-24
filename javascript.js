@@ -422,17 +422,37 @@ function lukis() {
   if (!cv) return;
   const g = cv.getContext('2d');
   g.clearRect(0, 0, cv.width, cv.height);
-  if (img.complete && img.naturalWidth) g.drawImage(img, 0, 0, cv.width, cv.height);
-  else { g.fillStyle = '#efeaff'; g.fillRect(0, 0, cv.width, cv.height); }
+
+  // 1. Background netral
+  g.fillStyle = '#efeaff';
+  g.fillRect(0, 0, cv.width, cv.height);
 
   const list = semua();
+
+  // 2. Gambar kotak rectangle di bawah frame (semi-transparan)
   list.forEach((k, i) => {
     const isOrig = i < kotak.length;
     const isSel = isOrig && i === terpilih;
     const x = k.x * cv.width, y = k.y * cv.height, w = k.w * cv.width, h = k.h * cv.height;
 
-    g.fillStyle = isSel ? 'rgba(255, 61, 119, 0.28)' : 'rgba(91, 61, 245, 0.28)';
+    g.save();
+    g.fillStyle = isSel ? 'rgba(255, 61, 119, 0.14)' : 'rgba(91, 61, 245, 0.12)';
     g.fillRect(x, y, w, h);
+    g.restore();
+  });
+
+  // 3. Gambar FRAME di atas area kotak (pastikan PNG punya alpha transparan di lubang foto)
+  if (img.complete && img.naturalWidth) {
+    g.drawImage(img, 0, 0, cv.width, cv.height);
+  }
+
+  // 4. Gambar garis batas, handle, nomor pose, dan teks/timestamp di atas
+  list.forEach((k, i) => {
+    const isOrig = i < kotak.length;
+    const isSel = isOrig && i === terpilih;
+    const x = k.x * cv.width, y = k.y * cv.height, w = k.w * cv.width, h = k.h * cv.height;
+
+    g.save();
     g.lineWidth = isSel ? 4 : 2;
     g.strokeStyle = isSel ? '#ff3d77' : '#5b3df5';
     g.strokeRect(x, y, w, h);
@@ -455,15 +475,14 @@ function lukis() {
     const tglStr = formatTanggalWaktu(fn.dateFmt);
     const teks = [fn.caption, tglStr].filter(Boolean).join(' • ');
     if (teks) {
-      g.save();
       g.font = `${fn.style} ${fn.size}px ${fn.family}`;
       g.fillStyle = fn.color;
       g.textAlign = fn.align;
       const tx = fn.align === 'left' ? x + 10 : fn.align === 'right' ? x + w - 10 : x + w / 2;
       const ty = fn.pos === 'top' ? y + fn.size + 10 : fn.pos === 'center' ? y + h / 2 : y + h - 12;
       g.fillText(teks, tx, ty, Math.max(20, w - 20));
-      g.restore();
     }
+    g.restore();
   });
 
   const info = $('#info-kotak');
