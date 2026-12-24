@@ -870,28 +870,204 @@ async function hapusPaketTerpilih() {
 
 
 
-// State transaksi terakhir untuk cetak struk
+/* ==========================================================================
+   MODUL KASIR / TRANSAKSI — SINKRON DENGAN kasir.html & CSS BARU
+   ========================================================================== */
+
+// State transaksi terakhir untuk cetak struk & WhatsApp
 let lastTrx = {
   kode: 'PB-000000',
   nama: '-',
   paket: 'Frame 1',
   cetakEkstra: 0,
-  metode: 'Tunai',
+  metode: 'TUNAI',
   total: 0,
   bayar: 0,
   kembali: 0,
   waktu: new Date()
 };
 
-// Stepper +/- Cetak Ekstra
-function stepCetak(delta) {
-  const el = document.getElementById('f-cetak');
-  const next = Math.max(0, (parseInt(el.value || '0', 10) + delta));
-  el.value = next;
-  if (typeof hitung === 'function') hitung();
+// Hitung total tagihan dari paket terpilih + add-on cetak ekstra
+function getTotalKasir() {
+  const f = $('#fk');
+  if (!f) return 0;
+  const p = paket.find(x => x.nama_paket === f.nama_paket.value);
+  if (!p) return 0;
+  const qtyAddon = Math.max(0, Math.floor(Number(f.add_on_cetak.value || 0)));
+  return Number(p.harga || 0) + qtyAddon * Number(p.harga_addon || 0);
 }
 
-// Salin Teks (No. Rekening / Kode Sesi)
+// Perbarui tampilan panel QRIS / Non-Tunai sesuai metode bayar
+function toggleQrisPanel() {
+  const metode = $('#f-metode')?.value || 'tunai';
+  const panel = $('#qris-panel');
+  const label = $('#qris-label');
+  const isNonTunai = metode !== 'tunai';
+
+  // Redupkan panel QRIS saat metode Tunai
+  if (panel) panel.classList.toggle('qris-panel-muted', !isNonTunai);
+
+  // Ubah teks badge status metode pembayaran
+  if (label) {
+    label.textContent =
+      metode === 'qris' ? 'QRIS Aktif' :
+      metode === 'transfer' ? 'Transfer Aktif' :
+      metode === 'debit' ? 'Debit / EDC Aktif' :
+      'Mode Tunai';
+  }
+
+  hitung();
+}
+
+// Hitung tagihan, tampil/sembunyikan uang diterima, chip cepat, dan kembalian
+function hitung() {
+  const f = $('#fk');
+  if (!f) return;
+  const p = paket.find(x => x.nama_paket === f.nama_paket.value);
+  if (!p) return;
+
+  const total = getTotalKasir();
+  const tunai = f.metode_bayar.value === 'tunai';
+  const bayarVal = tunai ? Number(f.uang_bayar.value || 0) : total;
+  const sisa = bayarVal - total;
+
+  // Tampilkan total tagihan
+  const totalEl = $('#total');
+  if (totalEl) totalEl.textContent = rp(total);
+
+  // Sembunyikan seluruh baris Uang Diterima saat non-tunai
+  const rowUang = $('#row-uang-bayar');
+  if (rowUang) rowUang.classList.toggle('is-hidden', !tunai);
+  f.uang_bayar.required = tunai;
+
+  // Chip nominal cepat (hanya muncul pada pembayaran tunai)
+  const cepatEl = $('#cepat');
+  if (cepatEl) {
+    cepatEl.innerHTML = tunai
+      ? [...new Set([total, 50000, 100000, 200000])]
+          .filter(n => n >= total)
+          .map(n => `<button type="button" onclick="uang(${n})">${n === total ? 'Uang pas' : rp(n)}</button>`)
+          .join(' ')
+      : '';
+  }
+
+  // Tampilkan status kurang / kembalian
+  const kembaliEl = $('#kembali');
+  if (kembaliEl) {
+    kembaliEl.textContent = !tunai
+      ? 'Rp0'
+      : sisa < 0
+        ? 'Kurang ' + rp(-sisa)
+        : 'Kembali ' + rp(sisa);
+  }
+
+  // Disable tombol submit jika tunai dan uang kurang
+  const okBtn = $('#ok');
+  if (okBtn) okBtn.disabled = tunai && sisa < 0;
+}
+
+// Isi cepat nominal uang diterima dari tombol chip
+function uang(n) {
+  const f = $('#fk');
+  if (f) {
+    f.uang_bayar.value = n;
+    hitung();
+  }
+}
+
+// Stepper +/- untuk jumlah Cetak Ekstra
+function stepCetak(delta) {
+  const el = document.getElementById('f-cetak');
+  if (!el) return;
+  const next = Math.max(0, parseInt(el.value || '0', 10) + delta);
+  el.value = next;
+  hitung();
+}
+
+// Submit pembayaran ke API dan tampilkan kode sesi di panel kanan
+async function bayar(e) {
+  e.preventDefault();
+  const f = e.target;
+  const ok = $('#ok');
+  if (ok) ok.disabled = true;
+
+  // Tangkap nilai form sebelum API / reset
+  const total = getTotalKasir();
+  const tunai = f.metode_bayar.value === 'tunai';
+  const bayarAngka = tunai ? Number(f.uang_bayar.value || 0) : total;
+  const kembaliAngka = tunai ? Math.max(0, bayarAngka - total) : 0;
+
+  try {
+    const payload = {
+      ...data(f),
+      uang_bayar: bayarAngka
+    };
+    const t = await call('buatTrx', payload);
+    const kodeSesi = t.kode_sesi || t.id_transaksi || 'PB-BARU';
+
+    // Update panel kanan & data struk
+    tampilkanKodeSesi(kodeSesi, total, bayarAngka, kembaliAngka);
+
+    // Tambahkan catatan dari server jika ada
+    const kodeEl = $('#kode');
+    if (kodeEl && t.catatan) {
+      kodeEl.textContent = `${kodeEl.textContent} • ${t.catatan}`;
+    }
+  } finally {
+    hitung();
+  }
+}
+
+// Tampilkan panel Kode Sesi aktif dan simpan data untuk struk
+function tampilkanKodeSesi(kodeSesi, totalAngka, bayarAngka, kembaliAngka) {
+  const nama = document.getElementById('f-nama')?.value || '-';
+  const paketEl = document.getElementById('pp');
+  const namaPaket = paketEl?.options[paketEl.selectedIndex]?.text || 'Frame';
+  const cetakEkstra = parseInt(document.getElementById('f-cetak')?.value || '0', 10);
+  const metode = document.getElementById('f-metode')?.value || 'tunai';
+
+  lastTrx = {
+    kode: kodeSesi,
+    nama,
+    paket: namaPaket,
+    cetakEkstra,
+    metode: metode.toUpperCase(),
+    total: totalAngka,
+    bayar: bayarAngka,
+    kembali: kembaliAngka,
+    waktu: new Date()
+  };
+
+  const kodeDisp = document.getElementById('kode-display');
+  const kodeText = document.getElementById('kode');
+  const badge = document.getElementById('sesi-status-badge');
+  const empty = document.getElementById('sesi-empty');
+  const active = document.getElementById('sesi-active');
+
+  if (kodeDisp) kodeDisp.textContent = kodeSesi;
+  if (kodeText) kodeText.textContent = `Bayar ${rp(bayarAngka)}, Kembali ${rp(kembaliAngka)}`;
+  if (badge) badge.textContent = 'Transaksi Selesai';
+  if (empty) empty.hidden = true;
+  if (active) active.hidden = false;
+}
+
+// Reset form untuk memulai transaksi pelanggan berikutnya
+function resetKasirBaru() {
+  const form = document.getElementById('fk');
+  if (form) form.reset();
+
+  const badge = document.getElementById('sesi-status-badge');
+  const empty = document.getElementById('sesi-empty');
+  const active = document.getElementById('sesi-active');
+
+  if (badge) badge.textContent = 'Menunggu Pembayaran';
+  if (empty) empty.hidden = false;
+  if (active) active.hidden = true;
+
+  toggleQrisPanel();
+}
+
+// Salin teks (No. Rekening atau Kode Sesi) ke clipboard
 function salinTeks(id, label) {
   const teks = document.getElementById(id)?.textContent?.trim();
   if (!teks) return;
@@ -900,7 +1076,7 @@ function salinTeks(id, label) {
   });
 }
 
-// Edit & Simpan Daftar Rekening ke localStorage
+// Edit & simpan daftar rekening ke localStorage
 function editRekening() {
   const owner = prompt('Nama Pemilik / Merchant:', localStorage.getItem('ay_owner') || 'Ay Studio');
   if (owner === null) return;
@@ -915,85 +1091,60 @@ function editRekening() {
   muatRekening();
 }
 
+// Muat nama merchant, nomor rekening, dan gambar QRIS tersimpan dari localStorage
 function muatRekening() {
-  const owner = localStorage.getItem('ay_owner') || 'Ay Studio';
-  const bca = localStorage.getItem('ay_bca') || '1234-5678-90';
-  const bni = localStorage.getItem('ay_bni') || '9876-5432-10';
-  const dana = localStorage.getItem('ay_dana') || '0812-3456-7890';
+  const setText = (id, val) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = val;
+  };
 
-  document.getElementById('qris-owner-name').textContent = owner;
-  document.getElementById('rek-bca').textContent = bca;
-  document.getElementById('rek-bni').textContent = bni;
-  document.getElementById('rek-dana').textContent = dana;
+  setText('qris-owner-name', localStorage.getItem('ay_owner') || 'Ay Studio');
+  setText('rek-bca', localStorage.getItem('ay_bca') || '1234-5678-90');
+  setText('rek-bni', localStorage.getItem('ay_bni') || '9876-5432-10');
+  setText('rek-dana', localStorage.getItem('ay_dana') || '0812-3456-7890');
+
+  const qrisImg = localStorage.getItem('ay_qris_img');
+  const qrisEl = document.getElementById('qris-img');
+  if (qrisEl && qrisImg) qrisEl.src = qrisImg;
 }
-document.addEventListener('DOMContentLoaded', muatRekening);
 
-// Ganti Gambar QRIS (tersimpan di localStorage)
+// Ganti gambar QRIS dan simpan ke localStorage
 function gantiQris(e) {
   const file = e.target.files?.[0];
   if (!file) return;
   const reader = new FileReader();
   reader.onload = () => {
-    document.getElementById('qris-img').src = reader.result;
+    const qrisEl = document.getElementById('qris-img');
+    if (qrisEl) qrisEl.src = reader.result;
     localStorage.setItem('ay_qris_img', reader.result);
   };
   reader.readAsDataURL(file);
 }
 
-// Panggil fungsi ini dari dalam fungsi bayar() saat transaksi berhasil!
-function tampilkanKodeSesi(kodeSesi, totalAngka, bayarAngka, kembaliAngka) {
-  const nama = document.getElementById('f-nama')?.value || '-';
-  const paketEl = document.getElementById('pp');
-  const paket = paketEl?.options[paketEl.selectedIndex]?.text || 'Frame';
-  const cetakEkstra = parseInt(document.getElementById('f-cetak')?.value || '0', 10);
-  const metode = document.getElementById('f-metode')?.value || 'tunai';
-
-  lastTrx = {
-    kode: kodeSesi,
-    nama,
-    paket,
-    cetakEkstra,
-    metode: metode.toUpperCase(),
-    total: totalAngka,
-    bayar: bayarAngka,
-    kembali: kembaliAngka,
-    waktu: new Date()
-  };
-
-  document.getElementById('kode-display').textContent = kodeSesi;
-  document.getElementById('kode').textContent = `Bayar Rp${bayarAngka.toLocaleString('id-ID')}, Kembali Rp${kembaliAngka.toLocaleString('id-ID')}`;
-  document.getElementById('sesi-status-badge').textContent = 'Transaksi Selesai';
-  document.getElementById('sesi-empty').hidden = true;
-  document.getElementById('sesi-active').hidden = false;
-}
-
-function resetKasirBaru() {
-  document.getElementById('fk').reset();
-  document.getElementById('sesi-status-badge').textContent = 'Menunggu Pembayaran';
-  document.getElementById('sesi-empty').hidden = false;
-  document.getElementById('sesi-active').hidden = true;
-  if (typeof hitung === 'function') hitung();
-}
-
-// Pop-up & Gambar Canvas Struk Ay Studio
+// Pop-up modal preview struk
 function bukaModalStruk() {
   gambarStrukCanvas();
-  document.getElementById('struk-modal').hidden = false;
+  const modal = document.getElementById('struk-modal');
+  if (modal) modal.hidden = false;
 }
 
 function tutupModalStruk() {
-  document.getElementById('struk-modal').hidden = true;
+  const modal = document.getElementById('struk-modal');
+  if (modal) modal.hidden = true;
 }
 
+// Gambar desain struk ke <canvas id="struk-canvas">
 function gambarStrukCanvas() {
   const c = document.getElementById('struk-canvas');
+  if (!c) return;
   const ctx = c.getContext('2d');
   const w = c.width, h = c.height;
 
+  // Latar putih struk
   ctx.fillStyle = '#ffffff';
   ctx.fillRect(0, 0, w, h);
 
-  // Header Ungu
+  // Header Ungu — ubah nama studio & slogan di sini
   ctx.fillStyle = '#5b3df5';
   ctx.fillRect(0, 0, w, 108);
   ctx.fillStyle = '#ffffff';
@@ -1004,7 +1155,7 @@ function gambarStrukCanvas() {
   ctx.fillStyle = '#e5e0f5';
   ctx.fillText('Photobooth & Self Photo Studio', w / 2, 78);
 
-  // Box Kode Sesi
+  // Kotak Kode Sesi
   ctx.fillStyle = '#f2efff';
   ctx.fillRect(30, 128, w - 60, 88);
   ctx.fillStyle = '#645e82';
@@ -1014,8 +1165,8 @@ function gambarStrukCanvas() {
   ctx.font = 'bold 34px sans-serif';
   ctx.fillText(lastTrx.kode, w / 2, 196);
 
-  // Garis putus-putus
-  const drawDash = (y) => {
+  // Helper garis putus-putus
+  const drawDash = y => {
     ctx.setLineDash([6, 6]);
     ctx.strokeStyle = '#d9d3eb';
     ctx.beginPath();
@@ -1025,7 +1176,7 @@ function gambarStrukCanvas() {
     ctx.setLineDash([]);
   };
 
-  // Detail
+  // Helper baris label kiri - nilai kanan
   const row = (label, val, y, bold = false, color = '#191436') => {
     ctx.textAlign = 'left';
     ctx.font = (bold ? 'bold ' : '') + '14px sans-serif';
@@ -1036,8 +1187,7 @@ function gambarStrukCanvas() {
     ctx.fillText(val, w - 34, y);
   };
 
-  const tgl = lastTrx.waktu.toLocaleString('id-ID');
-  row('Tanggal', tgl, 248);
+  row('Tanggal', lastTrx.waktu.toLocaleString('id-ID'), 248);
   row('Pelanggan', lastTrx.nama, 276);
   row('Metode', lastTrx.metode, 304);
   drawDash(324);
@@ -1051,7 +1201,7 @@ function gambarStrukCanvas() {
   row('Kembalian', `Rp ${lastTrx.kembali.toLocaleString('id-ID')}`, 498, true, '#059669');
   drawDash(524);
 
-  // Footer
+  // Footer struk
   ctx.textAlign = 'center';
   ctx.fillStyle = '#645e82';
   ctx.font = '13px sans-serif';
@@ -1061,16 +1211,21 @@ function gambarStrukCanvas() {
   ctx.fillText('Simpan kode sesi ini untuk mulai berfoto.', w / 2, 582);
 }
 
+// Unduh gambar struk sebagai file PNG
 function unduhStrukPNG() {
   const c = document.getElementById('struk-canvas');
+  if (!c) return;
   const a = document.createElement('a');
   a.download = `Struk-${lastTrx.kode}-AyStudio.png`;
   a.href = c.toDataURL('image/png');
   a.click();
 }
 
+// Cetak struk langsung lewat jendela print browser
 function cetakStrukLangsung() {
-  const dataUrl = document.getElementById('struk-canvas').toDataURL('image/png');
+  const c = document.getElementById('struk-canvas');
+  if (!c) return;
+  const dataUrl = c.toDataURL('image/png');
   const win = window.open('', '_blank', 'width=420,height=640');
   win.document.write(`
     <html><head><title>Struk ${lastTrx.kode}</title>
@@ -1082,8 +1237,10 @@ function cetakStrukLangsung() {
   win.document.close();
 }
 
+// Kirim rincian struk ke WhatsApp
 function bagikanStrukWA() {
-  const pesan = `*STRUK AY STUDIO*%0A` +
+  const pesan =
+    `*STRUK AY STUDIO*%0A` +
     `Kode Sesi: *${lastTrx.kode}*%0A` +
     `Paket: ${lastTrx.paket}%0A` +
     `Cetak Ekstra: ${lastTrx.cetakEkstra}%0A` +
