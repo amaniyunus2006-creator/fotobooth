@@ -677,24 +677,46 @@ function updateInfoSlot() {
   $('#modalSlotInfo').textContent = txt;
 }
 
-function renderHasilBooth(ctx, frameImg, slots, photos) {
-  ctx.clearRect(0, 0, ctx.width, ctx.height);
+async function renderFrameKeCanvas(canvas, frameSrc, slots = [], photos = []) {
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
 
-  // 1. LAYER PALING BAWAH: Foto pelanggan di tiap slot rectangle
-  slots.forEach((slot, i) => {
-    const photo = photos[i];
-    if (!photo) return;
-    const x = slot.x * ctx.width;
-    const y = slot.y * ctx.height;
-    const w = slot.w * ctx.width;
-    const h = slot.h * ctx.height;
+  const loadImg = src => new Promise((resolve, reject) => {
+    if (!src) return resolve(null);
+    if (src instanceof HTMLImageElement && src.complete) return resolve(src);
+    const im = new Image();
+    im.crossOrigin = 'anonymous';
+    im.onload = () => resolve(im);
+    im.onerror = reject;
+    im.src = src;
+  });
+
+  const frameImg = await loadImg(frameSrc);
+  if (frameImg) {
+    canvas.width = frameImg.naturalWidth || canvas.width || 1080;
+    canvas.height = frameImg.naturalHeight || canvas.height || 1440;
+  }
+
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // 1. Foto pelanggan di tiap slot (di belakang frame)
+  for (let i = 0; i < slots.length; i++) {
+    const slot = slots[i];
+    const photoSrc = photos[i];
+    if (!slot || !photoSrc) continue;
+    const photo = await loadImg(photoSrc);
+    if (!photo) continue;
+
+    const x = slot.x * canvas.width;
+    const y = slot.y * canvas.height;
+    const w = slot.w * canvas.width;
+    const h = slot.h * canvas.height;
 
     ctx.save();
     ctx.beginPath();
     ctx.rect(x, y, w, h);
-    ctx.clip(); // foto tidak bocor keluar rectangle
+    ctx.clip();
 
-    // cover-fit agar foto tidak gepeng
     const scale = Math.max(w / photo.naturalWidth, h / photo.naturalHeight);
     const dw = photo.naturalWidth * scale;
     const dh = photo.naturalHeight * scale;
@@ -702,32 +724,12 @@ function renderHasilBooth(ctx, frameImg, slots, photos) {
     const dy = y + (h - dh) / 2;
     ctx.drawImage(photo, dx, dy, dw, dh);
     ctx.restore();
-  });
+  }
 
-  // 2. LAYER ATAS: Frame PNG transparan menutupi pinggiran foto
-  ctx.drawImage(frameImg, 0, 0, ctx.width, ctx.height);
-
-  // 3. LAYER PALING ATAS (opsional): Caption & timestamp
-  slots.forEach(slot => {
-    const fn = slot.font;
-    if (!fn) return;
-    const teks = [fn.caption, formatTanggalWaktu(fn.dateFmt)].filter(Boolean).join(' • ');
-    if (!teks) return;
-
-    const x = slot.x * ctx.width;
-    const y = slot.y * ctx.height;
-    const w = slot.w * ctx.width;
-    const h = slot.h * ctx.height;
-
-    ctx.save();
-    ctx.font = `${fn.style} ${fn.size}px ${fn.family}`;
-    ctx.fillStyle = fn.color;
-    ctx.textAlign = fn.align;
-    const tx = fn.align === 'left' ? x + 10 : fn.align === 'right' ? x + w - 10 : x + w / 2;
-    const ty = fn.pos === 'top' ? y + fn.size + 10 : fn.pos === 'center' ? y + h / 2 : y + h - 12;
-    ctx.fillText(teks, tx, ty, Math.max(20, w - 20));
-    ctx.restore();
-  });
+  // 2. Frame PNG transparan di atas foto
+  if (frameImg) {
+    ctx.drawImage(frameImg, 0, 0, canvas.width, canvas.height);
+  }
 }
 
 function gambar() {
