@@ -26,7 +26,17 @@ function setHidden(elOrSelector, val) {
   if (el) el.hidden = val;
 }
 
-window.onunhandledrejection = e => alert(e.reason?.message || e.reason);
+window.window.onunhandledrejection = e => {
+  const r = e.reason;
+  const msg =
+    r instanceof Error ? r.message :
+    r?.message ? r.message :
+    r?.target?.src ? `Gagal memuat gambar: ${r.target.src}` :
+    r instanceof Event ? `Terjadi error (${r.type || 'event'})` :
+    String(r ?? 'Terjadi kesalahan');
+  console.error('Unhandled rejection:', r);
+  alert(msg);
+};handledrejection = e => alert(e.reason?.message || e.reason);
 
 // [id section, label menu, role]
 const MENU = [
