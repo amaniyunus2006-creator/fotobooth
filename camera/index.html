@@ -76,7 +76,7 @@
       </div>
 
       <div class="top-status">
-        <div id="timerBox" class="timer">⏱ <span id="waktu">01:07</span></div>
+        <div id="timerBox" class="timer"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/></svg><span id="waktu">01:07</span></div>
         <span id="paketInfo" class="paket-chip">Paket: Frame 1 (Qty: 1)</span>
         <span id="camStatus" class="cam-chip"><i class="dot"></i> Kamera Terhubung</span>
       </div>
@@ -96,7 +96,7 @@
             <line x1="3" y1="21" x2="10" y2="14"></line>
           </svg>
         </button>
-        <button type="button" class="operator-btn" onclick="operator()">Operator ⚙</button>
+        <button type="button" class="operator-btn" onclick="operator()">Operator <svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/><circle cx="12" cy="12" r="7"/></svg></button>
       </div>
     </header>
 
@@ -109,10 +109,10 @@
         </div>
 
         <div class="photo-tools">
-          <button type="button" class="btn-retake" onclick="retakeFotoTerpilih()">↺ Retake Foto</button>
-          <button type="button" class="btn-del" onclick="hapusFotoTerpilih()">🗑 Hapus Foto</button>
-          <button id="btnSwapMode" type="button" onclick="toggleSwapMode()">⇄ Tukar Slot</button>
-          <button type="button" onclick="tukarFotoDenganSlotAktif()">⇄ Tukar Aktif</button>
+          <button type="button" class="btn-retake" onclick="retakeFotoTerpilih()"><svg class="ic" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Retake Foto</button>
+          <button type="button" class="btn-del" onclick="hapusFotoTerpilih()"><svg class="ic" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg>Hapus Foto</button>
+          <button id="btnSwapMode" type="button" onclick="toggleSwapMode()"><svg class="ic" viewBox="0 0 24 24"><path d="M4 8h15l-4-4M20 16H5l4 4"/></svg>Tukar Slot</button>
+          <button type="button" onclick="tukarFotoDenganSlotAktif()"><svg class="ic" viewBox="0 0 24 24"><path d="M3 7h4l10 10h4M3 17h4L17 7h4M18 4l3 3-3 3M18 14l3 3-3 3"/></svg>Tukar Aktif</button>
         </div>
 
         <div id="photoList" class="photo-list">
@@ -132,10 +132,10 @@
 
         <div class="stage-bottom-bar">
           <select id="countdownSec" class="countdown-select" aria-label="Pilih waktu hitung mundur">
-            <option value="3" selected>⏱ 3 detik</option>
-            <option value="5">⏱ 5 detik</option>
-            <option value="7">⏱ 7 detik</option>
-            <option value="10">⏱ 10 detik</option>
+            <option value="3" selected>3 detik</option>
+            <option value="5">5 detik</option>
+            <option value="7">7 detik</option>
+            <option value="10">10 detik</option>
           </select>
 
           <button id="shot" type="button" class="shutter-btn" title="Ambil Foto" aria-label="Ambil Foto" onclick="jepret()">
@@ -146,7 +146,7 @@
           </button>
 
           <button id="lanjut" type="button" class="btn-save" onclick="simpan()" disabled>
-            🖨 Selesai &amp; Cetak ✦
+            <svg class="ic" viewBox="0 0 24 24"><path d="M7 8V3h10v5M7 17H3V8h18v9h-4M7 14h10v7H7z"/></svg>Selesai &amp; Cetak ✦
           </button>
         </div>
       </section>
@@ -155,8 +155,7 @@
       <aside class="panel right-panel-studio">
         <div class="frame-preview-card">
           <div class="panel-title">
-            <span>Preview Bingkai</span>
-            <small id="slotInfo">Slot 1/4</small>
+            <span>Preview Bingkai (<span id="slotInfo">Slot 1/4</span>)</span>
           </div>
           <div class="preview-box"><canvas id="hasil"></canvas></div>
           <div class="zoom-row" hidden>
@@ -166,8 +165,8 @@
             <span id="zoomVal">100%</span>
           </div>
           <div class="mini-actions">
-            <button type="button" class="btn-del-sm" onclick="hapusFotoTerpilih()">🗑 Hapus Foto</button>
-            <button type="button" onclick="isiOtomatis()">↻ Reset Isi Frame</button>
+            <button type="button" class="btn-del-sm" onclick="hapusFotoTerpilih()"><svg class="ic" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg>Hapus Foto</button>
+            <button type="button" onclick="isiOtomatis()"><svg class="ic" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14-4L4 9m0-5v5h5M4 13a8 8 0 0 0 14 4l2-2m0 5v-5h-5"/></svg>Reset Isi Frame</button>
             <button type="button" class="popup-btn" onclick="bukaPopupPreview()">✦ Pop-up Preview &amp; Edit Teks</button>
           </div>
         </div>
@@ -179,12 +178,12 @@
           </div>
 
           <div id="frameCats" class="frame-cats" role="tablist" aria-label="Kategori Frame">
-            <button type="button" class="cat-pill on" data-cat="all" onclick="filterFrameKategori('all', this)">✦ Semua</button>
-            <button type="button" class="cat-pill" data-cat="strip" onclick="filterFrameKategori('strip', this)">▭ Classic Strip</button>
-            <button type="button" class="cat-pill" data-cat="cute" onclick="filterFrameKategori('cute', this)">✿ Cute / Pastel</button>
+            <button type="button" class="cat-pill on" data-cat="all" onclick="filterFrameKategori('all', this)">⭐ Semua</button>
+            <button type="button" class="cat-pill" data-cat="strip" onclick="filterFrameKategori('strip', this)">🎞️ Classic Strip</button>
+            <button type="button" class="cat-pill" data-cat="cute" onclick="filterFrameKategori('cute', this)">🌸 Cute / Pastel</button>
             <button type="button" class="cat-pill" data-cat="event" onclick="filterFrameKategori('event', this)">🎉 Event</button>
-            <button type="button" class="cat-pill" data-cat="birthday" onclick="filterFrameKategori('birthday', this)">🎂 Birthday</button>
-            <button type="button" class="cat-pill" data-cat="retro" onclick="filterFrameKategori('retro', this)">🎞 Retro / Vintage</button>
+            <button type="button" class="cat-pill" data-cat="birthday" onclick="filterFrameKategori('birthday', this)">🎈 Birthday</button>
+            <button type="button" class="cat-pill" data-cat="retro" onclick="filterFrameKategori('retro', this)">🕶️ Retro / Vintage</button>
           </div>
 
           <div class="frame-list-wrap">
@@ -414,6 +413,10 @@
       }
     };
 
+    document.addEventListener('fullscreenchange', () => {
+      if(!document.fullscreenElement && !fsOverlay.hidden) window.toggleFullscreenTimer();
+    });
+
     window.filterFrameKategori = function(cat, btn){
       document.querySelectorAll('#frameCats .cat-pill').forEach(el => el.classList.remove('on'));
       if(btn) btn.classList.add('on');
@@ -430,37 +433,7 @@
     };
 
     function getSlotImageData(slotIndex){
-      const cards = Array.from(document.querySelectorAll('#photoList .photo-item'));
-      const targetCard =
-        cards.find((c) => String(c.dataset.slotIndex ?? c.dataset.slot ?? c.dataset.index ?? '') === String(slotIndex)) ||
-        cards[slotIndex];
-
-      if(targetCard){
-        const img = targetCard.querySelector('img');
-        const src = (img && (img.currentSrc || img.getAttribute('src') || img.src)) || '';
-        if(src && !src.startsWith('data:,')) return src;
-
-        const thumbCanvas = targetCard.querySelector('canvas');
-        if(thumbCanvas && thumbCanvas.width && thumbCanvas.height){
-          try{
-            return thumbCanvas.toDataURL('image/png');
-          }catch(_e){}
-        }
-      }
-
-      const globals = [window.fotoSlots, window.fotos, window.hasilFoto, window.slots];
-      for(const arr of globals){
-        if(!Array.isArray(arr)) continue;
-        const item = arr[slotIndex];
-        if(!item) continue;
-        if(typeof item === 'string') return item;
-        if(typeof item === 'object'){
-          const candidate = item.src || item.dataUrl || item.url || item.image || item.img;
-          if(typeof candidate === 'string' && candidate) return candidate;
-        }
-      }
-
-      return '';
+      return window.fotoUrlSlot(slotIndex);
     }
 
     function renderSlotModalContent(){
@@ -481,12 +454,7 @@
         imgEl.hidden = true;
         emptyEl.hidden = true;
         colCanvas.hidden = false;
-        const srcCanvas = document.getElementById('modalCanvas') || document.getElementById('hasil');
-        if(srcCanvas && srcCanvas.width && srcCanvas.height){
-          colCanvas.width = srcCanvas.width;
-          colCanvas.height = srcCanvas.height;
-          colCanvas.getContext('2d').drawImage(srcCanvas, 0, 0);
-        }
+        gambarCanvas(colCanvas);
         return;
       }
 
@@ -502,6 +470,7 @@
 
       emptyEl.hidden = true;
       imgEl.hidden = false;
+      imgEl.style.filter = FILTER[filter] || 'none';
       imgEl.onload = () => {
         emptyEl.hidden = imgEl.naturalWidth > 0;
         imgEl.hidden = imgEl.naturalWidth === 0;
@@ -535,7 +504,8 @@
     };
 
     window.retakeDariModalSlot = function(){
-      if(typeof window.pilihSlot === 'function') window.pilihSlot(inspectedSlotIdx);
+      if(!slotModal.hidden) window.pilihSlot(inspectedSlotIdx);
+      else inspectedSlotIdx = pilihSlotIdx;
       tutupSlotPhotoModal();
       if(typeof window.tutupPopupPreview === 'function') window.tutupPopupPreview();
       if(typeof window.retakeFotoTerpilih === 'function'){
@@ -560,7 +530,9 @@
             btn = document.createElement('button');
             btn.type = 'button';
             btn.className = 'slot-view-btn';
-            btn.textContent = '👁 Lihat Foto';
+            btn.textContent = '👁';
+            btn.title = 'Lihat Foto';
+            btn.setAttribute('aria-label', 'Lihat Foto');
             card.appendChild(btn);
           }
           btn.onclick = (e) => {
@@ -587,11 +559,11 @@
             c.className = 'flt-thumb';
             c.width = 76;
             c.height = 46;
-            c.style.cssText = 'width:100%;height:38px;object-fit:cover;border-radius:6px;display:block;';
+            
             btn.prepend(c);
           }
           const ctx = c.getContext('2d');
-          const f = btn.dataset.filter || getComputedStyle(btn).filter || 'none';
+          const f = FILTER[btn.textContent.trim()] || 'none';
           ctx.save();
           ctx.filter = f === 'none' ? 'none' : f;
           ctx.translate(c.width, 0);
