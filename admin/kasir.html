@@ -1,0 +1,27 @@
+<section id="kasir" class="card">
+  <div class="sec-head">
+    <div>
+      <h2>Pesanan baru</h2>
+      <p class="muted">Buat transaksi cepat dan cetak kode sesi pelanggan.</p>
+    </div>
+  </div>
+  <form id="fk" onsubmit="bayar(event)" oninput="hitung()">
+    <input name="nama_pelanggan" placeholder="Nama / no. WA">
+    <select name="nama_paket" id="pp"></select>
+    <input name="add_on_cetak" type="number" min="0" placeholder="Cetak ekstra">
+    <select name="metode_bayar">
+      <option>tunai</option>
+      <option>qris</option>
+      <option>transfer</option>
+      <option>debit</option>
+    </select>
+    <input name="uang_bayar" type="number" min="0" placeholder="Uang diterima">
+    <button id="ok">Terima pembayaran</button>
+  </form>
+  <div class="kasir-summary">
+    <div><span class="label">Total</span><div class="besar" id="total">Rp0</div></div>
+    <div><span class="label">Kembalian</span><div id="kembali" class="besar"></div></div>
+  </div>
+  <p id="cepat" class="chip-row"></p>
+  <h2 id="kode" class="kode-sesi"></h2>
+</section>
