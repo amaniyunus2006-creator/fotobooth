@@ -6,7 +6,7 @@
   <title>Photobooth Studio</title>
   <link rel="stylesheet" href="photobooth.css">
   <link rel="stylesheet" href="login.css">
-  <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.4/build/qrcode.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.4/build/qrcode.min.js"></script>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700&family=Playfair+Display:wght@700;800&family=Plus+Jakarta+Sans:wght@400;600;700&display=swap');
 :root{--ac:#1d5fe0;--hot:#1d5fe0;--muted:#5a6b8c;--ink:#10254d;--line:#d5e2f7;--soft:#eef4ff;--stage:#0c2250}
@@ -24,7 +24,7 @@ body.studio-mode :focus-visible{outline:3px solid #7db0ff;outline-offset:2px}
 #s4{margin:auto;width:calc(100% - 32px);max-width:460px;text-align:center;background:#fff;border:1px solid var(--line);border-radius:28px;padding:32px 28px;box-shadow:0 20px 50px rgba(29,95,224,.14)}
 #s4 h2{font-family:Fraunces,serif;margin:0 0 12px;color:var(--ink)}
 .qr-box{display:flex;flex-direction:column;align-items:center;gap:8px;margin:14px auto 18px;padding:14px;border:1px solid var(--line);border-radius:18px;background:var(--soft);width:fit-content}
-#qrCanvas{border-radius:10px;background:#fff;padding:6px}
+#qrCanvas,#qrFallback{width:176px;height:176px;border-radius:10px;background:#fff;padding:6px;object-fit:contain}
 
 /* Studio */
 #s2{display:flex;flex-direction:column;width:100%;height:100vh;height:100dvh;padding:12px;gap:12px}
@@ -35,21 +35,28 @@ body.studio-mode :focus-visible{outline:3px solid #7db0ff;outline-offset:2px}
 @keyframes pulseWarn{from{transform:scale(1)}to{transform:scale(1.04)}}
 .paket-chip{font-size:12px;font-weight:700;color:var(--ink);background:var(--soft);border:1px solid var(--line);padding:5px 12px;border-radius:999px}
 
-.studio-grid{flex:1;min-height:0;display:grid;grid-template-columns:215px minmax(0,1fr) 330px;grid-template-rows:minmax(0,1fr);gap:12px}
+.studio-grid{flex:1;min-height:0;display:grid;grid-template-columns:215px minmax(0,1fr) 340px;grid-template-rows:minmax(0,1fr);gap:12px}
 .panel{display:flex;flex-direction:column;min-height:0;padding:12px}
-.panel-title{display:flex;justify-content:space-between;align-items:center;gap:6px;margin:0 0 10px;font-size:14px;font-weight:700;color:var(--ink)}
+.panel-title{display:flex;justify-content:space-between;align-items:center;gap:6px;margin:0 0 8px;font-size:14px;font-weight:700;color:var(--ink)}
 #slotInfo{color:var(--ac)!important;background:var(--soft);padding:3px 10px;border-radius:999px}
-aside.panel:last-child{overflow-y:auto}
 
-/* Daftar foto */
+/* Panel kanan: preview di atas (selalu terlihat), kontrol + frame di bawah */
+.right-panel-studio{overflow-y:auto}
+.preview-box{flex:1 1 280px;min-height:240px;display:flex;align-items:center;justify-content:center;position:relative;background:var(--soft);border-radius:14px;margin-bottom:10px;overflow:hidden}
+#hasil{position:absolute;inset:8px;margin:auto;max-width:calc(100% - 16px);max-height:calc(100% - 16px);border-radius:6px;box-shadow:0 8px 22px rgba(12,34,80,.2);cursor:grab;touch-action:none}
+#hasil:active{cursor:grabbing}
+
+/* Daftar foto + drag reorder slot */
 .photo-tools{display:flex;gap:6px;margin-bottom:8px}
 body.studio-mode .photo-tools button{flex:1;padding:7px 10px;font-size:12px;background:var(--soft);color:var(--ac)}
 body.studio-mode .photo-tools button.swap-on{background:#071936;color:#fff}
 .photo-list{flex:1;min-height:0;overflow-y:auto;display:grid;grid-template-columns:1fr;align-content:start;gap:8px;padding:3px}
-.photo-item{position:relative;border:3px solid transparent;border-radius:12px;overflow:hidden;cursor:pointer;background:var(--soft)}
-.photo-item img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover}
+.photo-item{position:relative;border:3px solid transparent;border-radius:12px;overflow:hidden;cursor:grab;background:var(--soft);user-select:none}
+.photo-item:active{cursor:grabbing}
+.photo-item img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;pointer-events:none}
 .photo-item.on{border-color:var(--ac);box-shadow:0 0 0 3px rgba(29,95,224,.25)}
 .photo-item.swap-pick{border-color:#d97706;box-shadow:0 0 0 3px rgba(217,119,6,.3)}
+.photo-item.drag-over{border-style:dashed;border-color:#071936;background:#dbeafe}
 .photo-item .badge,.photo-item .slot-tag{position:absolute;color:#fff;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px}
 .photo-item .badge{top:6px;left:6px;background:rgba(12,34,80,.8)}
 .photo-item .slot-tag{bottom:6px;right:6px;background:var(--ac)}
@@ -62,26 +69,23 @@ body.studio-mode .photo-tools button.swap-on{background:#071936;color:#fff}
 body.studio-mode .filter-bar button{background:rgba(255,255,255,.14);border-radius:999px;padding:8px 16px;text-transform:capitalize}
 body.studio-mode .filter-bar button.on{background:#fff;color:var(--ac)}
 
-/* Preview & bingkai */
-.preview-box{flex:1 0 250px;min-height:0;display:flex;align-items:center;justify-content:center;position:relative;background:var(--soft);border-radius:14px;margin-bottom:10px;overflow:hidden}
-#hasil{position:absolute;inset:8px;margin:auto;max-width:calc(100% - 16px);max-height:calc(100% - 16px);border-radius:6px;box-shadow:0 8px 22px rgba(12,34,80,.2);cursor:grab;touch-action:none}
-#hasil:active{cursor:grabbing}
+/* Kontrol zoom & bingkai */
 .zoom-row{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);margin-bottom:8px}
 .zoom-row input{flex:1;accent-color:var(--ac)}
 body.studio-mode .zoom-btn{padding:5px 10px;font-size:12px;background:var(--soft);color:var(--ac);border-radius:8px}
-.mini-actions{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.mini-actions{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
 body.studio-mode .mini-actions button{flex:1 1 auto;background:var(--soft);color:var(--ac);font-size:12px;padding:8px 10px}
 body.studio-mode .mini-actions button:first-child{background:#fdecee;color:#b4232f}
 body.studio-mode .mini-actions button.popup-btn{background:#071936;color:#fff;flex:1 0 100%}
 
 /* Daftar frame + ceklis */
-.frame-list{flex-shrink:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;max-height:195px;overflow-y:auto;padding:2px}
+.frame-list{flex-shrink:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;max-height:155px;overflow-y:auto;padding:2px}
 .frame-card{position:relative;border:2px solid var(--line);border-radius:12px;padding:6px;cursor:pointer;text-align:center;background:#fff}
 .frame-card:hover{border-color:#9bbcf5}
 .frame-card.on{border-color:var(--ac);background:var(--soft)}
 .frame-card.checked{box-shadow:inset 0 0 0 1px var(--ac)}
 .frame-check{position:absolute;top:6px;left:6px;width:18px;height:18px;accent-color:var(--ac);cursor:pointer;z-index:2}
-.frame-card img{display:block;width:100%;height:68px;object-fit:contain;margin-bottom:4px}
+.frame-card img{display:block;width:100%;height:60px;object-fit:contain;margin-bottom:4px}
 .frame-card span{display:block;font-size:11px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 /* Modal Pop-up Preview */
@@ -203,7 +207,7 @@ body.studio-mode .btn-ghost{background:var(--soft);color:var(--ac)}
         <div class="filter-bar fl"></div>
       </section>
 
-      <aside class="panel">
+      <aside class="panel right-panel-studio">
         <div class="panel-title">
           <span>Preview Bingkai</span>
           <small id="slotInfo">Slot 1</small>
@@ -260,10 +264,11 @@ body.studio-mode .btn-ghost{background:var(--soft);color:var(--ac)}
   <div id="s4" hidden class="card">
     <h2>Foto tersimpan 🎉</h2>
     <div class="qr-box">
-      <canvas id="qrCanvas" width="180" height="180"></canvas>
-      <small style="color:var(--muted);font-weight:600">Scan QR untuk buka softcopy</small>
+      <canvas id="qrCanvas" width="176" height="176"></canvas>
+      <img id="qrFallback" alt="QR Code Hasil Foto" hidden>
+      <small style="color:var(--muted);font-weight:600">Scan QR untuk buka hasil foto</small>
     </div>
-    <p><a id="link" target="_blank" style="color:var(--ac);font-weight:700;word-break:break-all">Buka softcopy</a></p>
+    <p><a id="link" target="_blank" style="color:var(--ac);font-weight:700;word-break:break-all">Buka hasil foto</a></p>
     <p style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
       <button type="button" onclick="cetakSemuaFrame()">Cetak Ulang</button>
       <button type="button" onclick="location.reload()">Sesi baru</button>
@@ -291,6 +296,7 @@ let frameChecklist = [];// array index frame yang diceklis sesuai qty_cetak
 let frameCache = {};    // frameIdx -> Image
 let pilihFotoIdx = 0;
 let pilihSlotIdx = 0;
+let dragFotoIdx = null;
 let modeTukar = false;
 let swapAnchorSlot = null;
 let sibuk = false, sisa = 0, jam, audio, seret, seretModal, lastAlarmDetik = -1;
@@ -411,9 +417,7 @@ function toggleCeklisFrame(idx, isChecked) {
   const maks = paketAktif?.qty_cetak || 1;
   if (isChecked) {
     if (!frameChecklist.includes(idx)) {
-      if (frameChecklist.length >= maks) {
-        frameChecklist.shift(); // ganti yang paling awal agar jumlah tetap sesuai qty_cetak
-      }
+      if (frameChecklist.length >= maks) frameChecklist.shift();
       frameChecklist.push(idx);
     }
   } else {
@@ -535,7 +539,6 @@ function tukarFotoDenganSlotAktif() {
   if (!foto.length || !slotMap.length) return;
   const currentFoto = slotMap[pilihSlotIdx];
   if (currentFoto === pilihFotoIdx) {
-    // Tukar dengan foto berikutnya yang ada
     const nextIdx = (pilihFotoIdx + 1) % foto.length;
     slotMap[pilihSlotIdx] = nextIdx;
     pilihFotoIdx = nextIdx;
@@ -558,13 +561,43 @@ function renderDaftarFoto() {
     const dipakai = slotMap.map((fi, si) => fi === i ? si + 1 : null).filter(Boolean);
     const isSwapPick = modeTukar && swapAnchorSlot !== null && slotMap[swapAnchorSlot] === i;
     return `
-      <div class="photo-item ${i === pilihFotoIdx ? 'on' : ''} ${isSwapPick ? 'swap-pick' : ''}" onclick="pilihFoto(${i})">
+      <div class="photo-item ${i === pilihFotoIdx ? 'on' : ''} ${isSwapPick ? 'swap-pick' : ''}"
+           draggable="true"
+           ondragstart="onDragFotoStart(${i})"
+           ondragover="event.preventDefault();this.classList.add('drag-over')"
+           ondragleave="this.classList.remove('drag-over')"
+           ondrop="event.preventDefault();this.classList.remove('drag-over');onDropFoto(${i})"
+           onclick="pilihFoto(${i})">
         <span class="badge">#${i + 1}</span>
         ${dipakai.length ? `<span class="slot-tag">Slot ${dipakai.join(',')}</span>` : ''}
         <img src="${f.thumb}" alt="Foto ${i+1}">
       </div>
     `;
   }).join('');
+}
+
+function onDragFotoStart(idx) {
+  dragFotoIdx = idx;
+}
+
+function onDropFoto(targetFotoIdx) {
+  if (dragFotoIdx === null || dragFotoIdx === targetFotoIdx || !slotMap.length) return;
+  const slotA = slotMap.findIndex(fi => fi === dragFotoIdx);
+  const slotB = slotMap.findIndex(fi => fi === targetFotoIdx);
+  if (slotA !== -1 && slotB !== -1) {
+    tukarSlot(slotA, slotB);
+  } else if (slotA !== -1) {
+    slotMap[slotA] = targetFotoIdx;
+    pilihFotoIdx = targetFotoIdx;
+    renderDaftarFoto();
+    gambar();
+  } else if (slotB !== -1) {
+    slotMap[slotB] = dragFotoIdx;
+    pilihFotoIdx = dragFotoIdx;
+    renderDaftarFoto();
+    gambar();
+  }
+  dragFotoIdx = null;
 }
 
 function pilihFoto(i) {
@@ -760,22 +793,24 @@ async function operator() {
 }
 
 async function bangunAntreanCetak() {
-  const targets = frameChecklist.length ? frameChecklist.slice(0, paketAktif?.qty_cetak || frameChecklist.length) : [frameIdx];
+  const maks = paketAktif?.qty_cetak || 1;
+  const targets = (frameChecklist.length ? frameChecklist : [frameIdx]).slice(0, maks);
   const wrap = $('#cetakWrap');
   wrap.innerHTML = '';
-  const dataUrls = [];
-  for (const idx of targets) {
+  const items = [];
+  for (let i = 0; i < targets.length; i++) {
+    const idx = targets[i];
     const frImg = await muatGambarFrame(idx);
     const tmp = document.createElement('canvas');
     renderFrameKeCanvas(tmp, idx, frImg);
     const url = tmp.toDataURL('image/jpeg', .92);
-    dataUrls.push({ frame: sesi.frames[idx].nama, url });
+    items.push({ key: `hasil${i + 1}`, frame: sesi.frames[idx].nama, url });
     const im = document.createElement('img');
     im.src = url;
     im.alt = sesi.frames[idx].nama;
     wrap.appendChild(im);
   }
-  return dataUrls;
+  return items;
 }
 
 function cetakSemuaFrame() {
@@ -785,16 +820,21 @@ function cetakSemuaFrame() {
 
 async function renderQR(url) {
   const canvas = $('#qrCanvas');
-  const ctx = canvas.getContext('2d');
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  const fallback = $('#qrFallback');
+  canvas.hidden = false;
+  fallback.hidden = true;
   if (!url) return;
-  if (window.QRCode && typeof QRCode.toCanvas === 'function') {
-    await QRCode.toCanvas(canvas, url, { width: 164, margin: 1 });
-  } else {
-    ctx.fillStyle = '#071936';
-    ctx.font = '600 11px sans-serif';
-    ctx.fillText('QR Library tidak termuat', 16, 90);
-  }
+
+  try {
+    if (window.QRCode && typeof QRCode.toCanvas === 'function') {
+      await QRCode.toCanvas(canvas, url, { width: 164, margin: 1 });
+      return;
+    }
+  } catch (_) {}
+
+  canvas.hidden = true;
+  fallback.hidden = false;
+  fallback.src = `https://api.qrserver.com/v1/create-qr-code/?size=176x176&data=${encodeURIComponent(url)}`;
 }
 
 async function simpan() {
@@ -806,6 +846,7 @@ async function simpan() {
   $('#shot').disabled = true;
   try {
     const cetakan = await bangunAntreanCetak();
+    const hasilMap = Object.fromEntries(cetakan.map(c => [c.key, c.url]));
     const hasilUtama = cetakan[0]?.url || $('#hasil').toDataURL('image/jpeg', .92);
     const r = await api('simpan', {
       kode,
@@ -816,11 +857,12 @@ async function simpan() {
       retake: Math.max(0, foto.length - totalPose()),
       frame: frame.nama,
       hasil: hasilUtama,
+      hasil_list: hasilMap,
       cetakan: cetakan.map(c => c.url),
       raw: foto.map(f => f.c.toDataURL('image/jpeg', .9))
     });
     $('#link').href = r.link;
-    $('#link').textContent = r.link || 'Buka softcopy';
+    $('#link').textContent = 'Buka hasil foto';
     await renderQR(r.link);
     $('#video').srcObject?.getTracks().forEach(t => t.stop());
     layar(4);
