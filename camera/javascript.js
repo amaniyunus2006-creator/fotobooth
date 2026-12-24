@@ -357,6 +357,9 @@ async function bukaKameraAman() {
   }
 }
 
+const ADMIN_CODES = ['ADMIN-PB', 'ADMINSESI']; // ganti sesuai kode admin kamu
+let modeAdminTanpaTimer = false;
+
 async function mulai(e) {
   e.preventDefault();
   const form = e.currentTarget || e.target;
@@ -376,6 +379,29 @@ async function mulai(e) {
     if (!kode) throw new Error('Kode sesi wajib diisi.');
 
     const rawSesi = await api('sesi', { kode });
+    const kodeUpper = kode.toUpperCase();
+modeAdminTanpaTimer = Boolean(
+  sesi?.is_admin ||
+  sesi?.unlimited_time ||
+  sesi?.paket?.tanpa_timer ||
+  ADMIN_CODES.includes(kodeUpper)
+);
+
+renderDaftarFrame();
+await pakai(frameChecklist[0] ?? 0);
+layar(2);
+
+if (modeAdminTanpaTimer) {
+  clearInterval(jam);
+  sisa = 0;
+  $('#timerBox').classList.remove('warn');
+  $('#waktu').textContent = '∞ (Admin)';
+  $('#paketInfo').textContent = `Mode Admin • ${paketAktif.nama_paket} (Qty: ${paketAktif.qty_cetak})`;
+} else {
+  sisa = paketAktif.durasi_detik;
+  tik();
+  jam = setInterval(tik, 1000);
+}
     if (!rawSesi || rawSesi.ok === false || rawSesi.error) {
       throw new Error(rawSesi?.error || rawSesi?.message || `Sesi "${kode}" tidak valid atau belum aktif.`);
     }
