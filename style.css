@@ -831,11 +831,11 @@ canvas {
 
 
 /* ==========================================================================
-   KASIR / TRANSAKSI — LAYOUT BARU (QRIS ATAS + REKENING + KODE SESI KANAN)
+   KASIR / TRANSAKSI — FULL CSS (QRIS + REKENING + KODE SESI + RIWAYAT STRUK)
    ========================================================================== */
 
+/* Container utama kasir: ubah variabel --k-* untuk ganti tema warna */
 #kasir.kasir-card {
-  /* Variabel warna & tema — ubah di sini untuk mengganti nuansa warna */
   --k-bg-soft: #f8f7fc;
   --k-border: #e5e0f5;
   --k-ink: #191436;
@@ -856,19 +856,21 @@ canvas {
   font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
 }
 
-/* PENTING: Pastikan atribut hidden selalu menyembunyikan elemen
-   (tidak tertimpa display: flex / display: grid) */
+/* Wajib agar atribut [hidden] tidak tertimpa display: flex / grid */
 #kasir [hidden] {
   display: none !important;
 }
 
+/* Ukuran ikon SVG default di dalam kasir */
 #kasir svg {
   width: 17px;
   height: 17px;
   flex-shrink: 0;
 }
 
-/* 1. Header Section */
+/* --------------------------------------------------------------------------
+   1. Header Section
+   -------------------------------------------------------------------------- */
 #kasir .sec-head {
   display: flex;
   align-items: center;
@@ -925,7 +927,9 @@ canvas {
   cursor: pointer;
 }
 
-/* 2. Panel Atas: QRIS & Daftar Rekening */
+/* --------------------------------------------------------------------------
+   2. Panel Atas: QRIS & Daftar Rekening
+   -------------------------------------------------------------------------- */
 #kasir .qris-top-card {
   background: var(--k-bg-soft);
   border: 1px solid var(--k-border);
@@ -935,7 +939,7 @@ canvas {
   transition: opacity 0.2s ease;
 }
 
-/* Tampilan sedikit redup saat mode Tunai aktif */
+/* Redupkan panel QRIS saat metode pembayaran bukan non-tunai (mis. Tunai) */
 #kasir .qris-top-card.qris-panel-muted {
   opacity: 0.72;
 }
@@ -989,7 +993,7 @@ canvas {
   border-radius: 8px;
   border: 1px solid #dcd6ef;
   padding: 4px;
-  background: #fff;
+  background: #ffffff;
   display: grid;
   place-items: center;
   overflow: hidden;
@@ -1080,7 +1084,7 @@ canvas {
   padding: 9px 10px;
 }
 
-/* Warna badge bank — sesuaikan jika menambah bank baru */
+/* Warna badge bank / e-wallet */
 #kasir .bank-badge {
   font-size: 10px;
   font-weight: 800;
@@ -1132,7 +1136,9 @@ canvas {
   height: 14px;
 }
 
-/* 3. Form & Baris 4 Input */
+/* --------------------------------------------------------------------------
+   3. Form & Baris 4 Input Atas
+   -------------------------------------------------------------------------- */
 #kasir form#fk {
   display: flex;
   flex-direction: column;
@@ -1179,7 +1185,7 @@ canvas {
   box-sizing: border-box;
 }
 
-/* Stepper Cetak Ekstra */
+/* Stepper +/- Cetak Ekstra */
 #kasir .stepper-wrap {
   position: relative;
   display: flex;
@@ -1215,7 +1221,9 @@ canvas {
   cursor: pointer;
 }
 
-/* 4. Grid 2 Kolom (Kiri Rincian | Kanan Kode Sesi) */
+/* --------------------------------------------------------------------------
+   4. Grid 2 Kolom (Kiri: Rincian Pembayaran | Kanan: Kode Sesi & Riwayat)
+   -------------------------------------------------------------------------- */
 #kasir .kasir-grid {
   display: grid;
   grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
@@ -1286,7 +1294,7 @@ canvas {
   background: var(--k-bg-soft);
 }
 
-/* Dipakai oleh JS untuk menyembunyikan baris Uang Diterima saat non-tunai */
+/* Dipakai JS untuk menyembunyikan baris Uang Diterima saat non-tunai */
 #kasir .is-hidden {
   display: none !important;
 }
@@ -1357,7 +1365,9 @@ canvas {
   background: linear-gradient(135deg, var(--k-accent), var(--k-accent-deep));
 }
 
-/* 5. Panel Kanan: Kode Sesi & Status */
+/* --------------------------------------------------------------------------
+   5. Panel Kanan: Kode Sesi, Status & Riwayat Transaksi (Cetak Struk)
+   -------------------------------------------------------------------------- */
 #kasir .sesi-panel-head {
   display: flex;
   align-items: center;
@@ -1518,7 +1528,83 @@ canvas {
   color: #ffffff;
 }
 
-/* 6. Modal Preview Struk */
+/* Daftar Riwayat Transaksi di bawah panel kanan */
+#kasir .riwayat-sesi-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 210px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+#kasir .riwayat-sesi-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--k-muted);
+  margin-top: 2px;
+}
+
+#kasir .riwayat-sesi-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 11px;
+  border: 1px solid var(--k-border);
+  border-radius: 10px;
+  background: var(--k-bg-soft);
+}
+
+#kasir .riwayat-sesi-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 2px;
+}
+
+#kasir .riwayat-sesi-meta strong {
+  font-size: 12.5px;
+  color: var(--k-accent-deep);
+}
+
+#kasir .riwayat-sesi-meta small {
+  font-size: 11px;
+  color: var(--k-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#kasir .riwayat-sesi-aksi {
+  display: inline-flex;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+#kasir .btn-mini {
+  padding: 5px 8px;
+  border-radius: 7px;
+  border: 1px solid #d9d3eb;
+  background: #ffffff;
+  color: var(--k-ink);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+#kasir .btn-mini.primary {
+  border: 0;
+  background: var(--k-accent-deep);
+  color: #ffffff;
+}
+
+/* --------------------------------------------------------------------------
+   6. Modal Preview Struk
+   -------------------------------------------------------------------------- */
 #kasir .struk-modal {
   position: fixed;
   inset: 0;
@@ -1590,7 +1676,9 @@ canvas {
   flex-wrap: wrap;
 }
 
-/* Responsif tablet & HP */
+/* --------------------------------------------------------------------------
+   7. Responsif Tablet & HP
+   -------------------------------------------------------------------------- */
 @media (max-width: 960px) {
   #kasir .qris-top-grid,
   #kasir .kasir-grid {
@@ -1614,6 +1702,7 @@ canvas {
     grid-template-columns: 1fr;
   }
   #kasir .rincian-total-val { justify-self: start; }
+  #kasir .riwayat-sesi-item { flex-direction: column; align-items: flex-start; }
 }
 /* ==========================================================================
    KASIR / TRANSAKSI — HTML ASLI DIPERTAHANKAN + RINCIAN & QRIS 2 KOLOM
