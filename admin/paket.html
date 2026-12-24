@@ -1,11 +1,105 @@
-<section id="paket" class="card">
-  <h2>Paket dan harga</h2>
-  <form onsubmit="kirimForm(event,'simpanPaket')">
-    <input name="nama_paket" placeholder="Nama paket" required>
-    <input name="harga" type="number" placeholder="Harga" required>
-    <input name="qty_cetak" type="number" placeholder="Jumlah cetak" required>
-    <input name="harga_addon" type="number" placeholder="Harga ekstra" required>
-    <input name="durasi_detik" type="number" placeholder="Durasi (detik)" required>
-    <button>Simpan paket</button>
+<section id="paket" class="card pkg-card">
+  <div class="pkg-head">
+    <div>
+      <h2>Paket dan Harga</h2>
+      <p class="muted">Kelola daftar paket foto dari Sheet Paket. Tambah, ubah, urutkan, atau hapus beberapa paket sekaligus.</p>
+    </div>
+    <div class="pkg-stats">
+      <div class="stat-chip">
+        <span id="pkg-count">0</span>
+        <small>Total Paket</small>
+      </div>
+    </div>
+  </div>
+
+  <!-- Form Tambah / Edit -->
+  <form id="fp" class="pkg-form" onsubmit="simpanPaketUI(event)">
+    <div class="form-title-row">
+      <h3 id="fp-title">Tambah Paket Baru</h3>
+      <button type="button" id="fp-cancel" class="btn-outline" onclick="resetFormPaket()" hidden>Batal Edit</button>
+    </div>
+
+    <input type="hidden" name="original_nama_paket" id="fp-orig">
+
+    <div class="pkg-grid">
+      <label class="field">
+        <span>Nama Paket *</span>
+        <input name="nama_paket" id="fp-nama" placeholder="Contoh: Strip 4 Pose" required>
+      </label>
+
+      <label class="field">
+        <span>Harga (Rp) *</span>
+        <input name="harga" id="fp-harga" type="number" min="0" placeholder="35000" required>
+      </label>
+
+      <label class="field">
+        <span>Jumlah Cetak *</span>
+        <input name="qty_cetak" id="fp-qty" type="number" min="1" placeholder="2" required>
+      </label>
+
+      <label class="field">
+        <span>Harga Add-on Ekstra <small class="opt">(kosong = 0)</small></span>
+        <input name="harga_addon" id="fp-addon" type="number" min="0" placeholder="0">
+      </label>
+
+      <label class="field span-2">
+        <span>Durasi Sesi *</span>
+        <div class="duration-group">
+          <input name="durasi_nilai" id="fp-durasi" type="number" min="1" step="any" placeholder="Contoh: 5" required>
+          <select name="durasi_satuan" id="fp-satuan" onchange="updatePreviewDurasi()">
+            <option value="menit">Menit</option>
+            <option value="detik">Detik</option>
+          </select>
+        </div>
+        <small id="fp-durasi-info" class="hint">Disimpan ke database sebagai: <b>0 detik</b></small>
+      </label>
+    </div>
+
+    <div class="pkg-form-actions">
+      <button type="submit" id="fp-submit" class="btn-primary">Simpan Paket</button>
+    </div>
   </form>
+
+  <!-- Toolbar Filter & Bulk Delete -->
+  <div class="pkg-toolbar">
+    <div class="toolbar-left">
+      <input type="search" id="pkg-search" class="search-input" placeholder="Cari nama paket..." oninput="renderTabelPaket()">
+      <select id="pkg-sort" class="sort-select" onchange="renderTabelPaket()">
+        <option value="az">Urutkan: A → Z</option>
+        <option value="za">Urutkan: Z → A</option>
+        <option value="harga_asc">Harga: Terendah</option>
+        <option value="harga_desc">Harga: Tertinggi</option>
+      </select>
+    </div>
+
+    <div class="toolbar-right">
+      <span id="pkg-selected-info" class="selected-badge" hidden>0 dipilih</span>
+      <button type="button" id="btn-bulk-delete" class="btn-danger" onclick="hapusPaketTerpilih()" disabled>
+        Hapus Terpilih
+      </button>
+      <button type="button" class="btn-outline" onclick="muatPaket()">↻ Refresh</button>
+    </div>
+  </div>
+
+  <!-- Tabel Data -->
+  <div class="pkg-table-wrap scroll">
+    <table class="pkg-table">
+      <thead>
+        <tr>
+          <th class="col-check">
+            <input type="checkbox" id="pkg-check-all" onchange="togglePilihSemuaPaket(this.checked)" title="Pilih semua">
+          </th>
+          <th>Nama Paket</th>
+          <th>Harga</th>
+          <th>Qty Cetak</th>
+          <th>Harga Add-on</th>
+          <th>Durasi</th>
+          <th class="col-action">Aksi</th>
+        </tr>
+      </thead>
+      <tbody id="pkg-tbody">
+        <tr><td colspan="7" class="empty-cell">Memuat data paket...</td></tr>
+      </tbody>
+    </table>
+  </div>
 </section>
