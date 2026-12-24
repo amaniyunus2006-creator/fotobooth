@@ -1,4 +1,5 @@
 <section id="kasir" class="card kasir-card">
+  <!-- Header Section -->
   <div class="sec-head">
     <div>
       <h2>Pesanan baru</h2>
@@ -6,8 +7,9 @@
     </div>
   </div>
 
-  <!-- Form utama tetap mempertahankan id, event, name, dan submit button aslinya -->
+  <!-- Form utama: ID, onsubmit, oninput, name, dan id elemen lama dipertahankan -->
   <form id="fk" onsubmit="bayar(event)" oninput="hitung()">
+    <!-- Baris 4 Input Atas -->
     <div class="kasir-top-grid">
       <div class="k-field">
         <label for="f-nama">Nama / no. WA</label>
@@ -41,8 +43,9 @@
       </div>
     </div>
 
-    <!-- Grid 2 kolom: Kiri rincian + uang diterima + tombol bayar | Kanan QRIS -->
+    <!-- Grid 2 Kolom: Kiri Rincian Pembayaran | Kanan QRIS Pembayaran -->
     <div class="kasir-grid">
+      <!-- Panel Kiri -->
       <div class="kasir-panel">
         <h3 class="panel-heading">Rincian Pembayaran</h3>
 
@@ -68,11 +71,14 @@
           </div>
         </div>
 
+        <!-- Chip Nominal Cepat (diisi otomatis oleh JS lama ke #cepat) -->
         <p id="cepat" class="chip-row"></p>
 
+        <!-- Tombol Submit Utama -->
         <button id="ok">Terima pembayaran</button>
       </div>
 
+      <!-- Panel Kanan: QRIS & Nama Pemilik Rekening -->
       <div class="kasir-panel qris-panel" id="qris-panel">
         <h3 class="panel-heading">QRIS Pembayaran</h3>
 
@@ -88,6 +94,16 @@
           </div>
         </div>
 
+        <!-- Info Pemilik Rekening / Merchant (bisa diedit & disimpan ke localStorage) -->
+        <div class="qris-merchant-box">
+          <div class="merchant-meta">
+            <small>Pemilik Rekening / Merchant</small>
+            <strong id="qris-owner-name">Ay Studio</strong>
+            <span id="qris-bank-info">QRIS · BCA 1234567890</span>
+          </div>
+          <button type="button" class="btn-mini" onclick="editRekening()">Ubah</button>
+        </div>
+
         <div class="qris-status-bar">
           <span id="qris-label">QRIS Aktif</span>
           <span id="qris-nominal"></span>
@@ -97,5 +113,31 @@
     </div>
   </form>
 
-  <h2 id="kode" class="kode-sesi"></h2>
+  <!-- Banner Kode Sesi + Aksi Cetak / Bagikan Struk -->
+  <div class="kode-bar">
+    <h2 id="kode" class="kode-sesi"></h2>
+    <div id="struk-actions" class="struk-actions" hidden>
+      <button type="button" onclick="cetakStrukLangsung()">Cetak Struk</button>
+      <button type="button" class="ghost" onclick="bukaModalStruk()">Preview &amp; Gambar Struk</button>
+      <button type="button" class="wa-btn" onclick="bagikanStrukWA()">Bagikan ke WA</button>
+    </div>
+  </div>
+
+  <!-- Modal Preview Struk (Gambar PNG + Cetak + Share) -->
+  <div id="struk-modal" class="struk-modal" hidden>
+    <div class="struk-dialog">
+      <div class="struk-head">
+        <h3>Struk Transaksi — Ay Studio</h3>
+        <button type="button" class="struk-close" onclick="tutupModalStruk()">&times;</button>
+      </div>
+      <div class="struk-preview-wrap">
+        <canvas id="struk-canvas" width="420" height="620"></canvas>
+      </div>
+      <div class="struk-footer">
+        <button type="button" onclick="cetakStrukLangsung()">Print Struk</button>
+        <button type="button" class="ghost" onclick="unduhStrukPNG()">Unduh PNG</button>
+        <button type="button" class="wa-btn" onclick="bagikanStrukWA()">Kirim WA</button>
+      </div>
+    </div>
+  </div>
 </section>
