@@ -319,13 +319,13 @@ body.studio-mode .btn-ghost{background:var(--soft);color:var(--ac)}
 
             <label class="text-field">
               <span>Ukuran Teks (px)</span>
-              <input id="txtSize" type="range" min="12" max="160" step="1" value="46" oninput="syncKotakTeksDariUI(true)">
+              <input id="txtSize" type="range" min="12" max="160" step="1" value="42" oninput="syncKotakTeksDariUI(true)">
             </label>
 
             <label class="text-field">
               <span>Angka &amp; Warna</span>
               <div style="display:flex;gap:6px;align-items:center">
-                <input id="txtSizeNum" type="number" min="12" max="220" value="46" oninput="syncKotakTeksDariNum()">
+                <input id="txtSizeNum" type="number" min="12" max="220" value="42" oninput="syncKotakTeksDariNum()">
                 <input id="txtColor" type="color" value="#ffffff" oninput="syncKotakTeksDariUI()">
               </div>
             </label>
@@ -375,7 +375,7 @@ body.studio-mode .btn-ghost{background:var(--soft);color:var(--ac)}
           </div>
 
           <small style="color:var(--muted);font-size:11px;line-height:1.5">
-            Hanya frame yang punya teks bawaan (atau ditambahkan manual) yang menampilkan kotak teks. Drag kotak untuk memindah, drag pojok kanan-bawah untuk ubah ukuran.
+            Font mengikuti bawaan frame. Drag kotak untuk memindah, drag pojok kanan-bawah untuk ubah ukuran.
           </small>
         </aside>
       </div>
@@ -410,17 +410,28 @@ const PAKET_DEFAULT = {
   'Strip 4 Pose': { nama_paket: 'Strip 4 Pose', harga: 35000, qty_cetak: 2, harga_addon: 10000, durasi_detik: 300 },
   '#frame': { nama_paket: '#frame', harga: 250000, qty_cetak: 2, harga_addon: 5000, durasi_detik: 120 }
 };
+const FONT_MAP = {
+  fraunces: "'Fraunces', serif",
+  playfair: "'Playfair Display', serif",
+  'playfair display': "'Playfair Display', serif",
+  jakarta: "'Plus Jakarta Sans', sans-serif",
+  'plus jakarta sans': "'Plus Jakarta Sans', sans-serif",
+  georgia: "Georgia, serif",
+  courier: "'Courier New', monospace",
+  'courier new': "'Courier New', monospace",
+  arial: "Arial, sans-serif"
+};
 
 let kode, sesi, paketAktif, frame, frameIdx = 0, img = new Image(), filter = 'normal';
-let foto = [];          // {c, thumb, z, x, y}
-let slotMap = [];       // indeks pose frame -> indeks foto
-let textBoxesByFrame = {}; // frameIdx -> [{ id, text, x, y, w, h, size, color, align, dateFmt, showBorder }]
-let aktifTextIdByFrame = {}; // frameIdx -> id
-let frameChecklist = [];// array index frame yang diceklis sesuai qty_cetak
-let frameCache = {};    // frameIdx -> Image
+let foto = [];
+let slotMap = [];
+let textBoxesByFrame = {};
+let aktifTextIdByFrame = {};
+let frameChecklist = [];
+let frameCache = {};
 let pilihFotoIdx = 0;
 let pilihSlotIdx = 0;
-let retakeTarget = null;// { fotoIdx, slotIdx } saat retake foto tertentu
+let retakeTarget = null;
 let dragFotoIdx = null;
 let modeTukar = false;
 let swapAnchorSlot = null;
@@ -484,9 +495,28 @@ function totalPose(fr = frame) {
   return Math.max(...slots.map(s => s.pose ?? 0), 0) + 1;
 }
 
-// ---------- RECTANGLE TEKS BAWAAN PER FRAME (TIDAK OTOMATIS MUNCUL DI SEMUA FRAME) ----------
+function kunciFontFrame(rawFont) {
+  if (!rawFont) return "'Fraunces', serif";
+  const cleaned = String(rawFont).trim();
+  const key = cleaned.replace(/['"]/g, '').toLowerCase();
+  if (FONT_MAP[key]) return FONT_MAP[key];
+  if (cleaned.includes(',')) return cleaned;
+  return `'${cleaned.replace(/['"]/g, '')}', sans-serif`;
+}
+
+async function muatFontFrame(fontFamily) {
+  if (!document.fonts || !fontFamily) return;
+  const namaFont = fontFamily.split(',')[0].replace(/['"]/g, '').trim();
+  if (!namaFont) return;
+  try {
+    await document.fonts.load(`700 42px "${namaFont}"`);
+  } catch (_) {}
+}
+
+// ---------- RECTANGLE TEKS BAWAAN PER FRAME (KUNCI FONT, TANPA DEFAULT HARDCODED) ----------
 function ekstrakTeksBawaanFrame(fr, idx) {
   const out = [];
+  const frameFont = kunciFontFrame(fr?.fontFamily || fr?.font?.family || fr?.font);
   const rawBoxes = typeof fr?.textBoxes === 'string'
     ? JSON.parse(fr.textBoxes || '[]')
     : (fr?.textBoxes || fr?.texts || []);
@@ -508,7 +538,8 @@ function ekstrakTeksBawaanFrame(fr, idx) {
         color: b.color || b.font?.color || '#ffffff',
         align: b.align || b.font?.align || 'center',
         dateFmt: fmt,
-        showBorder: b.showBorder !== false
+        showBorder: b.showBorder !== false,
+        fontFamily: kunciFontFrame(b.fontFamily || b.font?.family || frameFont)
       });
     });
   }
@@ -533,12 +564,14 @@ function ekstrakTeksBawaanFrame(fr, idx) {
       color: fn.color || '#ffffff',
       align: fn.align || 'center',
       dateFmt: fmt,
-      showBorder: true
+      showBorder: true,
+      fontFamily: kunciFontFrame(fn.family || fn.fontFamily || frameFont)
     });
   });
 
   return out;
 }
+
 function getTextBoxes(idx = frameIdx) {
   if (!Object.prototype.hasOwnProperty.call(textBoxesByFrame, idx)) {
     const fr = sesi?.frames?.[idx];
@@ -583,13 +616,17 @@ function renderTextBoxList() {
 function pilihKotakTeks(id) {
   aktifTextIdByFrame[frameIdx] = id;
   syncKotakTeksUIFromBox();
-  renderTextBoxList();
   gambar();
 }
 
 function tambahKotakTeks() {
   const list = getTextBoxes(frameIdx);
   const n = list.length;
+  const frameFont = kunciFontFrame(
+    frame?.fontFamily ||
+    frame?.font?.family ||
+    list[0]?.fontFamily
+  );
   const box = {
     id: `tb_${frameIdx}_${Date.now()}`,
     text: 'Teks baru',
@@ -601,13 +638,15 @@ function tambahKotakTeks() {
     color: '#ffffff',
     align: 'center',
     dateFmt: 'none',
-    showBorder: true
+    showBorder: true,
+    fontFamily: frameFont
   };
   list.push(box);
   aktifTextIdByFrame[frameIdx] = box.id;
-  syncKotakTeksUIFromBox();
-  renderTextBoxList();
-  gambar();
+  muatFontFrame(frameFont).then(() => {
+    syncKotakTeksUIFromBox();
+    gambar();
+  });
 }
 
 function hapusKotakTeksAktif() {
@@ -617,7 +656,6 @@ function hapusKotakTeksAktif() {
   textBoxesByFrame[frameIdx] = list.filter(t => t.id !== aktif.id);
   aktifTextIdByFrame[frameIdx] = textBoxesByFrame[frameIdx][0]?.id || null;
   syncKotakTeksUIFromBox();
-  renderTextBoxList();
   gambar();
 }
 
@@ -780,6 +818,9 @@ async function pakai(i) {
   frameIdx = i;
   frame = sesi.frames[i];
   img = await muatGambarFrame(i);
+  const boxes = getTextBoxes(i);
+  const frameFont = kunciFontFrame(frame?.fontFamily || frame?.font?.family || boxes[0]?.fontFamily);
+  await muatFontFrame(frameFont);
   renderDaftarFrame();
   syncKotakTeksUIFromBox();
   isiOtomatis();
@@ -1009,11 +1050,11 @@ function updateInfoSlot() {
   $('#modalSlotInfo').textContent = txt;
 }
 
-// ---------- RENDER CANVAS: FOTO DI BELAKANG, FRAME DI ATAS, KOTAK TEKS (JIKA ADA) DI PALING ATAS ----------
 function gambarCanvas(canvas, targetFrameIdx = frameIdx, targetImg = img, forPrint = false) {
   if (!canvas || !sesi?.frames?.[targetFrameIdx] || !targetImg?.width) return;
   const ctx = canvas.getContext('2d');
-  const slots = daftarSlot(sesi.frames[targetFrameIdx]);
+  const fr = sesi.frames[targetFrameIdx];
+  const slots = daftarSlot(fr);
 
   canvas.width = targetImg.naturalWidth || targetImg.width || 1080;
   canvas.height = targetImg.naturalHeight || targetImg.height || 1440;
@@ -1022,7 +1063,6 @@ function gambarCanvas(canvas, targetFrameIdx = frameIdx, targetImg = img, forPri
   ctx.fillStyle = '#ffffff';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-  // 1. Foto pelanggan di tiap slot (di belakang frame)
   slots.forEach((s, i) => {
     const poseIdx = s.pose ?? i;
     const fIdx = slotMap[poseIdx] ?? -1;
@@ -1059,12 +1099,11 @@ function gambarCanvas(canvas, targetFrameIdx = frameIdx, targetImg = img, forPri
     ctx.restore();
   });
 
-  // 2. Frame PNG transparan di atas foto
   ctx.drawImage(targetImg, 0, 0, canvas.width, canvas.height);
 
-  // 3. Kotak Rectangle Teks (hanya jika frame punya teks bawaan / ditambahkan manual)
   const boxes = getTextBoxes(targetFrameIdx);
   const aktif = getAktifTextBox(targetFrameIdx);
+  const frameFont = kunciFontFrame(fr?.fontFamily || fr?.font?.family || fr?.font);
 
   boxes.forEach(box => {
     const x = box.x * canvas.width;
@@ -1096,7 +1135,8 @@ function gambarCanvas(canvas, targetFrameIdx = frameIdx, targetImg = img, forPri
     ctx.clip();
 
     const fontSize = Number(box.size || 42);
-    ctx.font = `700 ${fontSize}px 'Fraunces', 'Playfair Display', serif`;
+    const fontFamily = kunciFontFrame(box.fontFamily || frameFont);
+    ctx.font = `700 ${fontSize}px ${fontFamily}`;
     ctx.fillStyle = box.color || '#ffffff';
     ctx.textAlign = box.align || 'center';
     ctx.textBaseline = 'middle';
