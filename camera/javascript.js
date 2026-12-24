@@ -1237,3 +1237,35 @@ async function simpan() {
     sibuk = false;
   }
 }
+
+
+
+
+
+function updateClockAy() {
+  const now = new Date();
+  const clockEl = document.getElementById('liveClock');
+  const fullEl = document.getElementById('liveTimeFull');
+
+  if (clockEl) {
+    clockEl.textContent = now.toLocaleTimeString('en-US', {
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: true
+    });
+  }
+
+  if (fullEl) {
+    fullEl.textContent = now.toLocaleTimeString('en-US', {
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hour12: true
+    });
+  }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  updateClockAy();
+  setInterval(updateClockAy, 1000);
+});
