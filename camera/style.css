@@ -304,3 +304,62 @@ body.fs-timer-mode #s2{display:none!important}
   #cetakWrap img{display:block;max-width:100%;max-height:98vh;margin:0 auto 12px;page-break-after:always}
   #cetakWrap img:last-child{page-break-after:auto}
 }
+
+/* ===== Tampilan sesuai gambar referensi ===== */
+body.studio-mode #s2{padding:0;gap:0}
+body.studio-mode #s2 .ic{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;vertical-align:-3px;margin:0 6px}
+body.studio-mode #s2 .topbar{height:72px;flex-shrink:0;border-width:0 0 1px;border-radius:0;padding:0 19px;grid-template-columns:1fr auto 1fr}
+body.studio-mode #s2 .brand-icon{border:0;width:32px}
+body.studio-mode #s2 .brand-icon svg{width:36px;height:36px}
+body.studio-mode #s2 .brand-text{display:block}
+body.studio-mode #s2 .brand-text strong{display:block;font-size:17px}
+body.studio-mode #s2 .top-status{border:1px solid var(--line);border-radius:99px;padding:6px 14px 6px 8px;gap:12px;box-shadow:0 2px 8px rgba(16,37,77,.05)}
+body.studio-mode #s2 .timer{font-size:19px;background:none;border-width:0 1px 0 0;border-radius:0;padding:2px 12px 2px 0}
+body.studio-mode #s2 .timer .ic{width:21px;height:21px;color:var(--ac)}
+body.studio-mode #s2 .top-actions{justify-self:end}
+body.studio-mode #s2 .studio-grid{grid-template-columns:minmax(260px,23.7%) minmax(0,1fr) minmax(300px,23.7%);gap:20px;padding:19px}
+body.studio-mode #s2 .left-panel-studio{padding:15px}
+body.studio-mode #s2 .count-pill{background:var(--soft);padding:3px 9px;border-radius:99px}
+body.studio-mode #s2 .photo-tools{gap:10px;margin:6px 0 19px}
+body.studio-mode #s2 .photo-tools button{height:30px;padding:0 4px;font-size:12px;color:var(--ac);background:#eef4ff;border-color:#c6dafc}
+body.studio-mode #s2 .photo-tools button.btn-del{background:#fff5f5;color:#c0392b;border-color:#f5c2c7}
+body.studio-mode #s2 .photo-tools button.swap-on{background:var(--ac);color:#fff}
+body.studio-mode #s2 .photo-list{gap:13px}
+body.studio-mode #s2 .photo-item{aspect-ratio:9/7}
+body.studio-mode #s2 .photo-item.kosong{border:2px dashed var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-size:12px;color:var(--muted)}
+body.studio-mode #s2 .photo-item.kosong b{font-size:24px;font-weight:300}
+body.studio-mode #s2 .photo-item.kosong.on{border-color:#9bbcf5}
+body.studio-mode #s2 .photo-item.swap-pick{outline:3px dashed var(--ac);outline-offset:-5px}
+body.studio-mode #s2 .photo-item .slot-view-btn{left:auto;bottom:auto;top:5px;right:5px}
+body.studio-mode #s2 .foto-cadangan{position:relative;cursor:grab;border:2px solid var(--line);border-radius:9px;overflow:hidden;font-size:10px;text-align:center}
+body.studio-mode #s2 .foto-cadangan.on{border-color:var(--ac)}
+body.studio-mode #s2 .foto-cadangan img{width:100%;display:block}
+body.studio-mode #s2 .cam-wrap{padding:9px;gap:0}
+body.studio-mode #s2 .stage-box{border-radius:10px}
+body.studio-mode #s2 .filter-overlay{left:50%;right:auto;transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);overflow-x:auto;bottom:13px;padding:9px 12px 7px}
+body.studio-mode #s2 .filter-bar.fl{grid-template-columns:repeat(8,minmax(46px,59px));gap:8px}
+body.studio-mode #s2 .filter-bar.fl button,body.studio-mode #s2 .filter-bar.fl button.on{position:relative;background:none;box-shadow:none;padding:0;font-weight:500}
+body.studio-mode #s2 .flt-thumb{width:100%;aspect-ratio:1.08;object-fit:cover;border-radius:8px;border:2px solid transparent}
+body.studio-mode #s2 .filter-bar.fl button.on .flt-thumb{border-color:var(--ac)}
+body.studio-mode #s2 .filter-bar.fl button.on::after{content:"✓";position:absolute;top:4px;right:4px;width:14px;height:14px;border-radius:50%;background:var(--ac);color:#fff;font-size:9px;line-height:14px}
+body.studio-mode #s2 .stage-bottom-bar{height:90px;gap:18px}
+body.studio-mode #s2 .countdown-select{width:108px;height:36px;font-size:14px}
+body.studio-mode #s2 .shutter-btn{width:60px;height:60px;border-radius:50%;box-shadow:0 0 0 1px #fff inset,0 0 0 5px #e3edfd,0 8px 20px rgba(29,95,224,.3)}
+body.studio-mode #s2 .shutter-btn svg{width:27px;height:27px}
+body.studio-mode #s2 .btn-save{height:36px}
+body.studio-mode #s2 .right-panel-studio{background:none;border:0;padding:0;gap:20px}
+body.studio-mode #s2 .frame-preview-card,body.studio-mode #s2 .frame-list-card{padding:15px;flex-shrink:0}
+body.studio-mode #s2 .preview-box{height:245px;margin:12px 0}
+body.studio-mode #s2 .mini-actions{display:flex;gap:6px}
+body.studio-mode #s2 .mini-actions button,body.studio-mode #s2 .mini-actions button.popup-btn{flex:auto;font-size:10.5px;padding:5px 4px;white-space:nowrap}
+body.studio-mode #s2 .mini-actions .ic{width:12px;height:12px;margin:0 3px 0 0;vertical-align:-2px}
+body.studio-mode #s2 .frame-cats .cat-pill{border-radius:99px;padding:4px 9px}
+body.studio-mode #s2 .frame-list-wrap{grid-template-columns:minmax(0,4fr) minmax(0,1fr);gap:8px}
+body.studio-mode #s2 .frame-list{display:flex;gap:8px;overflow-x:auto}
+body.studio-mode #s2 .frame-card{flex:0 0 calc(25% - 6px)}
+body.studio-mode #s2 .frame-list.single .frame-check{display:none}
+@media (max-width:1080px){
+  body.studio-mode #s2 .topbar{height:auto;padding:10px;grid-template-columns:1fr;justify-items:center}
+  body.studio-mode #s2 .top-actions{justify-self:center}
+  body.studio-mode #s2 .studio-grid{grid-template-columns:minmax(0,1fr);padding:10px}
+}
