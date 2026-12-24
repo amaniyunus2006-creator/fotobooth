@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Photobooth Studio</title>
+  <link rel="stylesheet" href="photobooth.css">
+  <link rel="stylesheet" href="login.css">
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.4/build/qrcode.min.js"></script>
+</head>
+<body class="gelap studio-mode login-mode">
+
+  <!-- LAYAR 1: LOGIN (KONSEP AY STUDIO) -->
+  <main id="s1" class="card login booth-card">
+    <section class="left-panel">
+      <div class="brand-badge">
+        <img src="logo.png" alt="Logo Ay Studio" class="brand-logo">
+        <span>Ay Studio</span>
+      </div>
+
+      <h1 class="booth-title">Photobooth</h1>
+      <p class="booth-subtitle">Masukkan kode sesi untuk mulai foto sepuasnya</p>
+
+      <form onsubmit="mulai(event)" autocomplete="off">
+        <div class="input-group">
+          <label for="kode">Ketik kode di sini</label>
+          <input id="kode" placeholder="PB-XXXXXX" maxlength="12" required>
+        </div>
+
+        <button type="submit" class="cta-btn">
+          <span>Mulai sesi</span>
+          <span class="cta-icon" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="7" y1="17" x2="17" y2="7"></line>
+              <polyline points="7 7 17 7 17 17"></polyline>
+            </svg>
+          </span>
+        </button>
+      </form>
+    </section>
+
+    <section class="right-panel" aria-label="Showcase Photobooth">
+      <img src="background.jpg" alt="Background Ay Studio" class="right-bg-img">
+      <div class="showcase-wrapper">
+        <img src="kamera.png" alt="Ikon Kamera" class="floating-cam-img">
+        <div class="print-cards-wrapper">
+          <div class="print-card card-1">
+            <img src="hasil1.jpg" alt="Hasil Cetak 1">
+            <div class="print-card-label">Ay Studio</div>
+          </div>
+          <div class="print-card card-2">
+            <img src="hasil2.jpg" alt="Hasil Cetak 2">
+            <div class="print-card-label">Ay Studio</div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- LAYAR 2: STUDIO FOTO -->
+  <div id="s2" hidden>
+    <header class="topbar">
+      <div style="font-family:Fraunces,serif;font-size:20px">Photobooth Studio</div>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+        <span id="paketInfo" class="paket-chip">Paket: - (Qty: 2)</span>
+        <div id="timerBox" class="timer">⏱ <span id="waktu">00:00</span></div>
+      </div>
+      <button type="button" class="btn-ghost" onclick="operator()">Operator</button>
+    </header>
+
+    <div class="studio-grid">
+      <aside class="panel">
+        <div class="panel-title"><span>Hasil Foto</span><span id="jmlFoto">0</span></div>
+        <div class="photo-tools">
+          <button type="button" class="btn-retake" onclick="retakeFotoTerpilih()">↺ Retake Foto</button>
+          <button type="button" class="btn-del" onclick="hapusFotoTerpilih()">🗑 Hapus Foto</button>
+          <button id="btnSwapMode" type="button" onclick="toggleSwapMode()">⇄ Tukar Slot</button>
+          <button type="button" onclick="tukarFotoDenganSlotAktif()">Tukar Aktif</button>
+        </div>
+        <div id="photoList" class="photo-list">
+          <div class="empty-hint">Belum ada foto.<br>Klik tombol <b>Ambil Foto</b> di bawah untuk mulai!</div>
+        </div>
+      </aside>
+
+      <section class="panel cam-wrap">
+        <video id="video" autoplay playsinline muted></video>
+        <div class="filter-bar fl"></div>
+      </section>
+
+      <aside class="panel right-panel-studio">
+        <div class="panel-title">
+          <span>Preview Bingkai</span>
+          <small id="slotInfo">Slot 1</small>
+        </div>
+        <div class="preview-box"><canvas id="hasil"></canvas></div>
+        <div class="zoom-row">
+          <button type="button" class="zoom-btn" onclick="stepZoom(-0.15)">-</button>
+          <input id="zoom" type="range" min="0.4" max="3" step=".05" value="1">
+          <button type="button" class="zoom-btn" onclick="stepZoom(0.15)">+</button>
+          <span id="zoomVal">100%</span>
+        </div>
+        <div class="mini-actions">
+          <button type="button" onclick="hapusFotoTerpilih()">Hapus Foto</button>
+          <button type="button" onclick="isiOtomatis()">Reset Isi Frame</button>
+          <button type="button" class="popup-btn" onclick="bukaPopupPreview()">🔍 Pop-up Preview &amp; Edit Teks</button>
+        </div>
+        <div class="panel-title">
+          <span>Daftar Frame</span>
+          <small id="frameCheckInfo">Dipilih 0 / 2</small>
+        </div>
+        <div id="frameList" class="frame-list"></div>
+      </aside>
+    </div>
+
+    <footer class="bottom-bar">
+      <div class="shot-group">
+        <select id="countdownSec" class="countdown-select" aria-label="Pilih waktu hitung mundur">
+          <option value="3" selected>3 detik</option>
+          <option value="5">5 detik</option>
+          <option value="7">7 detik</option>
+          <option value="10">10 detik</option>
+        </select>
+        <button id="shot" type="button" onclick="jepret()">📸 Ambil Foto</button>
+      </div>
+      <button id="lanjut" type="button" class="btn-save" onclick="simpan()" disabled>Selesai &amp; Cetak</button>
+    </footer>
+  </div>
+
+  <!-- MODAL POP-UP PREVIEW + PANEL KANAN EDIT KOTAK TEKS -->
+  <div id="previewModal" class="modal-backdrop" hidden>
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <strong style="font-size:17px">Preview Bingkai Penuh</strong>
+          <small id="modalSlotInfo" style="margin-left:8px;color:var(--ac);font-weight:700">Slot 1</small>
+        </div>
+        <button type="button" class="btn-ghost" onclick="tutupPopupPreview()">Tutup ✕</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="modal-left">
+          <div class="modal-stage">
+            <canvas id="modalCanvas"></canvas>
+          </div>
+          <div class="modal-controls">
+            <button type="button" class="zoom-btn" onclick="stepZoom(-0.2)">Zoom Out</button>
+            <input id="modalZoom" type="range" min="0.4" max="3" step=".05" value="1">
+            <button type="button" class="zoom-btn" onclick="stepZoom(0.2)">Zoom In</button>
+            <button type="button" class="btn-ghost" onclick="resetPosisiSlot()">Reset Foto</button>
+          </div>
+        </div>
+
+        <aside class="modal-side">
+          <div class="text-box-head">
+            <span>▭ Kotak Teks Frame</span>
+            <button type="button" onclick="tambahKotakTeks()" style="padding:5px 11px;font-size:11.5px;border-radius:8px">+ Tambah</button>
+          </div>
+          <div id="textBoxList" class="text-pills"></div>
+
+          <div id="emptyTextNote" class="empty-text-note">
+            Frame ini tidak memiliki kotak teks bawaan.<br>Klik <b>+ Tambah</b> jika ingin menambahkan teks di frame ini.
+          </div>
+
+          <div id="textEditorForm" class="text-grid" hidden>
+            <label class="text-field span-2">
+              <span>Isi Teks</span>
+              <input id="txtCaption" type="text" placeholder="Ketik teks..." oninput="syncKotakTeksDariUI()">
+            </label>
+
+            <label class="text-field">
+              <span>Ukuran Teks (px)</span>
+              <input id="txtSize" type="range" min="12" max="160" step="1" value="42" oninput="syncKotakTeksDariUI(true)">
+            </label>
+
+            <label class="text-field">
+              <span>Angka &amp; Warna</span>
+              <div style="display:flex;gap:6px;align-items:center">
+                <input id="txtSizeNum" type="number" min="12" max="220" value="42" oninput="syncKotakTeksDariNum()">
+                <input id="txtColor" type="color" value="#ffffff" oninput="syncKotakTeksDariUI()">
+              </div>
+            </label>
+
+            <label class="text-field">
+              <span>Posisi X (%)</span>
+              <input id="txtX" type="range" min="0" max="90" step="0.5" value="16" oninput="syncKotakTeksDariUI()">
+            </label>
+
+            <label class="text-field">
+              <span>Posisi Y (%)</span>
+              <input id="txtY" type="range" min="0" max="90" step="0.5" value="8" oninput="syncKotakTeksDariUI()">
+            </label>
+
+            <label class="text-field">
+              <span>Lebar Kotak (%)</span>
+              <input id="txtW" type="range" min="10" max="95" step="0.5" value="68" oninput="syncKotakTeksDariUI()">
+            </label>
+
+            <label class="text-field">
+              <span>Tinggi Kotak (%)</span>
+              <input id="txtH" type="range" min="4" max="40" step="0.5" value="9" oninput="syncKotakTeksDariUI()">
+            </label>
+
+            <label class="text-field">
+              <span>Perataan</span>
+              <select id="txtAlign" onchange="syncKotakTeksDariUI()">
+                <option value="center">Tengah</option>
+                <option value="left">Kiri</option>
+                <option value="right">Kanan</option>
+              </select>
+            </label>
+
+            <label class="text-field">
+              <span>Tanggal / Waktu</span>
+              <select id="txtDateFmt" onchange="syncKotakTeksDariUI()">
+                <option value="none">Manual saja</option>
+                <option value="date">Tanggal (DD/MM/YYYY)</option>
+                <option value="datetime">Tanggal &amp; Jam</option>
+              </select>
+            </label>
+
+            <div class="text-actions span-2">
+              <button type="button" class="primary-sm" onclick="toggleBorderKotakTeks()">Garis Kotak</button>
+              <button type="button" class="danger-sm" onclick="hapusKotakTeksAktif()">Hapus Kotak</button>
+            </div>
+          </div>
+
+          <small style="color:var(--muted);font-size:11px;line-height:1.5">
+            Font mengikuti bawaan frame. Drag kotak untuk memindah, drag pojok kanan-bawah untuk ubah ukuran.
+          </small>
+        </aside>
+      </div>
+    </div>
+  </div>
+
+  <!-- LAYAR 4: SELESAI -->
+  <div id="s4" hidden class="card">
+    <h2>Foto tersimpan 🎉</h2>
+    <div class="qr-box">
+      <canvas id="qrCanvas" width="176" height="176"></canvas>
+      <img id="qrFallback" alt="QR Code Hasil Foto" hidden>
+      <small style="color:var(--muted);font-weight:600">Scan QR untuk buka hasil foto</small>
+    </div>
+    <p><a id="link" target="_blank" style="color:var(--ac);font-weight:700;word-break:break-all">Buka hasil foto</a></p>
+    <p style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+      <button type="button" onclick="cetakSemuaFrame()">Cetak Ulang</button>
+      <button type="button" onclick="location.reload()">Sesi baru</button>
+    </p>
+  </div>
+
+  <div id="cetakWrap"></div>
+  <div id="hitung"></div>
+  <div id="flash"></div>
+
+<script src="config.js"></script>
+<script src="script.js"></script>
+</body>
+</html>
