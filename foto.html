@@ -677,44 +677,56 @@ function updateInfoSlot() {
   $('#modalSlotInfo').textContent = txt;
 }
 
-function renderFrameKeCanvas(targetCanvas, frIdx, frImg) {
-  const fr = sesi.frames[frIdx];
-  if (!fr || !frImg?.width) return;
-  const g = targetCanvas.getContext('2d');
-  targetCanvas.width = frImg.width;
-  targetCanvas.height = frImg.height;
-  g.drawImage(frImg, 0, 0);
+function renderHasilBooth(ctx, frameImg, slots, photos) {
+  ctx.clearRect(0, 0, ctx.width, ctx.height);
 
-  daftarSlot(fr).forEach(k => {
-    const fi = slotMap[k.pose];
-    const f = (fi !== undefined && fi >= 0) ? foto[fi] : null;
-    if (!f) return;
+  // 1. LAYER PALING BAWAH: Foto pelanggan di tiap slot rectangle
+  slots.forEach((slot, i) => {
+    const photo = photos[i];
+    if (!photo) return;
+    const x = slot.x * ctx.width;
+    const y = slot.y * ctx.height;
+    const w = slot.w * ctx.width;
+    const h = slot.h * ctx.height;
 
-    const x = k.x * targetCanvas.width, y = k.y * targetCanvas.height, w = k.w * targetCanvas.width, h = k.h * targetCanvas.height;
-    const s = Math.max(w / f.c.width, h / f.c.height) * f.z;
-    const dw = f.c.width * s, dh = f.c.height * s;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(x, y, w, h);
+    ctx.clip(); // foto tidak bocor keluar rectangle
 
-    g.save();
-    g.beginPath();
-    g.rect(x, y, w, h);
-    g.clip();
-    g.filter = FILTER[filter];
-    g.drawImage(f.c, x - (dw - w) * (.5 - f.x), y - (dh - h) * (.5 - f.y), dw, dh);
-    g.restore();
+    // cover-fit agar foto tidak gepeng
+    const scale = Math.max(w / photo.naturalWidth, h / photo.naturalHeight);
+    const dw = photo.naturalWidth * scale;
+    const dh = photo.naturalHeight * scale;
+    const dx = x + (w - dw) / 2;
+    const dy = y + (h - dh) / 2;
+    ctx.drawImage(photo, dx, dy, dw, dh);
+    ctx.restore();
+  });
 
-    if (k.font) {
-      const fn = k.font, teks = [fn.caption, tglFmt(fn.dateFmt)].filter(Boolean).join(' • ');
-      if (teks) {
-        g.save();
-        g.font = `${fn.style||'normal'} ${fn.size||22}px ${fn.family||'sans-serif'}`;
-        g.fillStyle = fn.color || '#fff';
-        g.textAlign = fn.align || 'left';
-        const tx = fn.align==='left' ? x+10 : fn.align==='right' ? x+w-10 : x+w/2;
-        const ty = fn.pos==='top' ? y+(fn.size||22)+10 : fn.pos==='center' ? y+h/2 : y+h-12;
-        g.fillText(teks, tx, ty, Math.max(20, w-20));
-        g.restore();
-      }
-    }
+  // 2. LAYER ATAS: Frame PNG transparan menutupi pinggiran foto
+  ctx.drawImage(frameImg, 0, 0, ctx.width, ctx.height);
+
+  // 3. LAYER PALING ATAS (opsional): Caption & timestamp
+  slots.forEach(slot => {
+    const fn = slot.font;
+    if (!fn) return;
+    const teks = [fn.caption, formatTanggalWaktu(fn.dateFmt)].filter(Boolean).join(' • ');
+    if (!teks) return;
+
+    const x = slot.x * ctx.width;
+    const y = slot.y * ctx.height;
+    const w = slot.w * ctx.width;
+    const h = slot.h * ctx.height;
+
+    ctx.save();
+    ctx.font = `${fn.style} ${fn.size}px ${fn.family}`;
+    ctx.fillStyle = fn.color;
+    ctx.textAlign = fn.align;
+    const tx = fn.align === 'left' ? x + 10 : fn.align === 'right' ? x + w - 10 : x + w / 2;
+    const ty = fn.pos === 'top' ? y + fn.size + 10 : fn.pos === 'center' ? y + h / 2 : y + h - 12;
+    ctx.fillText(teks, tx, ty, Math.max(20, w - 20));
+    ctx.restore();
   });
 }
 
