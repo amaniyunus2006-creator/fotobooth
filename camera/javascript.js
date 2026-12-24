@@ -325,31 +325,93 @@ function tglFmt(fmt) {
   return '';
 }
 
+function normalisasiFrames(rawSes) {
+  const arr = Array.isArray(rawSes?.frames)
+    ? rawSes.frames
+    : Array.isArray(rawSes?.data?.frames)
+      ? rawSes.data.frames
+      : [];
+
+  return arr
+    .map((f, idx) => ({
+      nama: f?.nama || f?.name || `Frame ${idx + 1}`,
+      gambar: f?.gambar || f?.image || f?.url || f?.src || '',
+      slots: f?.slots ?? f?.rects ?? null,
+      textBoxes: f?.textBoxes ?? f?.texts ?? null,
+      fontFamily: f?.fontFamily || f?.font || ''
+    }))
+    .filter(f => Boolean(f.gambar));
+}
+
+async function bukaKameraAman() {
+  if (!navigator.mediaDevices?.getUserMedia) {
+    throw new Error('Browser tidak mendukung akses kamera (gunakan HTTPS atau localhost).');
+  }
+  try {
+    return await navigator.mediaDevices.getUserMedia({
+      video: { width: { ideal: 1280 }, height: { ideal: 960 }, facingMode: 'user' },
+      audio: false
+    });
+  } catch {
+    return await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+  }
+}
+
 async function mulai(e) {
   e.preventDefault();
-  const tombol = e.target.querySelector('button');
-  tombol.disabled = true;
+  const form = e.currentTarget || e.target;
+  const tombol = form.querySelector('button[type="submit"]');
+  if (tombol) tombol.disabled = true;
+
   try {
-    audio = new (window.AudioContext || window.webkitAudioContext)();
-    kode = $('#kode').value.trim();
-    $('#video').srcObject = await navigator.mediaDevices.getUserMedia({video:{width:1280,height:960,facingMode:'user'}});
-    sesi = await api('sesi', {kode});
+    if (typeof api !== 'function') {
+      throw new Error('Fungsi api() tidak ditemukan. Cek path ../config.js.');
+    }
+
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (AudioCtx && !audio) audio = new AudioCtx();
+    if (audio?.state === 'suspended') await audio.resume().catch(() => {});
+
+    kode = $('#kode').value.trim().toUpperCase();
+    if (!kode) throw new Error('Kode sesi wajib diisi.');
+
+    const rawSesi = await api('sesi', { kode });
+    if (!rawSesi || rawSesi.ok === false || rawSesi.error) {
+      throw new Error(rawSesi?.error || rawSesi?.message || `Sesi "${kode}" tidak valid atau belum aktif.`);
+    }
+
+    const frames = normalisasiFrames(rawSesi);
+    if (!frames.length) {
+      throw new Error('Data frame untuk sesi ini kosong.');
+    }
+
+    sesi = { ...(rawSesi.data || rawSesi), frames };
     paketAktif = resolvePaket(sesi);
     $('#paketInfo').textContent = `Paket: ${paketAktif.nama_paket} (Qty: ${paketAktif.qty_cetak})`;
 
-    frameChecklist = sesi.frames.slice(0, paketAktif.qty_cetak).map((_, i) => i);
-    if (!frameChecklist.length && sesi.frames.length) frameChecklist = [0];
+    frameChecklist = frames.slice(0, paketAktif.qty_cetak).map((_, i) => i);
+    if (!frameChecklist.length) frameChecklist = [0];
+
+    const stream = await bukaKameraAman();
+    const videoEl = $('#video');
+    videoEl.srcObject = stream;
+    await videoEl.play().catch(() => {});
 
     renderDaftarFrame();
     await pakai(frameChecklist[0] ?? 0);
+
     layar(2);
+    clearInterval(jam);
     sisa = paketAktif.durasi_detik;
+    lastAlarmDetik = -1;
     tik();
     jam = setInterval(tik, 1000);
   } catch (err) {
     $('#video').srcObject?.getTracks().forEach(t => t.stop());
-    tombol.disabled = false;
-    alert(err.message);
+    $('#video').srcObject = null;
+    if (tombol) tombol.disabled = false;
+    console.error('Gagal mulai sesi:', err);
+    alert(err?.message || 'Gagal memulai sesi.');
   }
 }
 
