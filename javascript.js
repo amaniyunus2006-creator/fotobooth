@@ -2,6 +2,7 @@ let me, paket = [], kotak = [], terpilih = -1, modeDrag = null, offsetDrag = [0,
 let img = new Image(), gambarBaru, awal, driveFrames = [], frameAktifId = null;
 
 const SESSION_KEY = 'ay_studio_session';
+const KASIR_HISTORY_KEY = 'ay_kasir_riwayat_v1'; // Kunci penyimpanan riwayat transaksi kasir
 const isAdminPage = location.pathname.includes('/admin/');
 const ADMIN_SECTIONS = [
   'kasir', 'antrean', 'riwayat', 'shift',
@@ -139,7 +140,9 @@ async function buka(id) {
     paket = await call('paket');
     const pp = $('#pp');
     if (pp) pp.innerHTML = paket.map(p => `<option>${esc(p.nama_paket)}</option>`).join('');
-    hitung();
+    muatRekening();
+    toggleQrisPanel();
+    renderRiwayatKasir(); // Tampilkan riwayat transaksi tersimpan saat masuk ke tab kasir
   }
   if (id === 'antrean') {
     const ant = $('#antrean');
@@ -190,36 +193,227 @@ async function buka(id) {
   }
 }
 
-// ---------- kasir ----------
+// ---------- kasir & riwayat transaksi ----------
+let riwayatKasir = [];
+
+function getTotalKasir() {
+  const f = $('#fk');
+  if (!f) return 0;
+  const p = paket.find(x => x.nama_paket === f.nama_paket.value);
+  if (!p) return 0;
+  const qtyAddon = Math.max(0, Math.floor(Number(f.add_on_cetak.value || 0)));
+  return Number(p.harga || 0) + qtyAddon * Number(p.harga_addon || 0);
+}
+
+function toggleQrisPanel() {
+  const metode = $('#f-metode')?.value || 'tunai';
+  const panel = $('#qris-panel');
+  const label = $('#qris-label');
+  const isNonTunai = metode !== 'tunai';
+
+  if (panel) panel.classList.toggle('qris-panel-muted', !isNonTunai);
+  if (label) {
+    label.textContent =
+      metode === 'qris' ? 'QRIS Aktif' :
+      metode === 'transfer' ? 'Transfer Aktif' :
+      metode === 'debit' ? 'Debit / EDC Aktif' :
+      'Mode Tunai';
+  }
+  hitung();
+}
+
 function hitung() {
   const f = $('#fk');
   if (!f) return;
   const p = paket.find(x => x.nama_paket === f.nama_paket.value);
   if (!p) return;
-  const total = Number(p.harga) + Math.max(0, Math.floor(f.add_on_cetak.value || 0)) * Number(p.harga_addon);
+
+  const total = getTotalKasir();
   const tunai = f.metode_bayar.value === 'tunai';
-  const sisa = Number(f.uang_bayar.value) - total;
-  $('#total').textContent = rp(total);
-  f.uang_bayar.hidden = !tunai;
-  $('#cepat').innerHTML = tunai
-    ? [...new Set([total, 50000, 100000, 200000])].filter(n => n >= total)
-        .map(n => `<button type="button" onclick="uang(${n})">${n === total ? 'Uang pas' : rp(n)}</button>`).join(' ')
-    : '';
-  $('#kembali').textContent = !tunai ? '' : sisa < 0 ? 'Kurang ' + rp(-sisa) : 'Kembali ' + rp(sisa);
-  $('#ok').disabled = tunai && sisa < 0;
+  const bayarVal = tunai ? Number(f.uang_bayar.value || 0) : total;
+  const sisa = bayarVal - total;
+
+  const totalEl = $('#total');
+  if (totalEl) totalEl.textContent = rp(total);
+
+  const rowUang = $('#row-uang-bayar');
+  if (rowUang) rowUang.classList.toggle('is-hidden', !tunai);
+  f.uang_bayar.required = tunai;
+
+  const cepatEl = $('#cepat');
+  if (cepatEl) {
+    cepatEl.innerHTML = tunai
+      ? [...new Set([total, 50000, 100000, 200000])]
+          .filter(n => n >= total)
+          .map(n => `<button type="button" onclick="uang(${n})">${n === total ? 'Uang pas' : rp(n)}</button>`)
+          .join(' ')
+      : '';
+  }
+
+  const kembaliEl = $('#kembali');
+  if (kembaliEl) {
+    kembaliEl.textContent = !tunai
+      ? 'Rp0'
+      : sisa < 0
+        ? 'Kurang ' + rp(-sisa)
+        : 'Kembali ' + rp(sisa);
+  }
+
+  const okBtn = $('#ok');
+  if (okBtn) okBtn.disabled = tunai && sisa < 0;
 }
-function uang(n) { const f = $('#fk'); if (f) { f.uang_bayar.value = n; hitung(); } }
+
+function uang(n) {
+  const f = $('#fk');
+  if (f) {
+    f.uang_bayar.value = n;
+    hitung();
+  }
+}
+
+function muatRiwayatKasir() {
+  try {
+    const raw = localStorage.getItem(KASIR_HISTORY_KEY);
+    riwayatKasir = raw ? JSON.parse(raw) : [];
+    if (!Array.isArray(riwayatKasir)) riwayatKasir = [];
+  } catch {
+    riwayatKasir = [];
+  }
+}
+
+function simpanRiwayatKasir(item) {
+  muatRiwayatKasir();
+  riwayatKasir.unshift(item);
+  riwayatKasir = riwayatKasir.slice(0, 30); // Batasi 30 transaksi terakhir
+  localStorage.setItem(KASIR_HISTORY_KEY, JSON.stringify(riwayatKasir));
+  renderRiwayatKasir();
+}
+
+function hapusRiwayatKasir() {
+  if (!riwayatKasir.length) return;
+  if (!confirm('Hapus riwayat transaksi di panel kasir ini?')) return;
+  riwayatKasir = [];
+  localStorage.removeItem(KASIR_HISTORY_KEY);
+  renderRiwayatKasir();
+}
+
+function cetakRiwayatKe(idx) {
+  const item = riwayatKasir[idx];
+  if (!item) return;
+  lastTrx = {
+    ...item,
+    waktu: new Date(item.waktu || Date.now())
+  };
+  bukaModalStruk();
+}
+
+function salinKodeRiwayat(idx) {
+  const item = riwayatKasir[idx];
+  if (!item?.kode) return;
+  navigator.clipboard.writeText(item.kode).then(() => {
+    alert(`Kode sesi (${item.kode}) berhasil disalin!`);
+  });
+}
+
+function kirimWARiwayat(idx) {
+  const item = riwayatKasir[idx];
+  if (!item) return;
+  lastTrx = {
+    ...item,
+    waktu: new Date(item.waktu || Date.now())
+  };
+  bagikanStrukWA();
+}
+
+function renderRiwayatKasir() {
+  muatRiwayatKasir();
+  const panel = document.getElementById('sesi-panel');
+  const empty = document.getElementById('sesi-empty');
+  const active = document.getElementById('sesi-active');
+  if (!panel) return;
+
+  // Buat container daftar riwayat sekali saja di bawah panel kanan
+  let wrap = document.getElementById('kasir-riwayat-wrap');
+  if (!wrap) {
+    wrap = document.createElement('div');
+    wrap.id = 'kasir-riwayat-wrap';
+    wrap.className = 'riwayat-sesi-wrap';
+    panel.appendChild(wrap);
+  }
+
+  if (!riwayatKasir.length) {
+    if (empty) empty.hidden = false;
+    if (active) active.hidden = true;
+    wrap.innerHTML = '';
+    return;
+  }
+
+  // Sinkronkan transaksi terbaru ke panel aktif & lastTrx
+  const latest = riwayatKasir[0];
+  lastTrx = { ...latest, waktu: new Date(latest.waktu || Date.now()) };
+  const kodeDisp = document.getElementById('kode-display');
+  const kodeText = document.getElementById('kode');
+  const badge = document.getElementById('sesi-status-badge');
+  if (kodeDisp) kodeDisp.textContent = latest.kode;
+  if (kodeText) kodeText.textContent = `${latest.nama} • ${latest.metode} • ${rp(latest.total)}`;
+  if (badge) badge.textContent = `${riwayatKasir.length} Transaksi`;
+  if (empty) empty.hidden = true;
+  if (active) active.hidden = false;
+
+  wrap.innerHTML = `
+    <div class="riwayat-sesi-head">
+      <span>Riwayat Transaksi (Klik Struk untuk Cetak)</span>
+      <button type="button" class="btn-edit-rek" onclick="hapusRiwayatKasir()">Bersihkan</button>
+    </div>
+    ${riwayatKasir.map((item, idx) => `
+      <div class="riwayat-sesi-item">
+        <div class="riwayat-sesi-meta">
+          <strong>${esc(item.kode)} • ${rp(item.total)}</strong>
+          <small>${esc(item.nama)} — ${esc(item.paket)} (${esc(item.metode)})</small>
+        </div>
+        <div class="riwayat-sesi-aksi">
+          <button type="button" class="btn-mini primary" onclick="cetakRiwayatKe(${idx})">Struk</button>
+          <button type="button" class="btn-mini" onclick="salinKodeRiwayat(${idx})">Salin</button>
+          <button type="button" class="btn-mini" onclick="kirimWARiwayat(${idx})">WA</button>
+        </div>
+      </div>
+    `).join('')}
+  `;
+}
+
 async function bayar(e) {
   e.preventDefault();
+  const f = e.target;
   const ok = $('#ok');
   if (ok) ok.disabled = true;
+
+  const total = getTotalKasir();
+  const tunai = f.metode_bayar.value === 'tunai';
+  const bayarAngka = tunai ? Number(f.uang_bayar.value || 0) : total;
+  const kembaliAngka = tunai ? Math.max(0, bayarAngka - total) : 0;
+
   try {
-    const t = await call('buatTrx', data(e.target));
-    const kode = $('#kode');
-    if (kode) kode.textContent = `Kode sesi ${t.kode_sesi}. ${t.catatan || ''}`;
-    e.target.reset();
-  } finally { hitung(); }
+    const payload = { ...data(f), uang_bayar: bayarAngka };
+    const t = await call('buatTrx', payload);
+    const kodeSesi = t.kode_sesi || t.id_transaksi || 'PB-BARU';
+
+    tampilkanKodeSesi(kodeSesi, total, bayarAngka, kembaliAngka);
+
+    // Simpan ke riwayat transaksi agar mudah dicetak ulang kapan saja
+    simpanRiwayatKasir({
+      ...lastTrx,
+      waktu: new Date().toISOString()
+    });
+
+    const kodeEl = $('#kode');
+    if (kodeEl && t.catatan) {
+      kodeEl.textContent = `${kodeEl.textContent} • ${t.catatan}`;
+    }
+  } finally {
+    hitung();
+  }
 }
+
 async function ubah(id, status) { if (confirm(status + ' ' + id + '?')) { await call('status', { id, status }); buka('antrean'); } }
 async function reprint(i) { await call('reprint', { id: riw[i].id_transaksi }); alert('Reprint dicatat'); }
 async function wa(i) {
@@ -240,7 +434,7 @@ async function kirimForm(e, a) {
   if (a === 'simpanUser') buka('users');
 }
 
-// ---------- FRAME STUDIO: Google Drive, Multi-Slot, Drag/Resize/Delete, Font & Timestamp ----------
+// ---------- FRAME STUDIO ----------
 function getCanvas() { return $('#cv'); }
 
 function fontDefault() {
@@ -432,47 +626,37 @@ function lukis() {
   if (!cv) return;
   const g = cv.getContext('2d');
   g.clearRect(0, 0, cv.width, cv.height);
-
-  // 1. Background netral
   g.fillStyle = '#efeaff';
   g.fillRect(0, 0, cv.width, cv.height);
 
   const list = semua();
-
-  // 2. Gambar kotak rectangle di bawah frame (semi-transparan)
   list.forEach((k, i) => {
     const isOrig = i < kotak.length;
     const isSel = isOrig && i === terpilih;
     const x = k.x * cv.width, y = k.y * cv.height, w = k.w * cv.width, h = k.h * cv.height;
-
     g.save();
     g.fillStyle = isSel ? 'rgba(255, 61, 119, 0.14)' : 'rgba(91, 61, 245, 0.12)';
     g.fillRect(x, y, w, h);
     g.restore();
   });
 
-  // 3. Gambar FRAME di atas area kotak (pastikan PNG punya alpha transparan di lubang foto)
   if (img.complete && img.naturalWidth) {
     g.drawImage(img, 0, 0, cv.width, cv.height);
   }
 
-  // 4. Gambar garis batas, handle, nomor pose, dan teks/timestamp di atas
   list.forEach((k, i) => {
     const isOrig = i < kotak.length;
     const isSel = isOrig && i === terpilih;
     const x = k.x * cv.width, y = k.y * cv.height, w = k.w * cv.width, h = k.h * cv.height;
-
     g.save();
     g.lineWidth = isSel ? 4 : 2;
     g.strokeStyle = isSel ? '#ff3d77' : '#5b3df5';
     g.strokeRect(x, y, w, h);
-
     if (isOrig) {
       g.fillStyle = '#ffffff';
       g.fillRect(x + w - 12, y + h - 12, 12, 12);
       g.strokeRect(x + w - 12, y + h - 12, 12, 12);
     }
-
     const poseNo = (i % Math.max(1, kotak.length)) + 1;
     g.fillStyle = isSel ? '#ff3d77' : '#5b3df5';
     g.fillRect(x + 6, y + 6, 36, 26);
@@ -480,7 +664,6 @@ function lukis() {
     g.font = 'bold 15px sans-serif';
     g.textAlign = 'left';
     g.fillText(`#${poseNo}`, x + 12, y + 24);
-
     const fn = k.font || fontDefault();
     const tglStr = formatTanggalWaktu(fn.dateFmt);
     const teks = [fn.caption, tglStr].filter(Boolean).join(' • ');
@@ -517,76 +700,36 @@ function renderDaftarSlot() {
   `).join('');
 }
 
-function pilihKotak(i) {
-  terpilih = i;
-  sinkUIFromSlot();
-  lukis();
-  renderDaftarSlot();
-}
-
+function pilihKotak(i) { terpilih = i; sinkUIFromSlot(); lukis(); renderDaftarSlot(); }
 function tambahKotakDefault() {
   const n = kotak.length;
-  const x = 0.08 + (n % 2) * 0.46;
-  const y = 0.08 + Math.floor(n / 2) * 0.22;
-  kotak.push(buatSlot(Math.min(x, 0.7), Math.min(y, 0.75), 0.36, 0.18));
+  kotak.push(buatSlot(Math.min(0.08 + (n % 2) * 0.46, 0.7), Math.min(0.08 + Math.floor(n / 2) * 0.22, 0.75), 0.36, 0.18));
   terpilih = kotak.length - 1;
-  sinkUIFromSlot();
-  lukis();
-  renderDaftarSlot();
+  sinkUIFromSlot(); lukis(); renderDaftarSlot();
 }
-
 function hapusKotak(i) {
   if (i < 0 || i >= kotak.length) return;
   kotak.splice(i, 1);
   terpilih = kotak.length ? Math.min(i, kotak.length - 1) : -1;
-  sinkUIFromSlot();
-  lukis();
-  renderDaftarSlot();
+  sinkUIFromSlot(); lukis(); renderDaftarSlot();
 }
-
-function hapusKotakTerpilih() {
-  if (terpilih < 0) return alert('Pilih kotak terlebih dahulu');
-  hapusKotak(terpilih);
-}
-
-function hapusSemuaKotak() {
-  if (!kotak.length || !confirm('Hapus semua kotak?')) return;
-  kotak = [];
-  terpilih = -1;
-  lukis();
-  renderDaftarSlot();
-}
+function hapusKotakTerpilih() { if (terpilih < 0) return alert('Pilih kotak terlebih dahulu'); hapusKotak(terpilih); }
+function hapusSemuaKotak() { if (!kotak.length || !confirm('Hapus semua kotak?')) return; kotak = []; terpilih = -1; lukis(); renderDaftarSlot(); }
 
 function sinkUIFromSlot() {
   const k = kotak[terpilih];
   if (!k?.font || !$('#f-family')) return;
-  $('#f-family').value = k.font.family;
-  $('#f-size').value = k.font.size;
-  $('#f-color').value = k.font.color;
-  $('#f-style').value = k.font.style;
-  $('#f-align').value = k.font.align;
-  $('#f-pos').value = k.font.pos;
-  $('#f-datefmt').value = k.font.dateFmt;
-  $('#f-caption').value = k.font.caption;
+  $('#f-family').value = k.font.family; $('#f-size').value = k.font.size; $('#f-color').value = k.font.color;
+  $('#f-style').value = k.font.style; $('#f-align').value = k.font.align; $('#f-pos').value = k.font.pos;
+  $('#f-datefmt').value = k.font.dateFmt; $('#f-caption').value = k.font.caption;
 }
-
 function syncFontDariUI() {
   const cfg = fontDefault();
-  if ($('#f-apply-all')?.checked) {
-    kotak.forEach(k => (k.font = { ...cfg }));
-  } else if (terpilih >= 0 && kotak[terpilih]) {
-    kotak[terpilih].font = { ...cfg };
-  }
-  lukis();
-  renderDaftarSlot();
+  if ($('#f-apply-all')?.checked) kotak.forEach(k => (k.font = { ...cfg }));
+  else if (terpilih >= 0 && kotak[terpilih]) kotak[terpilih].font = { ...cfg };
+  lukis(); renderDaftarSlot();
 }
-
-function salinFontKeSemua() {
-  const cfg = fontDefault();
-  kotak.forEach(k => (k.font = { ...cfg }));
-  lukis();
-  renderDaftarSlot();
-}
+function salinFontKeSemua() { const cfg = fontDefault(); kotak.forEach(k => (k.font = { ...cfg })); lukis(); renderDaftarSlot(); }
 
 window.addEventListener('keydown', e => {
   const frameSec = $('#frame');
@@ -600,51 +743,35 @@ async function simpanFrame() {
   if (!nama) return alert('Isi nama frame dulu');
   if (!kotak.length) return alert('Buat minimal 1 kotak dulu');
   if ($('#ganda')?.checked && kotak.some(k => k.x + k.w > 0.5)) return alert('Strip ganda: semua kotak harus berada di setengah kiri frame');
-  const r = await call('simpanFrame', {
-    id_frame: frameAktifId,
-    nama_frame: nama,
-    gambar: gambarBaru,
-    slots: semua()
-  });
-  frameAktifId = r.id_frame;
-  gambarBaru = null;
-  $('#ff').value = '';
+  const r = await call('simpanFrame', { id_frame: frameAktifId, nama_frame: nama, gambar: gambarBaru, slots: semua() });
+  frameAktifId = r.id_frame; gambarBaru = null; $('#ff').value = '';
   alert('Frame tersimpan');
   await muatDaftarFrame();
 }
 
 window.addEventListener('DOMContentLoaded', async () => {
+  muatRekening();
+  muatRiwayatKasir();
   const saved = sessionStorage.getItem(SESSION_KEY);
   if (saved) {
     try { me = JSON.parse(saved); } catch { me = null; }
   }
-
   if (isAdminPage) {
-    if (!me?.token) {
-      location.href = '../index.html';
-      return;
-    }
+    if (!me?.token) { location.href = '../index.html'; return; }
     await aktifkanApp('kasir');
   } else {
     bindFrameEvents();
   }
 });
 
-// ---------- PAKET & HARGA (CRUD, Filter A-Z, Konversi Menit->Detik, Bulk Delete) ----------
-// ---------- PAKET & HARGA (CRUD, Modal Popup, Filter A-Z, Konversi Menit->Detik, Bulk Delete) ----------
+// ---------- PAKET & HARGA ----------
 let paketTerpilih = new Set();
-
 function formatDurasiLabel(detik) {
   const s = Number(detik || 0);
   if (s >= 60 && s % 60 === 0) return `${s / 60} menit (${s} dtk)`;
-  if (s >= 60) {
-    const m = Math.floor(s / 60);
-    const rem = s % 60;
-    return `${m} mnt ${rem} dtk (${s} dtk)`;
-  }
+  if (s >= 60) return `${Math.floor(s / 60)} mnt ${s % 60} dtk (${s} dtk)`;
   return `${s} detik`;
 }
-
 function updatePreviewDurasi() {
   const val = Number($('#fp-durasi')?.value || 0);
   const sat = $('#fp-satuan')?.value || 'menit';
@@ -652,438 +779,106 @@ function updatePreviewDurasi() {
   const info = $('#fp-durasi-info');
   if (info) info.innerHTML = `Disimpan ke database sebagai: <b>${totalDetik} detik</b>`;
 }
-
-// --- Kontrol Modal Popup ---
-function bukaModalPaket() {
-  const modal = $('#pkg-modal');
-  if (!modal) return;
-  modal.hidden = false;
-  document.body.style.overflow = 'hidden'; // cegah scroll background
-  setTimeout(() => $('#fp-nama')?.focus(), 50);
-}
-
-function bukaModalTambahPaket() {
-  resetFormPaket();
-  bukaModalPaket();
-}
-
-function tutupModalPaket() {
-  const modal = $('#pkg-modal');
-  if (!modal) return;
-  modal.hidden = true;
-  document.body.style.overflow = '';
-}
-
-function handleBackdropClick(e) {
-  if (e.target && e.target.id === 'pkg-modal') {
-    tutupModalPaket();
-  }
-}
-
-// Tutup modal dengan tombol Escape
-window.addEventListener('keydown', e => {
-  if (e.key === 'Escape') {
-    const modal = $('#pkg-modal');
-    if (modal && !modal.hidden) tutupModalPaket();
-  }
-});
-
-// --- Load & Render Tabel ---
-async function muatPaket() {
-  paket = await call('paket');
-  const validNames = new Set(paket.map(p => p.nama_paket));
-  paketTerpilih = new Set([...paketTerpilih].filter(n => validNames.has(n)));
-  renderTabelPaket();
-}
-
+function bukaModalPaket() { const modal = $('#pkg-modal'); if (!modal) return; modal.hidden = false; document.body.style.overflow = 'hidden'; setTimeout(() => $('#fp-nama')?.focus(), 50); }
+function bukaModalTambahPaket() { resetFormPaket(); bukaModalPaket(); }
+function tutupModalPaket() { const modal = $('#pkg-modal'); if (!modal) return; modal.hidden = true; document.body.style.overflow = ''; }
+function handleBackdropClick(e) { if (e.target && e.target.id === 'pkg-modal') tutupModalPaket(); }
+window.addEventListener('keydown', e => { if (e.key === 'Escape') { const modal = $('#pkg-modal'); if (modal && !modal.hidden) tutupModalPaket(); } });
+async function muatPaket() { paket = await call('paket'); const validNames = new Set(paket.map(p => p.nama_paket)); paketTerpilih = new Set([...paketTerpilih].filter(n => validNames.has(n))); renderTabelPaket(); }
 function getPaketTersaring() {
-  const q = ($('#pkg-search')?.value || '').trim().toLowerCase();
-  const sort = $('#pkg-sort')?.value || 'az';
+  const q = ($('#pkg-search')?.value || '').trim().toLowerCase(), sort = $('#pkg-sort')?.value || 'az';
   let list = [...paket];
-
   if (q) list = list.filter(p => String(p.nama_paket || '').toLowerCase().includes(q));
-
   if (sort === 'az') list.sort((a, b) => String(a.nama_paket).localeCompare(String(b.nama_paket), 'id'));
   if (sort === 'za') list.sort((a, b) => String(b.nama_paket).localeCompare(String(a.nama_paket), 'id'));
   if (sort === 'harga_asc') list.sort((a, b) => Number(a.harga) - Number(b.harga));
   if (sort === 'harga_desc') list.sort((a, b) => Number(b.harga) - Number(a.harga));
   return list;
 }
-
 function renderTabelPaket() {
-  const tbody = $('#pkg-tbody');
-  if (!tbody) return;
-
-  const list = getPaketTersaring();
-  const countEl = $('#pkg-count');
+  const tbody = $('#pkg-tbody'); if (!tbody) return;
+  const list = getPaketTersaring(), countEl = $('#pkg-count');
   if (countEl) countEl.textContent = paket.length;
-
-  if (!list.length) {
-    tbody.innerHTML = '<tr><td colspan="7" class="empty-cell">Tidak ada paket ditemukan.</td></tr>';
-  } else {
-    tbody.innerHTML = list.map(p => {
-      const checked = paketTerpilih.has(p.nama_paket) ? 'checked' : '';
-      const rowCls = paketTerpilih.has(p.nama_paket) ? 'row-selected' : '';
-      const encodedName = encodeURIComponent(p.nama_paket);
-      return `<tr class="${rowCls}">
-        <td class="col-check">
-          <input type="checkbox" ${checked} onchange="togglePilihPaket(decodeURIComponent('${encodedName}'), this.checked)">
-        </td>
-        <td class="pkg-name-cell">${esc(p.nama_paket)}</td>
-        <td class="pkg-price-cell">${rp(p.harga)}</td>
-        <td>${esc(p.qty_cetak)} lbr</td>
-        <td>${rp(p.harga_addon || 0)}</td>
-        <td><span class="dur-badge">${esc(formatDurasiLabel(p.durasi_detik))}</span></td>
-        <td class="col-action">
-          <div class="action-group">
-            <button type="button" class="btn-sm btn-edit" onclick="editPaket(decodeURIComponent('${encodedName}'))">Edit</button>
-            <button type="button" class="btn-sm btn-del" onclick="hapusSatuPaket(decodeURIComponent('${encodedName}'))">Hapus</button>
-          </div>
-        </td>
-      </tr>`;
-    }).join('');
-  }
-
-  const checkAll = $('#pkg-check-all');
-  if (checkAll) {
-    checkAll.checked = list.length > 0 && list.every(p => paketTerpilih.has(p.nama_paket));
-  }
-  const jml = paketTerpilih.size;
-  const info = $('#pkg-selected-info');
-  const btnDel = $('#btn-bulk-delete');
-  if (info) {
-    info.hidden = jml === 0;
-    info.textContent = `${jml} dipilih`;
-  }
+  if (!list.length) tbody.innerHTML = '<tr><td colspan="7" class="empty-cell">Tidak ada paket ditemukan.</td></tr>';
+  else tbody.innerHTML = list.map(p => {
+    const checked = paketTerpilih.has(p.nama_paket) ? 'checked' : '';
+    const encodedName = encodeURIComponent(p.nama_paket);
+    return `<tr class="${paketTerpilih.has(p.nama_paket) ? 'row-selected' : ''}">
+      <td class="col-check"><input type="checkbox" ${checked} onchange="togglePilihPaket(decodeURIComponent('${encodedName}'), this.checked)"></td>
+      <td class="pkg-name-cell">${esc(p.nama_paket)}</td>
+      <td class="pkg-price-cell">${rp(p.harga)}</td>
+      <td>${esc(p.qty_cetak)} lbr</td>
+      <td>${rp(p.harga_addon || 0)}</td>
+      <td><span class="dur-badge">${esc(formatDurasiLabel(p.durasi_detik))}</span></td>
+      <td class="col-action"><div class="action-group">
+        <button type="button" class="btn-sm btn-edit" onclick="editPaket(decodeURIComponent('${encodedName}'))">Edit</button>
+        <button type="button" class="btn-sm btn-del" onclick="hapusSatuPaket(decodeURIComponent('${encodedName}'))">Hapus</button>
+      </div></td>
+    </tr>`;
+  }).join('');
+  const checkAll = $('#pkg-check-all'); if (checkAll) checkAll.checked = list.length > 0 && list.every(p => paketTerpilih.has(p.nama_paket));
+  const jml = paketTerpilih.size, info = $('#pkg-selected-info'), btnDel = $('#btn-bulk-delete');
+  if (info) { info.hidden = jml === 0; info.textContent = `${jml} dipilih`; }
   if (btnDel) btnDel.disabled = jml === 0;
 }
-
-function togglePilihPaket(nama, checked) {
-  if (checked) paketTerpilih.add(nama);
-  else paketTerpilih.delete(nama);
-  renderTabelPaket();
-}
-
-function togglePilihSemuaPaket(checked) {
-  const list = getPaketTersaring();
-  list.forEach(p => {
-    if (checked) paketTerpilih.add(p.nama_paket);
-    else paketTerpilih.delete(p.nama_paket);
-  });
-  renderTabelPaket();
-}
-
-// --- Edit, Reset & Simpan ---
+function togglePilihPaket(nama, checked) { if (checked) paketTerpilih.add(nama); else paketTerpilih.delete(nama); renderTabelPaket(); }
+function togglePilihSemuaPaket(checked) { getPaketTersaring().forEach(p => checked ? paketTerpilih.add(p.nama_paket) : paketTerpilih.delete(p.nama_paket)); renderTabelPaket(); }
 function editPaket(nama) {
-  const p = paket.find(x => x.nama_paket === nama);
-  if (!p) return;
-
-  $('#fp-orig').value = p.nama_paket;
-  $('#fp-nama').value = p.nama_paket;
-  $('#fp-harga').value = p.harga;
-  $('#fp-qty').value = p.qty_cetak;
-  $('#fp-addon').value = p.harga_addon ?? 0;
-
+  const p = paket.find(x => x.nama_paket === nama); if (!p) return;
+  $('#fp-orig').value = p.nama_paket; $('#fp-nama').value = p.nama_paket; $('#fp-harga').value = p.harga;
+  $('#fp-qty').value = p.qty_cetak; $('#fp-addon').value = p.harga_addon ?? 0;
   const d = Number(p.durasi_detik || 0);
-  if (d >= 60 && d % 60 === 0) {
-    $('#fp-satuan').value = 'menit';
-    $('#fp-durasi').value = d / 60;
-  } else {
-    $('#fp-satuan').value = 'detik';
-    $('#fp-durasi').value = d;
-  }
+  if (d >= 60 && d % 60 === 0) { $('#fp-satuan').value = 'menit'; $('#fp-durasi').value = d / 60; }
+  else { $('#fp-satuan').value = 'detik'; $('#fp-durasi').value = d; }
   updatePreviewDurasi();
-
-  $('#fp-title').textContent = `Edit Paket: ${p.nama_paket}`;
-  $('#fp-submit').textContent = 'Update Paket';
-  bukaModalPaket(); // <--- ini yang memunculkan popup saat klik Edit
+  $('#fp-title').textContent = `Edit Paket: ${p.nama_paket}`; $('#fp-submit').textContent = 'Update Paket';
+  bukaModalPaket();
 }
-
-function resetFormPaket() {
-  const f = $('#fp');
-  if (f) f.reset();
-  $('#fp-orig').value = '';
-  $('#fp-satuan').value = 'menit';
-  $('#fp-title').textContent = 'Tambah Paket Baru';
-  $('#fp-submit').textContent = 'Simpan Paket';
-  updatePreviewDurasi();
-}
-
+function resetFormPaket() { const f = $('#fp'); if (f) f.reset(); $('#fp-orig').value = ''; $('#fp-satuan').value = 'menit'; $('#fp-title').textContent = 'Tambah Paket Baru'; $('#fp-submit').textContent = 'Simpan Paket'; updatePreviewDurasi(); }
 async function simpanPaketUI(e) {
-  e.preventDefault();
-  const btn = $('#fp-submit');
-  const origText = btn ? btn.textContent : 'Simpan Paket';
-  if (btn) {
-    btn.disabled = true;
-    btn.textContent = 'Menyimpan...';
-  }
-
+  e.preventDefault(); const btn = $('#fp-submit'), origText = btn ? btn.textContent : 'Simpan Paket';
+  if (btn) { btn.disabled = true; btn.textContent = 'Menyimpan...'; }
   try {
-    const nama = $('#fp-nama').value.trim();
-    const harga = Number($('#fp-harga').value || 0);
-    const qty_cetak = Number($('#fp-qty').value || 1);
-    const rawAddon = $('#fp-addon').value.trim();
-    const harga_addon = rawAddon === '' ? 0 : Number(rawAddon);
-
-    const durasiNilai = Number($('#fp-durasi').value || 0);
-    const durasiSatuan = $('#fp-satuan').value;
-    const durasi_detik = durasiSatuan === 'menit' ? Math.round(durasiNilai * 60) : Math.round(durasiNilai);
-
-    const payload = {
+    const durasiNilai = Number($('#fp-durasi').value || 0), durasiSatuan = $('#fp-satuan').value;
+    await call('simpanPaket', {
       original_nama_paket: $('#fp-orig').value || undefined,
-      nama_paket: nama,
-      harga,
-      qty_cetak,
-      harga_addon,
-      durasi_detik
-    };
-
-    await call('simpanPaket', payload);
-    tutupModalPaket();
-    resetFormPaket();
-    await muatPaket();
-  } finally {
-    if (btn) {
-      btn.disabled = false;
-      btn.textContent = origText;
-    }
-  }
+      nama_paket: $('#fp-nama').value.trim(),
+      harga: Number($('#fp-harga').value || 0),
+      qty_cetak: Number($('#fp-qty').value || 1),
+      harga_addon: $('#fp-addon').value.trim() === '' ? 0 : Number($('#fp-addon').value),
+      durasi_detik: durasiSatuan === 'menit' ? Math.round(durasiNilai * 60) : Math.round(durasiNilai)
+    });
+    tutupModalPaket(); resetFormPaket(); await muatPaket();
+  } finally { if (btn) { btn.disabled = false; btn.textContent = origText; } }
 }
+async function hapusSatuPaket(nama) { if (!confirm(`Hapus paket "${nama}"?`)) return; await call('hapusPaket', { nama_paket: nama }); paketTerpilih.delete(nama); await muatPaket(); }
+async function hapusPaketTerpilih() { const names = [...paketTerpilih]; if (!names.length || !confirm(`Hapus ${names.length} paket yang dipilih?`)) return; await call('hapusPaket', { names }); paketTerpilih.clear(); await muatPaket(); }
 
-async function hapusSatuPaket(nama) {
-  if (!confirm(`Hapus paket "${nama}"?`)) return;
-  await call('hapusPaket', { nama_paket: nama });
-  paketTerpilih.delete(nama);
-  await muatPaket();
-}
-
-async function hapusPaketTerpilih() {
-  const names = [...paketTerpilih];
-  if (!names.length) return;
-  if (!confirm(`Hapus ${names.length} paket yang dipilih?`)) return;
-  await call('hapusPaket', { names });
-  paketTerpilih.clear();
-  await muatPaket();
-}
-
-
-
-
-
-/* ==========================================================================
-   MODUL KASIR / TRANSAKSI — SINKRON DENGAN kasir.html & CSS BARU
-   ========================================================================== */
-
-// State transaksi terakhir untuk cetak struk & WhatsApp
+// ---------- QRIS, REKENING & STRUK ----------
 let lastTrx = {
-  kode: 'PB-000000',
-  nama: '-',
-  paket: 'Frame 1',
-  cetakEkstra: 0,
-  metode: 'TUNAI',
-  total: 0,
-  bayar: 0,
-  kembali: 0,
-  waktu: new Date()
+  kode: 'PB-000000', nama: '-', paket: 'Frame 1', cetakEkstra: 0,
+  metode: 'TUNAI', total: 0, bayar: 0, kembali: 0, waktu: new Date()
 };
 
-// Hitung total tagihan dari paket terpilih + add-on cetak ekstra
-function getTotalKasir() {
-  const f = $('#fk');
-  if (!f) return 0;
-  const p = paket.find(x => x.nama_paket === f.nama_paket.value);
-  if (!p) return 0;
-  const qtyAddon = Math.max(0, Math.floor(Number(f.add_on_cetak.value || 0)));
-  return Number(p.harga || 0) + qtyAddon * Number(p.harga_addon || 0);
-}
-
-// Perbarui tampilan panel QRIS / Non-Tunai sesuai metode bayar
-function toggleQrisPanel() {
-  const metode = $('#f-metode')?.value || 'tunai';
-  const panel = $('#qris-panel');
-  const label = $('#qris-label');
-  const isNonTunai = metode !== 'tunai';
-
-  // Redupkan panel QRIS saat metode Tunai
-  if (panel) panel.classList.toggle('qris-panel-muted', !isNonTunai);
-
-  // Ubah teks badge status metode pembayaran
-  if (label) {
-    label.textContent =
-      metode === 'qris' ? 'QRIS Aktif' :
-      metode === 'transfer' ? 'Transfer Aktif' :
-      metode === 'debit' ? 'Debit / EDC Aktif' :
-      'Mode Tunai';
-  }
-
-  hitung();
-}
-
-// Hitung tagihan, tampil/sembunyikan uang diterima, chip cepat, dan kembalian
-function hitung() {
-  const f = $('#fk');
-  if (!f) return;
-  const p = paket.find(x => x.nama_paket === f.nama_paket.value);
-  if (!p) return;
-
-  const total = getTotalKasir();
-  const tunai = f.metode_bayar.value === 'tunai';
-  const bayarVal = tunai ? Number(f.uang_bayar.value || 0) : total;
-  const sisa = bayarVal - total;
-
-  // Tampilkan total tagihan
-  const totalEl = $('#total');
-  if (totalEl) totalEl.textContent = rp(total);
-
-  // Sembunyikan seluruh baris Uang Diterima saat non-tunai
-  const rowUang = $('#row-uang-bayar');
-  if (rowUang) rowUang.classList.toggle('is-hidden', !tunai);
-  f.uang_bayar.required = tunai;
-
-  // Chip nominal cepat (hanya muncul pada pembayaran tunai)
-  const cepatEl = $('#cepat');
-  if (cepatEl) {
-    cepatEl.innerHTML = tunai
-      ? [...new Set([total, 50000, 100000, 200000])]
-          .filter(n => n >= total)
-          .map(n => `<button type="button" onclick="uang(${n})">${n === total ? 'Uang pas' : rp(n)}</button>`)
-          .join(' ')
-      : '';
-  }
-
-  // Tampilkan status kurang / kembalian
-  const kembaliEl = $('#kembali');
-  if (kembaliEl) {
-    kembaliEl.textContent = !tunai
-      ? 'Rp0'
-      : sisa < 0
-        ? 'Kurang ' + rp(-sisa)
-        : 'Kembali ' + rp(sisa);
-  }
-
-  // Disable tombol submit jika tunai dan uang kurang
-  const okBtn = $('#ok');
-  if (okBtn) okBtn.disabled = tunai && sisa < 0;
-}
-
-// Isi cepat nominal uang diterima dari tombol chip
-function uang(n) {
-  const f = $('#fk');
-  if (f) {
-    f.uang_bayar.value = n;
-    hitung();
-  }
-}
-
-// Stepper +/- untuk jumlah Cetak Ekstra
 function stepCetak(delta) {
   const el = document.getElementById('f-cetak');
   if (!el) return;
-  const next = Math.max(0, parseInt(el.value || '0', 10) + delta);
-  el.value = next;
+  el.value = Math.max(0, parseInt(el.value || '0', 10) + delta);
   hitung();
 }
 
-// Submit pembayaran ke API dan tampilkan kode sesi di panel kanan
-async function bayar(e) {
-  e.preventDefault();
-  const f = e.target;
-  const ok = $('#ok');
-  if (ok) ok.disabled = true;
-
-  // Tangkap nilai form sebelum API / reset
-  const total = getTotalKasir();
-  const tunai = f.metode_bayar.value === 'tunai';
-  const bayarAngka = tunai ? Number(f.uang_bayar.value || 0) : total;
-  const kembaliAngka = tunai ? Math.max(0, bayarAngka - total) : 0;
-
-  try {
-    const payload = {
-      ...data(f),
-      uang_bayar: bayarAngka
-    };
-    const t = await call('buatTrx', payload);
-    const kodeSesi = t.kode_sesi || t.id_transaksi || 'PB-BARU';
-
-    // Update panel kanan & data struk
-    tampilkanKodeSesi(kodeSesi, total, bayarAngka, kembaliAngka);
-
-    // Tambahkan catatan dari server jika ada
-    const kodeEl = $('#kode');
-    if (kodeEl && t.catatan) {
-      kodeEl.textContent = `${kodeEl.textContent} • ${t.catatan}`;
-    }
-  } finally {
-    hitung();
-  }
-}
-
-// Tampilkan panel Kode Sesi aktif dan simpan data untuk struk
-function tampilkanKodeSesi(kodeSesi, totalAngka, bayarAngka, kembaliAngka) {
-  const nama = document.getElementById('f-nama')?.value || '-';
-  const paketEl = document.getElementById('pp');
-  const namaPaket = paketEl?.options[paketEl.selectedIndex]?.text || 'Frame';
-  const cetakEkstra = parseInt(document.getElementById('f-cetak')?.value || '0', 10);
-  const metode = document.getElementById('f-metode')?.value || 'tunai';
-
-  lastTrx = {
-    kode: kodeSesi,
-    nama,
-    paket: namaPaket,
-    cetakEkstra,
-    metode: metode.toUpperCase(),
-    total: totalAngka,
-    bayar: bayarAngka,
-    kembali: kembaliAngka,
-    waktu: new Date()
-  };
-
-  const kodeDisp = document.getElementById('kode-display');
-  const kodeText = document.getElementById('kode');
-  const badge = document.getElementById('sesi-status-badge');
-  const empty = document.getElementById('sesi-empty');
-  const active = document.getElementById('sesi-active');
-
-  if (kodeDisp) kodeDisp.textContent = kodeSesi;
-  if (kodeText) kodeText.textContent = `Bayar ${rp(bayarAngka)}, Kembali ${rp(kembaliAngka)}`;
-  if (badge) badge.textContent = 'Transaksi Selesai';
-  if (empty) empty.hidden = true;
-  if (active) active.hidden = false;
-}
-
-// Reset form untuk memulai transaksi pelanggan berikutnya
-function resetKasirBaru() {
-  const form = document.getElementById('fk');
-  if (form) form.reset();
-
-  const badge = document.getElementById('sesi-status-badge');
-  const empty = document.getElementById('sesi-empty');
-  const active = document.getElementById('sesi-active');
-
-  if (badge) badge.textContent = 'Menunggu Pembayaran';
-  if (empty) empty.hidden = false;
-  if (active) active.hidden = true;
-
-  toggleQrisPanel();
-}
-
-// Salin teks (No. Rekening atau Kode Sesi) ke clipboard
 function salinTeks(id, label) {
   const teks = document.getElementById(id)?.textContent?.trim();
   if (!teks) return;
-  navigator.clipboard.writeText(teks).then(() => {
-    alert(`${label} (${teks}) berhasil disalin!`);
-  });
+  navigator.clipboard.writeText(teks).then(() => alert(`${label} (${teks}) berhasil disalin!`));
 }
 
-// Edit & simpan daftar rekening ke localStorage
 function editRekening() {
   const owner = prompt('Nama Pemilik / Merchant:', localStorage.getItem('ay_owner') || 'Ay Studio');
   if (owner === null) return;
   const bca = prompt('No. Rekening BCA:', localStorage.getItem('ay_bca') || '1234-5678-90');
   const bni = prompt('No. Rekening BNI:', localStorage.getItem('ay_bni') || '9876-5432-10');
   const dana = prompt('No. DANA:', localStorage.getItem('ay_dana') || '0812-3456-7890');
-
   localStorage.setItem('ay_owner', owner || 'Ay Studio');
   localStorage.setItem('ay_bca', bca || '-');
   localStorage.setItem('ay_bni', bni || '-');
@@ -1091,24 +886,17 @@ function editRekening() {
   muatRekening();
 }
 
-// Muat nama merchant, nomor rekening, dan gambar QRIS tersimpan dari localStorage
 function muatRekening() {
-  const setText = (id, val) => {
-    const el = document.getElementById(id);
-    if (el) el.textContent = val;
-  };
-
+  const setText = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
   setText('qris-owner-name', localStorage.getItem('ay_owner') || 'Ay Studio');
   setText('rek-bca', localStorage.getItem('ay_bca') || '1234-5678-90');
   setText('rek-bni', localStorage.getItem('ay_bni') || '9876-5432-10');
   setText('rek-dana', localStorage.getItem('ay_dana') || '0812-3456-7890');
-
   const qrisImg = localStorage.getItem('ay_qris_img');
   const qrisEl = document.getElementById('qris-img');
   if (qrisEl && qrisImg) qrisEl.src = qrisImg;
 }
 
-// Ganti gambar QRIS dan simpan ke localStorage
 function gantiQris(e) {
   const file = e.target.files?.[0];
   if (!file) return;
@@ -1121,132 +909,73 @@ function gantiQris(e) {
   reader.readAsDataURL(file);
 }
 
-// Pop-up modal preview struk
-function bukaModalStruk() {
-  gambarStrukCanvas();
-  const modal = document.getElementById('struk-modal');
-  if (modal) modal.hidden = false;
+function tampilkanKodeSesi(kodeSesi, totalAngka, bayarAngka, kembaliAngka) {
+  const nama = document.getElementById('f-nama')?.value || '-';
+  const paketEl = document.getElementById('pp');
+  const paketNama = paketEl?.options[paketEl.selectedIndex]?.text || 'Frame';
+  const cetakEkstra = parseInt(document.getElementById('f-cetak')?.value || '0', 10);
+  const metode = document.getElementById('f-metode')?.value || 'tunai';
+
+  lastTrx = { kode: kodeSesi, nama, paket: paketNama, cetakEkstra, metode: metode.toUpperCase(), total: totalAngka, bayar: bayarAngka, kembali: kembaliAngka, waktu: new Date() };
+  document.getElementById('kode-display').textContent = kodeSesi;
+  document.getElementById('kode').textContent = `Bayar ${rp(bayarAngka)}, Kembali ${rp(kembaliAngka)}`;
+  document.getElementById('sesi-status-badge').textContent = 'Transaksi Selesai';
+  document.getElementById('sesi-empty').hidden = true;
+  document.getElementById('sesi-active').hidden = false;
 }
 
-function tutupModalStruk() {
-  const modal = document.getElementById('struk-modal');
-  if (modal) modal.hidden = true;
+function resetKasirBaru() {
+  document.getElementById('fk')?.reset();
+  renderRiwayatKasir();
+  toggleQrisPanel();
 }
 
-// Gambar desain struk ke <canvas id="struk-canvas">
+function bukaModalStruk() { gambarStrukCanvas(); document.getElementById('struk-modal').hidden = false; }
+function tutupModalStruk() { document.getElementById('struk-modal').hidden = true; }
+
 function gambarStrukCanvas() {
   const c = document.getElementById('struk-canvas');
   if (!c) return;
-  const ctx = c.getContext('2d');
-  const w = c.width, h = c.height;
+  const ctx = c.getContext('2d'), w = c.width, h = c.height;
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, w, h);
 
-  // Latar putih struk
-  ctx.fillStyle = '#ffffff';
-  ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = '#5b3df5'; ctx.fillRect(0, 0, w, 108);
+  ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center';
+  ctx.font = 'bold 26px "Plus Jakarta Sans", sans-serif'; ctx.fillText('AY STUDIO', w / 2, 52);
+  ctx.font = '14px "Plus Jakarta Sans", sans-serif'; ctx.fillStyle = '#e5e0f5'; ctx.fillText('Photobooth & Self Photo Studio', w / 2, 78);
 
-  // Header Ungu — ubah nama studio & slogan di sini
-  ctx.fillStyle = '#5b3df5';
-  ctx.fillRect(0, 0, w, 108);
-  ctx.fillStyle = '#ffffff';
-  ctx.textAlign = 'center';
-  ctx.font = 'bold 26px "Plus Jakarta Sans", sans-serif';
-  ctx.fillText('AY STUDIO', w / 2, 52);
-  ctx.font = '14px "Plus Jakarta Sans", sans-serif';
-  ctx.fillStyle = '#e5e0f5';
-  ctx.fillText('Photobooth & Self Photo Studio', w / 2, 78);
+  ctx.fillStyle = '#f2efff'; ctx.fillRect(30, 128, w - 60, 88);
+  ctx.fillStyle = '#645e82'; ctx.font = 'bold 12px sans-serif'; ctx.fillText('KODE SESI PELANGGAN', w / 2, 154);
+  ctx.fillStyle = '#5b3df5'; ctx.font = 'bold 34px sans-serif'; ctx.fillText(lastTrx.kode, w / 2, 196);
 
-  // Kotak Kode Sesi
-  ctx.fillStyle = '#f2efff';
-  ctx.fillRect(30, 128, w - 60, 88);
-  ctx.fillStyle = '#645e82';
-  ctx.font = 'bold 12px sans-serif';
-  ctx.fillText('KODE SESI PELANGGAN', w / 2, 154);
-  ctx.fillStyle = '#5b3df5';
-  ctx.font = 'bold 34px sans-serif';
-  ctx.fillText(lastTrx.kode, w / 2, 196);
-
-  // Helper garis putus-putus
-  const drawDash = y => {
-    ctx.setLineDash([6, 6]);
-    ctx.strokeStyle = '#d9d3eb';
-    ctx.beginPath();
-    ctx.moveTo(30, y);
-    ctx.lineTo(w - 30, y);
-    ctx.stroke();
-    ctx.setLineDash([]);
-  };
-
-  // Helper baris label kiri - nilai kanan
+  const drawDash = y => { ctx.setLineDash([6, 6]); ctx.strokeStyle = '#d9d3eb'; ctx.beginPath(); ctx.moveTo(30, y); ctx.lineTo(w - 30, y); ctx.stroke(); ctx.setLineDash([]); };
   const row = (label, val, y, bold = false, color = '#191436') => {
-    ctx.textAlign = 'left';
-    ctx.font = (bold ? 'bold ' : '') + '14px sans-serif';
-    ctx.fillStyle = '#645e82';
-    ctx.fillText(label, 34, y);
-    ctx.textAlign = 'right';
-    ctx.fillStyle = color;
-    ctx.fillText(val, w - 34, y);
+    ctx.textAlign = 'left'; ctx.font = (bold ? 'bold ' : '') + '14px sans-serif'; ctx.fillStyle = '#645e82'; ctx.fillText(label, 34, y);
+    ctx.textAlign = 'right'; ctx.fillStyle = color; ctx.fillText(val, w - 34, y);
   };
 
-  row('Tanggal', lastTrx.waktu.toLocaleString('id-ID'), 248);
-  row('Pelanggan', lastTrx.nama, 276);
-  row('Metode', lastTrx.metode, 304);
-  drawDash(324);
+  row('Tanggal', new Date(lastTrx.waktu).toLocaleString('id-ID'), 248);
+  row('Pelanggan', lastTrx.nama, 276); row('Metode', lastTrx.metode, 304); drawDash(324);
+  row('Paket / Frame', lastTrx.paket, 356, true); row('Cetak Ekstra', `${lastTrx.cetakEkstra} pcs`, 384); drawDash(404);
+  row('Total Tagihan', `Rp ${Number(lastTrx.total).toLocaleString('id-ID')}`, 438, true, '#e11d48');
+  row('Uang Diterima', `Rp ${Number(lastTrx.bayar).toLocaleString('id-ID')}`, 468);
+  row('Kembalian', `Rp ${Number(lastTrx.kembali).toLocaleString('id-ID')}`, 498, true, '#059669'); drawDash(524);
 
-  row('Paket / Frame', lastTrx.paket, 356, true);
-  row('Cetak Ekstra', `${lastTrx.cetakEkstra} pcs`, 384);
-  drawDash(404);
-
-  row('Total Tagihan', `Rp ${lastTrx.total.toLocaleString('id-ID')}`, 438, true, '#e11d48');
-  row('Uang Diterima', `Rp ${lastTrx.bayar.toLocaleString('id-ID')}`, 468);
-  row('Kembalian', `Rp ${lastTrx.kembali.toLocaleString('id-ID')}`, 498, true, '#059669');
-  drawDash(524);
-
-  // Footer struk
-  ctx.textAlign = 'center';
-  ctx.fillStyle = '#645e82';
-  ctx.font = '13px sans-serif';
-  ctx.fillText('Terima kasih telah berkunjung ke Ay Studio!', w / 2, 558);
-  ctx.font = 'bold 12px sans-serif';
-  ctx.fillStyle = '#5b3df5';
-  ctx.fillText('Simpan kode sesi ini untuk mulai berfoto.', w / 2, 582);
+  ctx.textAlign = 'center'; ctx.fillStyle = '#645e82'; ctx.font = '13px sans-serif'; ctx.fillText('Terima kasih telah berkunjung ke Ay Studio!', w / 2, 558);
+  ctx.font = 'bold 12px sans-serif'; ctx.fillStyle = '#5b3df5'; ctx.fillText('Simpan kode sesi ini untuk mulai berfoto.', w / 2, 582);
 }
 
-// Unduh gambar struk sebagai file PNG
 function unduhStrukPNG() {
-  const c = document.getElementById('struk-canvas');
-  if (!c) return;
-  const a = document.createElement('a');
-  a.download = `Struk-${lastTrx.kode}-AyStudio.png`;
-  a.href = c.toDataURL('image/png');
-  a.click();
+  const c = document.getElementById('struk-canvas'); if (!c) return;
+  const a = document.createElement('a'); a.download = `Struk-${lastTrx.kode}-AyStudio.png`; a.href = c.toDataURL('image/png'); a.click();
 }
-
-// Cetak struk langsung lewat jendela print browser
 function cetakStrukLangsung() {
-  const c = document.getElementById('struk-canvas');
-  if (!c) return;
-  const dataUrl = c.toDataURL('image/png');
+  const c = document.getElementById('struk-canvas'); if (!c) return;
   const win = window.open('', '_blank', 'width=420,height=640');
-  win.document.write(`
-    <html><head><title>Struk ${lastTrx.kode}</title>
-    <style>body{margin:0;text-align:center;}img{max-width:100%;height:auto;}</style>
-    </head><body onload="window.print();window.close();">
-    <img src="${dataUrl}" />
-    </body></html>
-  `);
+  win.document.write(`<html><head><title>Struk ${lastTrx.kode}</title><style>body{margin:0;text-align:center;}img{max-width:100%;height:auto;}</style></head><body onload="window.print();window.close();"><img src="${c.toDataURL('image/png')}" /></body></html>`);
   win.document.close();
 }
-
-// Kirim rincian struk ke WhatsApp
 function bagikanStrukWA() {
-  const pesan =
-    `*STRUK AY STUDIO*%0A` +
-    `Kode Sesi: *${lastTrx.kode}*%0A` +
-    `Paket: ${lastTrx.paket}%0A` +
-    `Cetak Ekstra: ${lastTrx.cetakEkstra}%0A` +
-    `Total: Rp ${lastTrx.total.toLocaleString('id-ID')}%0A` +
-    `Bayar: Rp ${lastTrx.bayar.toLocaleString('id-ID')}%0A` +
-    `Kembali: Rp ${lastTrx.kembali.toLocaleString('id-ID')}%0A%0A` +
-    `Terima kasih telah berkunjung ke Ay Studio!`;
+  const pesan = `*STRUK AY STUDIO*%0AKode Sesi: *${lastTrx.kode}*%0APaket: ${lastTrx.paket}%0ACetak Ekstra: ${lastTrx.cetakEkstra}%0ATotal: Rp ${Number(lastTrx.total).toLocaleString('id-ID')}%0ABayar: Rp ${Number(lastTrx.bayar).toLocaleString('id-ID')}%0AKembali: Rp ${Number(lastTrx.kembali).toLocaleString('id-ID')}%0A%0ATerima kasih telah berkunjung ke Ay Studio!`;
   window.open(`https://wa.me/?text=${pesan}`, '_blank');
 }
