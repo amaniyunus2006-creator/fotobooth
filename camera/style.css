@@ -438,31 +438,31 @@ body.cam-full #s2 .stage-bottom-bar{position:fixed;left:0;right:0;bottom:0;z-ind
 
 
 /* =====================================================================
-   LAYAR 4: SELESAI — AY STUDIO DASHBOARD (RAPI & ANTI-BENTROK)
+   LAYAR 4: SELESAI — AY STUDIO DASHBOARD (OVERRIDE TOTAL ANTI-GEPENG)
    ===================================================================== */
 
-/* Pastikan layar #s4 bisa di-scroll rapi jika tinggi layar terbatas */
 body.studio-mode:has(#s4:not([hidden])) {
-  height: auto;
-  min-height: 100dvh;
-  overflow-y: auto;
-  overflow-x: hidden;
-  padding: 20px 16px;
+  height: auto !important;
+  min-height: 100dvh !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  padding: 24px 16px !important;
+  background: #eef2f7 !important;
 }
 
 #s4.ay-dashboard {
-  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-  width: 100%;
-  max-width: 980px;
-  margin: auto;
-  padding: 0;
-  text-align: left;
-  background: #f7f9fc;
-  border: 1px solid #ffffff;
-  border-radius: 22px;
-  box-shadow: 0 20px 50px rgba(15, 23, 42, 0.08);
-  overflow: hidden;
-  color: #111827;
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif !important;
+  width: min(100%, 1020px) !important;
+  max-width: 1020px !important;
+  margin: auto !important;
+  padding: 0 !important;
+  text-align: left !important;
+  background: #f7f9fc !important;
+  border: 1px solid #ffffff !important;
+  border-radius: 22px !important;
+  box-shadow: 0 20px 50px rgba(15, 23, 42, 0.08) !important;
+  overflow: hidden !important;
+  color: #111827 !important;
 }
 
 #s4.ay-dashboard * {
@@ -478,7 +478,7 @@ body.studio-mode:has(#s4:not([hidden])) {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
 }
 
 #s4 .ay-brand-wrap,
@@ -487,6 +487,7 @@ body.studio-mode:has(#s4:not([hidden])) {
   display: flex;
   align-items: center;
   gap: 12px;
+  white-space: nowrap;
 }
 
 #s4 .ay-logo-icon {
@@ -522,6 +523,7 @@ body.studio-mode:has(#s4:not([hidden])) {
   width: 1px;
   height: 26px;
   background: #e5ebf3;
+  flex-shrink: 0;
 }
 
 #s4 .ay-badge-success {
@@ -558,6 +560,7 @@ body.studio-mode:has(#s4:not([hidden])) {
   color: #111827;
   background: #fff;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 #s4 .ay-icon-btn {
@@ -570,6 +573,7 @@ body.studio-mode:has(#s4:not([hidden])) {
   display: grid;
   place-items: center;
   cursor: pointer;
+  flex-shrink: 0;
 }
 
 /* CARD UMUM */
@@ -579,6 +583,7 @@ body.studio-mode:has(#s4:not([hidden])) {
   border-radius: 16px;
   padding: 20px;
   box-shadow: 0 2px 8px rgba(15, 23, 42, 0.02);
+  min-width: 0;
 }
 
 #s4 .ay-hero-card {
@@ -588,12 +593,12 @@ body.studio-mode:has(#s4:not([hidden])) {
 }
 
 #s4 .ay-hero-card h2 {
-  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
-  margin: 0 0 4px;
-  font-size: 24px;
-  font-weight: 800;
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif !important;
+  margin: 0 0 4px !important;
+  font-size: 24px !important;
+  font-weight: 800 !important;
   letter-spacing: -0.02em;
-  color: #111827;
+  color: #111827 !important;
 }
 
 #s4 .ay-hero-card p {
@@ -616,7 +621,7 @@ body.studio-mode:has(#s4:not([hidden])) {
 #s4 .ay-grid {
   padding: 18px 24px;
   display: grid;
-  grid-template-columns: 1fr 1.05fr 1fr;
+  grid-template-columns: minmax(250px, 1fr) minmax(260px, 1.05fr) minmax(250px, 1fr);
   gap: 18px;
   align-items: stretch;
 }
@@ -642,29 +647,32 @@ body.studio-mode:has(#s4:not([hidden])) {
 }
 
 #s4 .ay-qr-box {
-  width: 100%;
-  margin: 0;
-  border: 0;
-  background: #f3f7fc;
-  border-radius: 14px;
-  padding: 18px 14px 14px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
+  width: 100% !important;
+  margin: 0 !important;
+  border: 0 !important;
+  background: #f3f7fc !important;
+  border-radius: 14px !important;
+  padding: 18px 14px 14px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 12px !important;
   flex: 1;
 }
 
 #s4 #qrCanvas,
 #s4 #qrFallback {
-  width: 176px;
-  height: 176px;
-  background: #fff;
-  padding: 8px;
-  border-radius: 10px;
-  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
-  object-fit: contain;
+  width: 184px !important;
+  height: 184px !important;
+  max-width: 100% !important;
+  aspect-ratio: 1 / 1 !important;
+  flex-shrink: 0 !important;
+  background: #fff !important;
+  padding: 8px !important;
+  border-radius: 10px !important;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06) !important;
+  object-fit: contain !important;
 }
 
 #s4 .ay-qr-box small {
@@ -672,6 +680,7 @@ body.studio-mode:has(#s4:not([hidden])) {
   color: #64748b;
   font-weight: 600;
   text-align: center;
+  line-height: 1.4;
 }
 
 #s4 .ay-qr-foot {
@@ -700,7 +709,7 @@ body.studio-mode:has(#s4:not([hidden])) {
   padding: 13px 16px;
   border-radius: 12px;
   background: linear-gradient(90deg, #2563eb, #4f46e5);
-  color: #ffffff;
+  color: #ffffff !important;
   font-size: 14px;
   font-weight: 700;
   text-decoration: none;
@@ -840,6 +849,7 @@ body.studio-mode:has(#s4:not([hidden])) {
   display: flex;
   flex-direction: column;
   gap: 16px;
+  min-width: 0;
 }
 
 #s4 .ay-action-card {
@@ -916,6 +926,7 @@ body.studio-mode:has(#s4:not([hidden])) {
   color: #64748b;
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 8px;
   flex-wrap: wrap;
 }
@@ -925,17 +936,18 @@ body.studio-mode:has(#s4:not([hidden])) {
 }
 
 /* RESPONSIF HP / TABLET */
-@media (max-width: 820px) {
+@media (max-width: 860px) {
+  #s4 .ay-topbar {
+    flex-wrap: wrap;
+  }
   #s4 .ay-grid {
     grid-template-columns: 1fr;
+    padding: 14px;
   }
   #s4 .ay-divider {
     display: none;
   }
   #s4 .ay-hero-card {
     margin: 14px 14px 0;
-  }
-  #s4 .ay-grid {
-    padding: 14px;
   }
 }
