@@ -1,27 +1,101 @@
-<section id="kasir" class="card">
+<section id="kasir" class="card kasir-card">
   <div class="sec-head">
     <div>
       <h2>Pesanan baru</h2>
       <p class="muted">Buat transaksi cepat dan cetak kode sesi pelanggan.</p>
     </div>
   </div>
+
+  <!-- Form utama tetap mempertahankan id, event, name, dan submit button aslinya -->
   <form id="fk" onsubmit="bayar(event)" oninput="hitung()">
-    <input name="nama_pelanggan" placeholder="Nama / no. WA">
-    <select name="nama_paket" id="pp"></select>
-    <input name="add_on_cetak" type="number" min="0" placeholder="Cetak ekstra">
-    <select name="metode_bayar">
-      <option>tunai</option>
-      <option>qris</option>
-      <option>transfer</option>
-      <option>debit</option>
-    </select>
-    <input name="uang_bayar" type="number" min="0" placeholder="Uang diterima">
-    <button id="ok">Terima pembayaran</button>
+    <div class="kasir-top-grid">
+      <div class="k-field">
+        <label for="f-nama">Nama / no. WA</label>
+        <input id="f-nama" name="nama_pelanggan" placeholder="Nama / no. WA">
+      </div>
+
+      <div class="k-field">
+        <label for="pp">Frame</label>
+        <select name="nama_paket" id="pp"></select>
+      </div>
+
+      <div class="k-field">
+        <label for="f-cetak">Cetak ekstra</label>
+        <div class="stepper-wrap">
+          <input id="f-cetak" name="add_on_cetak" type="number" min="0" placeholder="Cetak ekstra">
+          <div class="stepper-btns" aria-hidden="true">
+            <button type="button" onclick="stepCetak(-1)">-</button>
+            <button type="button" onclick="stepCetak(1)">+</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="k-field">
+        <label for="f-metode">Metode bayar</label>
+        <select id="f-metode" name="metode_bayar" onchange="toggleQrisPanel()">
+          <option>tunai</option>
+          <option>qris</option>
+          <option>transfer</option>
+          <option>debit</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Grid 2 kolom: Kiri rincian + uang diterima + tombol bayar | Kanan QRIS -->
+    <div class="kasir-grid">
+      <div class="kasir-panel">
+        <h3 class="panel-heading">Rincian Pembayaran</h3>
+
+        <div class="kasir-summary">
+          <div class="rincian-row">
+            <span class="label">Total Tagihan</span>
+            <div class="besar rincian-total-val" id="total">Rp0</div>
+          </div>
+
+          <div class="rincian-row">
+            <label class="label" for="f-uang">Uang Diterima</label>
+            <div class="uang-input-box">
+              <span class="prefix">Rp</span>
+              <input id="f-uang" name="uang_bayar" type="number" min="0" placeholder="Uang diterima">
+            </div>
+          </div>
+
+          <div class="rincian-row">
+            <span class="label">Kembalian</span>
+            <div class="kembalian-val">
+              <div id="kembali" class="besar"></div>
+            </div>
+          </div>
+        </div>
+
+        <p id="cepat" class="chip-row"></p>
+
+        <button id="ok">Terima pembayaran</button>
+      </div>
+
+      <div class="kasir-panel qris-panel" id="qris-panel">
+        <h3 class="panel-heading">QRIS Pembayaran</h3>
+
+        <div class="qris-body">
+          <div class="qris-frame">
+            <img id="qris-img" src="qris-default.png" alt="Kode QRIS Pembayaran">
+          </div>
+
+          <div class="qris-actions">
+            <button type="button" onclick="document.getElementById('qris-file').click()">Ganti QRIS</button>
+            <label class="qris-upload-label" for="qris-file">Unggah QR / Pilih Gambar</label>
+            <input id="qris-file" type="file" accept="image/*" hidden onchange="gantiQris(event)">
+          </div>
+        </div>
+
+        <div class="qris-status-bar">
+          <span id="qris-label">QRIS Aktif</span>
+          <span id="qris-nominal"></span>
+        </div>
+        <p class="qris-hint">Scan untuk membayar atau klik 'Ganti QRIS' untuk mengubah kode QRIS</p>
+      </div>
+    </div>
   </form>
-  <div class="kasir-summary">
-    <div><span class="label">Total</span><div class="besar" id="total">Rp0</div></div>
-    <div><span class="label">Kembalian</span><div id="kembali" class="besar"></div></div>
-  </div>
-  <p id="cepat" class="chip-row"></p>
+
   <h2 id="kode" class="kode-sesi"></h2>
 </section>
