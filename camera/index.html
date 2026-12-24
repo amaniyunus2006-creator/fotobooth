@@ -368,118 +368,241 @@
   <script src="../config.js"></script>
   <script src="javascript.js"></script>
   <script>
-    /* Helper UI tambahan tanpa mengubah logika inti javascript.js */
-    (function initAyStudioUI(){
-      const slotModal = document.getElementById('slotPhotoModal');
-      const fsOverlay = document.getElementById('fullscreenTimerOverlay');
-      let modalCollageMode = false;
-      let inspectedSlotIdx = 0;
+  /* Helper UI tambahan tanpa mengubah logika inti javascript.js */
+  (function initAyStudioUI(){
+    const slotModal = document.getElementById('slotPhotoModal');
+    const fsOverlay = document.getElementById('fullscreenTimerOverlay');
+    let modalCollageMode = false;
+    let inspectedSlotIdx = 0;
 
-      function syncTimerDisplay(){
-        const src = document.getElementById('waktu');
-        const fsClock = document.getElementById('fsTimerClock');
-        const timerBox = document.getElementById('timerBox');
-        if(src && fsClock){
-          fsClock.textContent = src.textContent;
-          fsClock.classList.toggle('warn', !!(timerBox && timerBox.classList.contains('warn')));
+    function syncTimerDisplay(){
+      const src = document.getElementById('waktu');
+      const fsClock = document.getElementById('fsTimerClock');
+      const timerBox = document.getElementById('timerBox');
+      if(src && fsClock){
+        fsClock.textContent = src.textContent;
+        fsClock.classList.toggle('warn', !!(timerBox && timerBox.classList.contains('warn')));
+      }
+    }
+    setInterval(syncTimerDisplay, 250);
+
+    window.toggleFullscreenTimer = async function(){
+      const isActive = !fsOverlay.hidden;
+      if(!isActive){
+        syncTimerDisplay();
+        fsOverlay.hidden = false;
+        document.body.classList.add('fs-timer-mode');
+        try{
+          if(!document.fullscreenElement && document.documentElement.requestFullscreen){
+            await document.documentElement.requestFullscreen();
+          }
+        }catch(_e){}
+      }else{
+        fsOverlay.hidden = true;
+        document.body.classList.remove('fs-timer-mode');
+        try{
+          if(document.fullscreenElement && document.exitFullscreen){
+            await document.exitFullscreen();
+          }
+        }catch(_e){}
+      }
+      const iconExp = document.getElementById('iconExpand');
+      const iconComp = document.getElementById('iconCompress');
+      if(iconExp && iconComp){
+        iconExp.hidden = !fsOverlay.hidden;
+        iconComp.hidden = fsOverlay.hidden;
+      }
+    };
+
+    window.filterFrameKategori = function(cat, btn){
+      document.querySelectorAll('#frameCats .cat-pill').forEach(el => el.classList.remove('on'));
+      if(btn) btn.classList.add('on');
+      document.querySelectorAll('#frameList .frame-card').forEach(card => {
+        const label = (card.textContent || '').toLowerCase();
+        let match = cat === 'all';
+        if(cat === 'strip') match = label.includes('strip') || label.includes('1') || label.includes('2');
+        if(cat === 'cute') match = label.includes('cute') || label.includes('pastel');
+        if(cat === 'event') match = label.includes('event') || label.includes('wedding');
+        if(cat === 'birthday') match = label.includes('birth') || label.includes('ultah');
+        if(cat === 'retro') match = label.includes('retro') || label.includes('vintage');
+        card.style.display = match ? '' : 'none';
+      });
+    };
+
+    function getSlotImageData(slotIndex){
+      const cards = Array.from(document.querySelectorAll('#photoList .photo-item'));
+      const targetCard =
+        cards.find((c) => String(c.dataset.slotIndex ?? c.dataset.slot ?? c.dataset.index ?? '') === String(slotIndex)) ||
+        cards[slotIndex];
+
+      if(targetCard){
+        const img = targetCard.querySelector('img');
+        const src = (img && (img.currentSrc || img.getAttribute('src') || img.src)) || '';
+        if(src && !src.startsWith('data:,')) return src;
+
+        const thumbCanvas = targetCard.querySelector('canvas');
+        if(thumbCanvas && thumbCanvas.width && thumbCanvas.height){
+          try{
+            return thumbCanvas.toDataURL('image/png');
+          }catch(_e){}
         }
       }
-      setInterval(syncTimerDisplay, 250);
 
-      window.toggleFullscreenTimer = async function(){
-        const isActive = !fsOverlay.hidden;
-        if(!isActive){
-          syncTimerDisplay();
-          fsOverlay.hidden = false;
-          document.body.classList.add('fs-timer-mode');
-          try{
-            if(!document.fullscreenElement && document.documentElement.requestFullscreen){
-              await document.documentElement.requestFullscreen();
-            }
-          }catch(_e){}
-        }else{
-          fsOverlay.hidden = true;
-          document.body.classList.remove('fs-timer-mode');
-          try{
-            if(document.fullscreenElement && document.exitFullscreen){
-              await document.exitFullscreen();
-            }
-          }catch(_e){}
+      const globals = [window.fotoSlots, window.fotos, window.hasilFoto, window.slots];
+      for(const arr of globals){
+        if(!Array.isArray(arr)) continue;
+        const item = arr[slotIndex];
+        if(!item) continue;
+        if(typeof item === 'string') return item;
+        if(typeof item === 'object'){
+          const candidate = item.src || item.dataUrl || item.url || item.image || item.img;
+          if(typeof candidate === 'string' && candidate) return candidate;
         }
-        const iconExp = document.getElementById('iconExpand');
-        const iconComp = document.getElementById('iconCompress');
-        if(iconExp && iconComp){
-          iconExp.hidden = !fsOverlay.hidden;
-          iconComp.hidden = fsOverlay.hidden;
+      }
+
+      return '';
+    }
+
+    function renderSlotModalContent(){
+      const imgEl = document.getElementById('slotModalImg');
+      const colCanvas = document.getElementById('slotModalCollageCanvas');
+      const emptyEl = document.getElementById('slotModalEmpty');
+      const titleEl = document.getElementById('slotModalTitle');
+      const subEl = document.getElementById('slotModalSub');
+      const btnCol = document.getElementById('btnModalCollage');
+
+      titleEl.textContent = modalCollageMode
+        ? 'Kolase Frame Aktif'
+        : `Lihat Foto — Slot ${inspectedSlotIdx + 1}`;
+      subEl.textContent = modalCollageMode ? 'Mode Kolase' : 'Mode Foto Slot';
+      if(btnCol) btnCol.classList.toggle('is-active', modalCollageMode);
+
+      if(modalCollageMode){
+        imgEl.hidden = true;
+        emptyEl.hidden = true;
+        colCanvas.hidden = false;
+        const srcCanvas = document.getElementById('modalCanvas') || document.getElementById('hasil');
+        if(srcCanvas && srcCanvas.width && srcCanvas.height){
+          colCanvas.width = srcCanvas.width;
+          colCanvas.height = srcCanvas.height;
+          colCanvas.getContext('2d').drawImage(srcCanvas, 0, 0);
         }
+        return;
+      }
+
+      colCanvas.hidden = true;
+      const dataUrl = getSlotImageData(inspectedSlotIdx);
+
+      if(!dataUrl){
+        imgEl.removeAttribute('src');
+        imgEl.hidden = true;
+        emptyEl.hidden = false;
+        return;
+      }
+
+      emptyEl.hidden = true;
+      imgEl.hidden = false;
+      imgEl.onload = () => {
+        emptyEl.hidden = imgEl.naturalWidth > 0;
+        imgEl.hidden = imgEl.naturalWidth === 0;
       };
-
-      window.filterFrameKategori = function(cat, btn){
-        document.querySelectorAll('#frameCats .cat-pill').forEach(el => el.classList.remove('on'));
-        if(btn) btn.classList.add('on');
-        document.querySelectorAll('#frameList .frame-card').forEach(card => {
-          const label = (card.textContent || '').toLowerCase();
-          let match = cat === 'all';
-          if(cat === 'strip') match = label.includes('strip') || label.includes('1') || label.includes('2');
-          if(cat === 'cute') match = label.includes('cute') || label.includes('pastel');
-          if(cat === 'event') match = label.includes('event') || label.includes('wedding');
-          if(cat === 'birthday') match = label.includes('birth') || label.includes('ultah');
-          if(cat === 'retro') match = label.includes('retro') || label.includes('vintage');
-          card.style.display = match ? '' : 'none';
-        });
+      imgEl.onerror = () => {
+        imgEl.hidden = true;
+        emptyEl.hidden = false;
       };
+      imgEl.src = dataUrl;
+      if(imgEl.complete && imgEl.naturalWidth > 0){
+        emptyEl.hidden = true;
+        imgEl.hidden = false;
+      }
+    }
 
-      window.bukaSlotPhotoModal = function(slotIndex, forceCollage){
-        inspectedSlotIdx = Math.max(0, Number(slotIndex) || 0);
-        modalCollageMode = !!forceCollage;
-        if(typeof window.pilihSlot === 'function') window.pilihSlot(inspectedSlotIdx);
-        renderSlotModalContent();
-        slotModal.hidden = false;
-      };
+    window.bukaSlotPhotoModal = function(slotIndex, forceCollage){
+      inspectedSlotIdx = Math.max(0, Number(slotIndex) || 0);
+      modalCollageMode = !!forceCollage;
+      if(typeof window.pilihSlot === 'function') window.pilihSlot(inspectedSlotIdx);
+      renderSlotModalContent();
+      slotModal.hidden = false;
+    };
 
-      window.tutupSlotPhotoModal = function(){
-        slotModal.hidden = true;
-      };
+    window.tutupSlotPhotoModal = function(){
+      slotModal.hidden = true;
+    };
 
-      window.toggleModalKolase = function(){
-        modalCollageMode = !modalCollageMode;
-        renderSlotModalContent();
-      };
+    window.toggleModalKolase = function(){
+      modalCollageMode = !modalCollageMode;
+      renderSlotModalContent();
+    };
 
-      window.retakeDariModalSlot = function(){
-        if(typeof window.pilihSlot === 'function') window.pilihSlot(inspectedSlotIdx);
-        tutupSlotPhotoModal();
-        if(typeof window.tutupPopupPreview === 'function') window.tutupPopupPreview();
-        if(typeof window.retakeFotoTerpilih === 'function'){
-          window.retakeFotoTerpilih();
-        }else if(typeof window.jepret === 'function'){
-          window.jepret();
-        }
-      };
+    window.retakeDariModalSlot = function(){
+      if(typeof window.pilihSlot === 'function') window.pilihSlot(inspectedSlotIdx);
+      tutupSlotPhotoModal();
+      if(typeof window.tutupPopupPreview === 'function') window.tutupPopupPreview();
+      if(typeof window.retakeFotoTerpilih === 'function'){
+        window.retakeFotoTerpilih();
+      }else if(typeof window.jepret === 'function'){
+        window.jepret();
+      }
+    };
 
-      renderSlotModalContent()
+    /* Inject tombol "Lihat Foto" ke tiap slot tanpa mengubah urutan pinggir slot */
+    const photoList = document.getElementById('photoList');
+    if(photoList){
+      const syncSlotButtons = () => {
+        const cards = photoList.querySelectorAll('.photo-item');
+        cards.forEach((card, idx) => {
+          const rawIdx = card.dataset.slot ?? card.dataset.index ?? idx;
+          const slotIdx = Number.isFinite(Number(rawIdx)) ? Number(rawIdx) : idx;
+          card.dataset.slotIndex = String(slotIdx);
 
-      /* Inject tombol "Lihat Foto" ke tiap slot tanpa mengubah urutan pinggir slot */
-      const photoList = document.getElementById('photoList');
-      if(photoList){
-        const obs = new MutationObserver(() => {
-          const cards = photoList.querySelectorAll('.photo-item');
-          cards.forEach((card, idx) => {
-            if(card.querySelector('.slot-view-btn')) return;
-            const btn = document.createElement('button');
+          let btn = card.querySelector('.slot-view-btn');
+          if(!btn){
+            btn = document.createElement('button');
             btn.type = 'button';
             btn.className = 'slot-view-btn';
             btn.textContent = '👁 Lihat Foto';
-            btn.addEventListener('click', (e) => {
-              e.stopPropagation();
-              window.bukaSlotPhotoModal(idx, false);
-            });
             card.appendChild(btn);
-          });
+          }
+          btn.onclick = (e) => {
+            e.stopPropagation();
+            window.bukaSlotPhotoModal(slotIdx, false);
+          };
         });
-        obs.observe(photoList, {childList: true, subtree: true});
-      }
-    })();
-  </script>
+      };
+      syncSlotButtons();
+      const obs = new MutationObserver(syncSlotButtons);
+      obs.observe(photoList, { childList: true, subtree: true, attributes: true, attributeFilter: ['src'] });
+    }
+
+    /* Preview thumbnail mini di tiap tombol filter kamera */
+    const flBar = document.querySelector('#s2 .filter-bar.fl');
+    const vid = document.getElementById('video');
+    if(flBar && vid){
+      const syncThumbs = () => {
+        if(vid.readyState < 2) return;
+        flBar.querySelectorAll('button').forEach((btn) => {
+          let c = btn.querySelector('canvas.flt-thumb');
+          if(!c){
+            c = document.createElement('canvas');
+            c.className = 'flt-thumb';
+            c.width = 76;
+            c.height = 46;
+            c.style.cssText = 'width:100%;height:38px;object-fit:cover;border-radius:6px;display:block;';
+            btn.prepend(c);
+          }
+          const ctx = c.getContext('2d');
+          const f = btn.dataset.filter || getComputedStyle(btn).filter || 'none';
+          ctx.save();
+          ctx.filter = f === 'none' ? 'none' : f;
+          ctx.translate(c.width, 0);
+          ctx.scale(-1, 1);
+          ctx.drawImage(vid, 0, 0, c.width, c.height);
+          ctx.restore();
+        });
+      };
+      setInterval(syncThumbs, 450);
+    }
+  })();
+</script>
 </body>
 </html>
