@@ -108,7 +108,6 @@ async function muatFontFrame(fontFamily) {
   } catch (_) {}
 }
 
-// ---------- RECTANGLE TEKS BAWAAN PER FRAME (KUNCI FONT, TANPA DEFAULT HARDCODED) ----------
 function ekstrakTeksBawaanFrame(fr, idx) {
   const out = [];
   const frameFont = kunciFontFrame(fr?.fontFamily || fr?.font?.family || fr?.font);
