@@ -496,6 +496,7 @@ function tik() {
 
 function retakeFotoTerpilih() {
   if (sibuk) return;
+  pilihFotoIdx = slotMap[pilihSlotIdx] ?? -1;
   if (!foto[pilihFotoIdx]) return jepret();
   retakeTarget = { fotoIdx: pilihFotoIdx, slotIdx: pilihSlotIdx };
   jepret();
@@ -606,8 +607,10 @@ function renderDaftarFoto() {
   const seret = (tipe, i) => `draggable="true" ondragstart="onDragFotoStart('${tipe}',${i})"`;
   const kartuSlot = isi.map((f, s) => `
     <div class="photo-item ${f ? '' : 'kosong'} ${s === pilihSlotIdx ? 'on' : ''} ${modeTukar && swapAnchorSlot === s ? 'swap-pick' : ''}"
-         data-slot="${s}" ${f ? seret('slot', s) : ''} onclick="klikSlot(${s})"
+         data-slot="${s}" ${f ? seret('slot', s) : ''} onclick="klikSlot(${s})" style="cursor:pointer"
          ondragover="event.preventDefault()" ondrop="event.preventDefault();onDropSlot(${s})">
+      <button type="button" class="slot-view-btn" title="Lihat Foto" aria-label="Lihat Foto slot ${s + 1}"
+        onclick="event.stopPropagation();bukaSlotPhotoModal(${s})">👁</button>
       ${f ? `<span class="badge">#${s + 1}</span><img src="${f.thumb}" alt="Foto slot ${s + 1}"><span class="slot-tag">Slot ${s + 1}</span>`
           : `<span>Slot ${s + 1}</span><b>+</b>`}
     </div>`).join('');
@@ -868,14 +871,7 @@ function bindCanvasPointer(canvasEl, getDragState, setDragState) {
         updateInfoSlot();
         renderDaftarFoto();
       } else {
-        pilihSlotIdx = hit.pose;
-        updateInfoSlot();
-        const fi = slotMap[pilihSlotIdx];
-        if (fi >= 0 && foto[fi]) {
-          pilihFotoIdx = fi;
-          syncZoomUI(foto[fi].z);
-          renderDaftarFoto();
-        }
+        pilihSlot(hit.pose);
       }
     }
     setDragState([e.clientX, e.clientY]);
