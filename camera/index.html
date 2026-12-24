@@ -157,6 +157,7 @@
         <div class="frame-preview-card">
           <div class="panel-title">
             <span>Preview Bingkai (<span id="slotInfo">Slot 1/4</span>)</span>
+            <span class="head-ic"><button type="button" id="btnGeser" title="Geser foto (layar sentuh)" aria-label="Geser foto" onclick="this.classList.toggle('on');document.body.classList.toggle('geser')">✥</button><button type="button" title="Pop-up preview &amp; edit teks" aria-label="Pop-up preview dan edit teks" onclick="bukaPopupPreview()">✎</button></span>
           </div>
           <div class="preview-box"><canvas id="hasil"></canvas></div>
           <div class="zoom-row" hidden>
@@ -169,7 +170,6 @@
             <button type="button" class="btn-del-sm" onclick="hapusFotoTerpilih()"><svg class="ic" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg>Hapus Foto</button>
             <button type="button" onclick="retakeFotoTerpilih()">↺ Retake</button>
             <button type="button" onclick="isiOtomatis()"><svg class="ic" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14-4L4 9m0-5v5h5M4 13a8 8 0 0 0 14 4l2-2m0 5v-5h-5"/></svg>Reset Isi Frame</button>
-            <button type="button" class="popup-btn" onclick="bukaPopupPreview()">✦ Pop-up Preview &amp; Edit Teks</button>
           </div>
         </div>
 
@@ -180,12 +180,6 @@
           </div>
 
           <div id="frameCats" class="frame-cats" role="tablist" aria-label="Kategori Frame">
-            <button type="button" class="cat-pill on" data-cat="all" onclick="filterFrameKategori('all', this)">⭐ Semua</button>
-            <button type="button" class="cat-pill" data-cat="strip" onclick="filterFrameKategori('strip', this)">🎞️ Classic Strip</button>
-            <button type="button" class="cat-pill" data-cat="cute" onclick="filterFrameKategori('cute', this)">🌸 Cute / Pastel</button>
-            <button type="button" class="cat-pill" data-cat="event" onclick="filterFrameKategori('event', this)">🎉 Event</button>
-            <button type="button" class="cat-pill" data-cat="birthday" onclick="filterFrameKategori('birthday', this)">🎈 Birthday</button>
-            <button type="button" class="cat-pill" data-cat="retro" onclick="filterFrameKategori('retro', this)">🕶️ Retro / Vintage</button>
           </div>
 
           <div class="frame-list-wrap">
@@ -341,6 +335,7 @@
       <img id="qrFallback" alt="QR Code Hasil Foto" hidden>
       <small style="color:var(--muted);font-weight:600">Scan QR untuk buka hasil foto</small>
     </div>
+    <p id="statusMedia" aria-live="polite"></p>
     <p><a id="link" target="_blank" style="color:var(--ac);font-weight:700;word-break:break-all">Buka hasil foto</a></p>
     <p style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
       <button type="button" onclick="cetakSemuaFrame()">Cetak Ulang</button>
@@ -459,7 +454,7 @@
 
     window.bukaSlotPhotoModal = function(slotIndex, forceCollage){
       inspectedSlotIdx = Math.max(0, Number(slotIndex) || 0);
-      modalCollageMode = !!forceCollage;
+      modalCollageMode = forceCollage !== false;
       if(typeof window.pilihSlot === 'function') window.pilihSlot(inspectedSlotIdx);
       slotModal.hidden = false;
       renderSlotModalContent();
