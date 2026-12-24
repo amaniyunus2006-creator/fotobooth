@@ -487,7 +487,10 @@ function totalPose(fr = frame) {
 // ---------- RECTANGLE TEKS BAWAAN PER FRAME (TIDAK OTOMATIS MUNCUL DI SEMUA FRAME) ----------
 function ekstrakTeksBawaanFrame(fr, idx) {
   const out = [];
-  const rawBoxes = typeof fr?.textBoxes === 'string' ? JSON.parse(fr.textBoxes || '[]') : (fr?.textBoxes || fr?.texts);
+  const rawBoxes = typeof fr?.textBoxes === 'string'
+    ? JSON.parse(fr.textBoxes || '[]')
+    : (fr?.textBoxes || fr?.texts || []);
+
   if (Array.isArray(rawBoxes)) {
     rawBoxes.forEach((b, i) => {
       if (!b) return;
@@ -501,7 +504,7 @@ function ekstrakTeksBawaanFrame(fr, idx) {
         y: Number(b.y ?? 0.08),
         w: Number(b.w ?? 0.68),
         h: Number(b.h ?? 0.09),
-        size: Number(b.size ?? b.font?.size ?? 46),
+        size: Number(b.size ?? b.font?.size ?? 42),
         color: b.color || b.font?.color || '#ffffff',
         align: b.align || b.font?.align || 'center',
         dateFmt: fmt,
@@ -525,7 +528,7 @@ function ekstrakTeksBawaanFrame(fr, idx) {
       x: Number(s.x ?? 0.1),
       y: Math.max(0, Math.min(0.9, yBox)),
       w: Math.max(0.15, Number(s.w ?? 0.6)),
-      h: Math.max(0.06, Math.min(0.3, s.h * 0.22 || 0.09)),
+      h: Math.max(0.06, Math.min(0.3, (s.h || 0.2) * 0.22)),
       size: Number(fn.size || 28),
       color: fn.color || '#ffffff',
       align: fn.align || 'center',
@@ -536,7 +539,6 @@ function ekstrakTeksBawaanFrame(fr, idx) {
 
   return out;
 }
-
 function getTextBoxes(idx = frameIdx) {
   if (!Object.prototype.hasOwnProperty.call(textBoxesByFrame, idx)) {
     const fr = sesi?.frames?.[idx];
