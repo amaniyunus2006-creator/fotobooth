@@ -415,3 +415,15 @@ body.studio-mode #s2 .cat-pill{text-transform:capitalize}
 /* Full layar: filter + tombol kamera tetap tampil */
 body.cam-full #s2 .filter-overlay{display:block;bottom:104px}
 body.cam-full #s2 .stage-bottom-bar{position:fixed;left:0;right:0;bottom:0;z-index:41;background:rgba(0,0,0,.45);justify-content:center}
+#proses,#carousel{position:fixed;inset:0;z-index:2000;background:rgba(10,20,45,.93);color:#fff;display:flex;align-items:center;justify-content:center;gap:14px}
+#proses[hidden],#carousel[hidden]{display:none}
+#proses{flex-direction:column}
+.putar,.muat{display:block;width:46px;height:46px;border:5px solid rgba(120,150,220,.3);border-top-color:#1d5fe0;border-radius:50%;animation:putar .8s linear infinite}
+.muat{width:22px;height:22px;border-width:3px;margin:12px auto}
+@keyframes putar{to{transform:rotate(360deg)}}
+#proses .bar{width:min(320px,80vw);height:10px;border-radius:9px;background:rgba(255,255,255,.2);overflow:hidden}
+#proses .bar span{display:block;height:100%;background:#4d8dff;transition:width .5s}
+#carousel img{max-width:70vw;max-height:80vh;border-radius:12px}
+#carousel button{width:46px;height:46px;padding:0;border-radius:50%;background:#fff;color:#123;font-size:24px;border:0}
+#carousel .tutup{position:absolute;top:16px;right:16px;font-size:18px}
+#carousel small{position:absolute;bottom:18px;font-size:15px}
