@@ -26,7 +26,7 @@ function setHidden(elOrSelector, val) {
   if (el) el.hidden = val;
 }
 
-window.window.onunhandledrejection = e => {
+window.onunhandledrejection = e => {
   const r = e.reason;
   const msg =
     r instanceof Error ? r.message :
@@ -36,7 +36,7 @@ window.window.onunhandledrejection = e => {
     String(r ?? 'Terjadi kesalahan');
   console.error('Unhandled rejection:', r);
   alert(msg);
-};handledrejection = e => alert(e.reason?.message || e.reason);
+};
 
 // [id section, label menu, role]
 const MENU = [
@@ -88,7 +88,7 @@ async function muatSectionsAdmin() {
   content.innerHTML = htmls.join('\n');
   bindFrameEvents();
   const durEl = $('#fp-durasi');
-if (durEl) durEl.addEventListener('input', updatePreviewDurasi);
+  if (durEl) durEl.addEventListener('input', updatePreviewDurasi);
 }
 
 async function aktifkanApp(defaultSection = 'kasir') {
@@ -654,7 +654,6 @@ function updatePreviewDurasi() {
 
 async function muatPaket() {
   paket = await call('paket');
-  // bersihkan pilihan yang sudah tidak ada
   const validNames = new Set(paket.map(p => p.nama_paket));
   paketTerpilih = new Set([...paketTerpilih].filter(n => validNames.has(n)));
   renderTabelPaket();
@@ -708,7 +707,6 @@ function renderTabelPaket() {
     }).join('');
   }
 
-  // Sync status checkbox select-all & tombol hapus massal
   const checkAll = $('#pkg-check-all');
   if (checkAll) {
     checkAll.checked = list.length > 0 && list.every(p => paketTerpilih.has(p.nama_paket));
