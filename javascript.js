@@ -77,6 +77,8 @@ async function muatSectionsAdmin() {
   );
   content.innerHTML = htmls.join('\n');
   bindFrameEvents();
+  const durEl = $('#fp-durasi');
+if (durEl) durEl.addEventListener('input', updatePreviewDurasi);
 }
 
 async function aktifkanApp(defaultSection = 'kasir') {
@@ -159,6 +161,7 @@ async function buka(id) {
     const logs = $('#logs');
     if (logs) logs.innerHTML = '<h2>Log aktivitas</h2>' + tabel(['waktu', 'id_user', 'aksi', 'id_referensi', 'keterangan'], await call('logs'));
   }
+  if (id === 'paket') await muatPaket();
   if (id === 'frame') await muatDaftarFrame();
   if (id === 'laporan') {
     const lap = $('#laporan');
@@ -597,3 +600,190 @@ window.addEventListener('DOMContentLoaded', async () => {
     bindFrameEvents();
   }
 });
+
+// ---------- PAKET & HARGA (CRUD, Filter A-Z, Konversi Menit->Detik, Bulk Delete) ----------
+let paketTerpilih = new Set();
+
+function formatDurasiLabel(detik) {
+  const s = Number(detik || 0);
+  if (s >= 60 && s % 60 === 0) return `${s / 60} menit (${s} dtk)`;
+  if (s >= 60) {
+    const m = Math.floor(s / 60);
+    const rem = s % 60;
+    return `${m} mnt ${rem} dtk (${s} dtk)`;
+  }
+  return `${s} detik`;
+}
+
+function updatePreviewDurasi() {
+  const val = Number($('#fp-durasi')?.value || 0);
+  const sat = $('#fp-satuan')?.value || 'menit';
+  const totalDetik = sat === 'menit' ? Math.round(val * 60) : Math.round(val);
+  const info = $('#fp-durasi-info');
+  if (info) info.innerHTML = `Disimpan ke database sebagai: <b>${totalDetik} detik</b>`;
+}
+
+async function muatPaket() {
+  paket = await call('paket');
+  // bersihkan pilihan yang sudah tidak ada
+  const validNames = new Set(paket.map(p => p.nama_paket));
+  paketTerpilih = new Set([...paketTerpilih].filter(n => validNames.has(n)));
+  renderTabelPaket();
+}
+
+function getPaketTersaring() {
+  const q = ($('#pkg-search')?.value || '').trim().toLowerCase();
+  const sort = $('#pkg-sort')?.value || 'az';
+  let list = [...paket];
+
+  if (q) list = list.filter(p => String(p.nama_paket || '').toLowerCase().includes(q));
+
+  if (sort === 'az') list.sort((a, b) => String(a.nama_paket).localeCompare(String(b.nama_paket), 'id'));
+  if (sort === 'za') list.sort((a, b) => String(b.nama_paket).localeCompare(String(a.nama_paket), 'id'));
+  if (sort === 'harga_asc') list.sort((a, b) => Number(a.harga) - Number(b.harga));
+  if (sort === 'harga_desc') list.sort((a, b) => Number(b.harga) - Number(a.harga));
+  return list;
+}
+
+function renderTabelPaket() {
+  const tbody = $('#pkg-tbody');
+  if (!tbody) return;
+
+  const list = getPaketTersaring();
+  const countEl = $('#pkg-count');
+  if (countEl) countEl.textContent = paket.length;
+
+  if (!list.length) {
+    tbody.innerHTML = '<tr><td colspan="7" class="empty-cell">Tidak ada paket ditemukan.</td></tr>';
+  } else {
+    tbody.innerHTML = list.map(p => {
+      const checked = paketTerpilih.has(p.nama_paket) ? 'checked' : '';
+      const rowCls = paketTerpilih.has(p.nama_paket) ? 'row-selected' : '';
+      const encodedName = encodeURIComponent(p.nama_paket);
+      return `<tr class="${rowCls}">
+        <td class="col-check">
+          <input type="checkbox" ${checked} onchange="togglePilihPaket(decodeURIComponent('${encodedName}'), this.checked)">
+        </td>
+        <td class="pkg-name-cell">${esc(p.nama_paket)}</td>
+        <td>${rp(p.harga)}</td>
+        <td>${esc(p.qty_cetak)}</td>
+        <td>${rp(p.harga_addon || 0)}</td>
+        <td><span class="dur-badge">${esc(formatDurasiLabel(p.durasi_detik))}</span></td>
+        <td class="col-action">
+          <div class="action-group">
+            <button type="button" class="btn-sm btn-edit" onclick="editPaket(decodeURIComponent('${encodedName}'))">Edit</button>
+            <button type="button" class="btn-sm btn-del" onclick="hapusSatuPaket(decodeURIComponent('${encodedName}'))">Hapus</button>
+          </div>
+        </td>
+      </tr>`;
+    }).join('');
+  }
+
+  // Sync status checkbox select-all & tombol hapus massal
+  const checkAll = $('#pkg-check-all');
+  if (checkAll) {
+    checkAll.checked = list.length > 0 && list.every(p => paketTerpilih.has(p.nama_paket));
+  }
+  const jml = paketTerpilih.size;
+  const info = $('#pkg-selected-info');
+  const btnDel = $('#btn-bulk-delete');
+  if (info) {
+    info.hidden = jml === 0;
+    info.textContent = `${jml} dipilih`;
+  }
+  if (btnDel) btnDel.disabled = jml === 0;
+}
+
+function togglePilihPaket(nama, checked) {
+  if (checked) paketTerpilih.add(nama);
+  else paketTerpilih.delete(nama);
+  renderTabelPaket();
+}
+
+function togglePilihSemuaPaket(checked) {
+  const list = getPaketTersaring();
+  list.forEach(p => {
+    if (checked) paketTerpilih.add(p.nama_paket);
+    else paketTerpilih.delete(p.nama_paket);
+  });
+  renderTabelPaket();
+}
+
+function editPaket(nama) {
+  const p = paket.find(x => x.nama_paket === nama);
+  if (!p) return;
+  $('#fp-orig').value = p.nama_paket;
+  $('#fp-nama').value = p.nama_paket;
+  $('#fp-harga').value = p.harga;
+  $('#fp-qty').value = p.qty_cetak;
+  $('#fp-addon').value = p.harga_addon ?? 0;
+
+  const d = Number(p.durasi_detik || 0);
+  if (d >= 60 && d % 60 === 0) {
+    $('#fp-satuan').value = 'menit';
+    $('#fp-durasi').value = d / 60;
+  } else {
+    $('#fp-satuan').value = 'detik';
+    $('#fp-durasi').value = d;
+  }
+  updatePreviewDurasi();
+
+  $('#fp-title').textContent = `Edit Paket: ${p.nama_paket}`;
+  $('#fp-submit').textContent = 'Update Paket';
+  $('#fp-cancel').hidden = false;
+  $('#fp-nama').focus();
+}
+
+function resetFormPaket() {
+  const f = $('#fp');
+  if (f) f.reset();
+  $('#fp-orig').value = '';
+  $('#fp-satuan').value = 'menit';
+  $('#fp-title').textContent = 'Tambah Paket Baru';
+  $('#fp-submit').textContent = 'Simpan Paket';
+  $('#fp-cancel').hidden = true;
+  updatePreviewDurasi();
+}
+
+async function simpanPaketUI(e) {
+  e.preventDefault();
+  const nama = $('#fp-nama').value.trim();
+  const harga = Number($('#fp-harga').value || 0);
+  const qty_cetak = Number($('#fp-qty').value || 1);
+  const rawAddon = $('#fp-addon').value.trim();
+  const harga_addon = rawAddon === '' ? 0 : Number(rawAddon);
+
+  const durasiNilai = Number($('#fp-durasi').value || 0);
+  const durasiSatuan = $('#fp-satuan').value;
+  const durasi_detik = durasiSatuan === 'menit' ? Math.round(durasiNilai * 60) : Math.round(durasiNilai);
+
+  const payload = {
+    original_nama_paket: $('#fp-orig').value || undefined,
+    nama_paket: nama,
+    harga,
+    qty_cetak,
+    harga_addon,
+    durasi_detik
+  };
+
+  await call('simpanPaket', payload);
+  alert(payload.original_nama_paket ? 'Paket berhasil diperbarui' : 'Paket berhasil disimpan');
+  resetFormPaket();
+  await muatPaket();
+}
+
+async function hapusSatuPaket(nama) {
+  if (!confirm(`Hapus paket "${nama}"?`)) return;
+  await call('hapusPaket', { nama_paket: nama });
+  paketTerpilih.delete(nama);
+  await muatPaket();
+}
+
+async function hapusPaketTerpilih() {
+  const names = [...paketTerpilih];
+  if (!names.length) return;
+  if (!confirm(`Hapus ${names.length} paket yang dipilih?`)) return;
+  await call('hapusPaket', { names });
+  paketTerpilih.clear();
+  await muatPaket();
+}
