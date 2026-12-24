@@ -682,15 +682,15 @@ async function renderFrameKeCanvas(canvas, frameSrc, slots = [], photos = []) {
   const ctx = canvas.getContext('2d');
 
   const loadImg = src => new Promise((resolve, reject) => {
-    if (!src) return resolve(null);
-    if (src instanceof HTMLImageElement && src.complete) return resolve(src);
-    const im = new Image();
-    im.crossOrigin = 'anonymous';
-    im.onload = () => resolve(im);
-    im.onerror = reject;
-    im.src = src;
-  });
-
+  if (!src) return resolve(null);
+  if (src instanceof HTMLImageElement && src.complete && src.naturalWidth) return resolve(src);
+  const im = new Image();
+  im.crossOrigin = 'anonymous';
+  im.onload = () => resolve(im);
+  im.onerror = () => reject(new Error(`Gagal memuat gambar frame/foto: ${typeof src === 'string' ? src : 'sumber tidak valid'}`));
+  im.src = src;
+});
+  
   const frameImg = await loadImg(frameSrc);
   if (frameImg) {
     canvas.width = frameImg.naturalWidth || canvas.width || 1080;
