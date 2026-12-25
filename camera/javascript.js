@@ -1117,7 +1117,7 @@ function rekamLive(tundaMs, hasil) {
   return new Promise((selesai, gagal) => setTimeout(() => {
     try {
       const v = $('#video'), c = document.createElement('canvas');
-      c.width = 960; c.height = Math.round(960 * (v.videoHeight / v.videoWidth || .75) / 2) * 2;
+      c.width = v.videoWidth || 1280; c.height = Math.round(c.width * (v.videoHeight / v.videoWidth || .75) / 2) * 2;
       const g = c.getContext('2d'), efek = FILTER[filter], t0 = performance.now();
       const lukis = () => {
         const t = performance.now() - t0;
@@ -1134,7 +1134,7 @@ function rekamLive(tundaMs, hasil) {
       };
       lukis();
       const mime = ['video/mp4', 'video/webm'].find(m => MediaRecorder.isTypeSupported(m));
-      const rec = new MediaRecorder(c.captureStream(30), { mimeType: mime, videoBitsPerSecond: 2500000 });
+      const rec = new MediaRecorder(c.captureStream(30), { mimeType: mime, videoBitsPerSecond: 6000000 });
       const data = [], timer = setInterval(lukis, 33);
       rec.ondataavailable = e => data.push(e.data);
       rec.onstop = () => { clearInterval(timer); selesai(new Blob(data, { type: mime })); };
@@ -1239,11 +1239,11 @@ async function simpan(paksa) {
     };
     for (let i = 0; i < foto.length; i++) {
       muat(`Menyimpan foto live ${i + 1} dari ${foto.length}…`, 45 + i / foto.length * 30);
-      await kirim(`hasil_live_foto_${i + 1}`, await foto[i].live);
+      await kirim(`live_${i + 1}`, await foto[i].live);
     }
     muat('Membuat video pergantian foto…', 80);
-    try { await kirim('hasil_video_foto', await buatVideoBingkai()); }
-    catch (err) { gagal.push(`hasil_video_foto: ${err.message}`); }
+    try { await kirim('video', await buatVideoBingkai()); }
+    catch (err) { gagal.push(`video: ${err.message}`); }
     tampilMedia(media);
     muat('Selesai', 100);
     $('#link').href = r.link;
@@ -1270,10 +1270,11 @@ function tampilMedia(media) {
   $('#s4 .ay-footer').insertAdjacentHTML('beforebegin', '<section id="galeriLive" class="ay-card"></section>');
   for (const { nama, blob } of media) {
     const url = URL.createObjectURL(blob), ext = blob.type.includes('mp4') ? 'mp4' : 'webm';
+    const label = nama === 'video' ? 'hasil_video_foto' : `hasil_${nama.replace('live', 'live_foto')}`;
     $('#galeriLive').insertAdjacentHTML('beforeend', `<figure>
       <video src="${url}" autoplay muted loop playsinline></video>
       ${nama.includes('live') ? '<span>◉ Foto Live</span>' : ''}
-      <a href="${url}" download="${nama}.${ext}">⬇ ${nama}</a></figure>`);
+      <a href="${url}" download="${label}.${ext}">⬇ ${label}</a></figure>`);
   }
 }
 
@@ -1296,3 +1297,21 @@ function tampilMedia(media) {
       [{ scale: .6, rotate: '-6deg' }, { scale: 1.06 }, { scale: 1, rotate: '0deg' }], { duration: 500 });
   };
 })();
+
+/* Preview foto (tombol 👁) tampil sebagai foto live */
+const geserFoto = geser;
+geser = async d => {
+  geserFoto(d);
+  const el = $('#carousel'), diam = el.querySelector('img'), nomor = posisi;
+  el.querySelector('.live-prev')?.remove();
+  el.querySelector('.live-tag')?.remove();
+  diam.hidden = false;
+  const blob = await foto[nomor]?.live;
+  if (!blob?.size || nomor !== posisi || el.querySelector('.live-prev')) return;
+  const v = document.createElement('video');
+  v.className = 'live-prev';
+  Object.assign(v, { src: URL.createObjectURL(blob), autoplay: true, muted: true, loop: true, playsInline: true });
+  diam.hidden = true;
+  diam.after(v);
+  v.insertAdjacentHTML('afterend', '<span class="live-tag">◉ Foto Live</span>');
+};
