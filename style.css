@@ -20,7 +20,8 @@
   [18] Kasir: popup struk
   [19] Kasir: responsif lama
   [20] Tablet & layar sentuh
-  [21] Sidebar desktop, tablet, HP (paling bawah)
+  [21] Sidebar desktop, tablet, HP 
+  [22] Animasi (paling bawah)
 ========================================================= */
 @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 
@@ -1905,4 +1906,39 @@ canvas {
 @media (max-width: 600px) {
   #content { padding-left: 8px; padding-right: 8px; }
   #kasir .kasir-top-grid, #kasir .rek-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ##########  [22] ANIMASI (hapus blok ini kalau tidak mau animasi)  ########## */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes muncul { from { opacity: 0; transform: translateY(12px); } }
+  @keyframes geser { from { opacity: 0; transform: translateX(-14px); } }
+  @keyframes pop { from { opacity: 0; transform: scale(.94); } }
+
+  /* Halaman muncul tiap kali menu diganti */
+  #content > * { animation: muncul .35s ease-out backwards; }
+
+  /* Menu masuk satu per satu */
+  #nav-menu button { animation: geser .35s ease-out backwards; }
+  #nav-menu button:nth-child(2) { animation-delay: .04s; }
+  #nav-menu button:nth-child(3) { animation-delay: .08s; }
+  #nav-menu button:nth-child(4) { animation-delay: .12s; }
+  #nav-menu button:nth-child(5) { animation-delay: .16s; }
+  #nav-menu button:nth-child(6) { animation-delay: .2s; }
+  #nav-menu button:nth-child(n+7) { animation-delay: .24s; }
+
+  /* Ikon bergerak saat disentuh kursor */
+  #nav-menu button, #nav-booth, #nav-keluar { transition: background-color .2s, color .2s; }
+  #nav svg { transition: transform .2s; }
+  #nav button:hover svg, #nav a:hover svg { transform: translateX(3px) scale(1.1); }
+
+  /* Tombol terasa ditekan */
+  #content button { transition: transform .15s, filter .15s, background-color .2s; }
+  #content button:active:not(:disabled) { transform: scale(.96); }
+
+  /* Kartu rekening sedikit terangkat */
+  #kasir .rek-card { transition: transform .2s, box-shadow .2s; }
+  #kasir .rek-card:hover { transform: translateY(-3px); box-shadow: 0 8px 18px rgba(15, 23, 42, .08); }
+
+  /* Kode sesi baru dan popup struk */
+  #kasir .kode-box, #kasir .struk-dialog { animation: pop .3s ease-out backwards; }
 }
