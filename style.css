@@ -22,7 +22,8 @@
   [20] Tablet & layar sentuh
   [21] Sidebar desktop, tablet, HP 
   [22] Animasi
-  [23] Kasir: ukuran ringkas & responsif (paling bawah)
+  [23] Kasir: ukuran ringkas & responsif 
+  [24] Transaksi satu layar & popup (paling bawah)
 ========================================================= */
 @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 
@@ -1980,4 +1981,23 @@ canvas {
   #kasir .kasir-top-grid, #kasir .rek-grid { grid-template-columns: minmax(0, 1fr); }
   #kasir .qris-top-head, #kasir .sesi-panel-head, #kasir .sesi-detail-row { flex-wrap: wrap; gap: 8px; }
   #kasir .struk-actions, #kasir .struk-footer { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+}
+
+/* ##########  [24] TRANSAKSI SATU LAYAR & POPUP  ########## */
+#kasir .kasir-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; }
+#kasir .riwayat-sesi-wrap { max-height: 300px; overflow-y: auto; margin: 0; padding: 0; border: 0; }
+#kasir .riwayat-sesi-wrap:empty::after { content: "Belum ada riwayat transaksi."; color: var(--muted); font-size: 13px; }
+#kasir #trx-modal { z-index: 200; }
+#kasir .trx-dialog { width: min(860px, 100%); max-width: 860px; max-height: 92vh; max-height: 92dvh; overflow-y: auto; }
+#kasir form#fk { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 14px; padding: 16px; }
+#kasir .trx-kiri { display: flex; flex-direction: column; gap: 10px; }
+#kasir .trx-tabel { max-height: 250px; overflow: auto; margin-top: 6px; border: 1px solid var(--line); border-radius: 10px; }
+#kasir .trx-tabel th, #kasir .trx-tabel td { padding: 8px 10px; font-size: 13px; }
+#kasir .trx-tabel tr { cursor: pointer; }
+#kasir .trx-tabel tr.on { background: var(--ac-soft); }
+#kasir .trx-tabel td button { padding: 0; background: none; border: 0; box-shadow: none; color: inherit; font-weight: 700; text-align: left; white-space: normal; }
+#kasir .trx-rinci { grid-column: 1 / -1; }
+#kasir #ok { width: 100%; }
+@media (max-width: 700px) {
+  #kasir .kasir-grid, #kasir form#fk { grid-template-columns: minmax(0, 1fr); }
 }
