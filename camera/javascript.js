@@ -1153,7 +1153,7 @@ function rekamLive(tundaMs, hasil) {
         hasil.bingkai.push(kecil.toDataURL('image/jpeg', .9));
         selesai(new Blob(data, { type: mime })); };
       rec.start();
-      setTimeout(() => rec.stop(), 6000);
+      setTimeout(() => rec.stop(), 5000);
     } catch (err) { gagal(err); }
   }, tundaMs));
 }
@@ -1180,7 +1180,7 @@ async function buatVideoSemuaFrame() {
     const kelompok = target.slice(awal, awal + 3);
     const bingkai = await Promise.all(kelompok.map(muatGambarFrame));
     const rekaman = kelompok.map((idx, j) => {
-      const total = Math.min(12, Math.max(6, foto.length * 2)), asli = slotMap.slice();
+      const total = 15, asli = slotMap.slice();
       const urut = foto.map((_, i) => i).sort(() => Math.random() - .5);
       const varian = Array.from({ length: total }, (_, k) => {
         slotMap = Array.from({ length: totalPose(sesi.frames[idx]) }, (_, s) => urut[(k + s) % urut.length]);
@@ -1206,7 +1206,7 @@ async function buatVideoSemuaFrame() {
         g.globalAlpha = 1;
       };
       lukis();
-      const rec = new MediaRecorder(c.captureStream(30), { mimeType: mime, videoBitsPerSecond: 4000000 });
+      const rec = new MediaRecorder(c.captureStream(30), { mimeType: mime, videoBitsPerSecond: 3500000 });
       const data = [], timer = setInterval(lukis, 33);
       rec.ondataavailable = e => data.push(e.data);
       const selesai = new Promise(r => rec.onstop = r);
@@ -1219,14 +1219,14 @@ async function buatVideoSemuaFrame() {
   return hasil;
 }
 
-/* Bingkai gerak dibagi rata 3 dtk, bingkai terakhir ditahan 3 dtk */
+/* Bingkai gerak dibagi rata 3 dtk, bingkai terakhir ditahan 2 dtk */
 function aturDurasiGif(b) {
   const posisiJeda = [];
   for (let i = 0; i < b.length - 7; i++)
     if (b[i] === 0x21 && b[i + 1] === 0xF9 && b[i + 2] === 4 && b[i + 7] === 0) posisiJeda.push(i + 4);
   const gerak = posisiJeda.length - 1;
   posisiJeda.forEach((p, k) => {
-    const cs = k < gerak ? Math.round((k + 1) * 300 / gerak) - Math.round(k * 300 / gerak) : 300;
+    const cs = k < gerak ? Math.round((k + 1) * 300 / gerak) - Math.round(k * 300 / gerak) : 200;
     b[p] = cs & 255; b[p + 1] = cs >> 8;
   });
   return new Blob([b], { type: 'image/gif' });
@@ -1297,7 +1297,6 @@ async function simpan(paksa) {
       muat(`Menyimpan foto live ${i + 1} dari ${foto.length}…`, 45 + i / foto.length * 30);
       const mp4 = await foto[i].live;
       if (!mp4) continue;
-      await kirim(`live_${i + 1}`, mp4);
       try { await kirim(`live_${i + 1}`, await buatGifLive(foto[i].hasilLive.bingkai)); }
       catch (err) { gagal.push(`GIF ${i + 1}: ${err.message}`); }
     }
