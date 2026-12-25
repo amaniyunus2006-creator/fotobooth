@@ -1122,11 +1122,11 @@ function rekamLive(tundaMs, hasil) {
       const lukis = () => {
         const t = performance.now() - t0;
         g.filter = efek;
-        if (t < 3000 || !hasil.foto) {            // bagian bergerak
+        if (t < 2600 || !hasil.foto) {            // bagian bergerak
           g.save(); g.translate(c.width, 0); g.scale(-1, 1);
           g.drawImage(v, 0, 0, c.width, c.height); g.restore();
         } else {                                  // memudar + zoom ke foto diam
-          const p = Math.min(1, (t - 3000) / 600), z = 1.08 - .08 * p;
+          const p = Math.min(1, (t - 2600) / 400), z = 1.08 - .08 * p;
           g.globalAlpha = p < 1 ? .2 : 1;
           g.drawImage(hasil.foto.c, c.width * (1 - z) / 2, c.height * (1 - z) / 2, c.width * z, c.height * z);
           g.globalAlpha = 1;
@@ -1138,7 +1138,7 @@ function rekamLive(tundaMs, hasil) {
       hasil.bingkai = [];
       const potret = () => {
         const t = performance.now() - t0;
-        if (t > 3600 || t < hasil.bingkai.length * 70) return;
+        if (t > 3000 || t < hasil.bingkai.length * 70) return;
         gk.drawImage(c, 0, 0, kecil.width, kecil.height);
         hasil.bingkai.push(kecil.toDataURL('image/jpeg', .9));
       };
@@ -1147,9 +1147,13 @@ function rekamLive(tundaMs, hasil) {
       const rec = new MediaRecorder(c.captureStream(30), { mimeType: mime, videoBitsPerSecond: 6000000 });
       const data = [], timer = setInterval(() => { lukis(); potret(); }, 33);
       rec.ondataavailable = e => data.push(e.data);
-      rec.onstop = () => { clearInterval(timer); selesai(new Blob(data, { type: mime })); };
+      rec.onstop = () => {
+        clearInterval(timer);
+        gk.drawImage(c, 0, 0, kecil.width, kecil.height);   // bingkai terakhir = foto diam
+        hasil.bingkai.push(kecil.toDataURL('image/jpeg', .9));
+        selesai(new Blob(data, { type: mime })); };
       rec.start();
-      setTimeout(() => rec.stop(), 4200);
+      setTimeout(() => rec.stop(), 6000);
     } catch (err) { gagal(err); }
   }, tundaMs));
 }
@@ -1215,6 +1219,19 @@ async function buatVideoSemuaFrame() {
   return hasil;
 }
 
+/* Bingkai gerak dibagi rata 3 dtk, bingkai terakhir ditahan 3 dtk */
+function aturDurasiGif(b) {
+  const posisiJeda = [];
+  for (let i = 0; i < b.length - 7; i++)
+    if (b[i] === 0x21 && b[i + 1] === 0xF9 && b[i + 2] === 4 && b[i + 7] === 0) posisiJeda.push(i + 4);
+  const gerak = posisiJeda.length - 1;
+  posisiJeda.forEach((p, k) => {
+    const cs = k < gerak ? Math.round((k + 1) * 300 / gerak) - Math.round(k * 300 / gerak) : 300;
+    b[p] = cs & 255; b[p + 1] = cs >> 8;
+  });
+  return new Blob([b], { type: 'image/gif' });
+}
+
 /* GIF foto live; otomatis diperkecil bila melewati batas server */
 async function buatGifLive(bingkai, lebar = 560) {
   if (!window.gifshot) throw new Error('gifshot belum dimuat');
@@ -1224,7 +1241,7 @@ async function buatGifLive(bingkai, lebar = 560) {
       interval: .07, sampleInterval: 6, numWorkers: 4 },
     o => o.error ? no(new Error(o.errorMsg)) : ok(o.image)));
   if (url.length > 14e6 && lebar > 300) return buatGifLive(bingkai, Math.round(lebar * .75));
-  return (await fetch(url)).blob();
+  return aturDurasiGif(new Uint8Array(await (await fetch(url)).arrayBuffer()));
 }
 
 const keBase64 = blob => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result.split(',')[1]); r.onerror = rej; r.readAsDataURL(blob); });
