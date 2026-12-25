@@ -445,61 +445,87 @@ function anSisa(t) {
 }
 const anTimer = s => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
-function anTersaring() {
+const AN_IKON = {
+  mata: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  cetak: '<path d="M6 9V3h12v6M6 18H4a1 1 0 0 1-1-1v-7h18v7a1 1 0 0 1-1 1h-2"/><path d="M6 14h12v7H6z"/>',
+  telepon: '<path d="M5 3h4l2 5-3 2a12 12 0 0 0 6 6l2-3 5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2z"/>',
+  jeda: '<path d="M8 5v14M16 5v14"/>',
+  stop: '<rect x="5" y="5" width="14" height="14" rx="2"/>',
+  void: '<circle cx="12" cy="12" r="9"/><path d="M6 6l12 12"/>',
+  sampah: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/>',
+  jam: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  selesai: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/>',
+  paket: '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/>'
+};
+const anIkon = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${AN_IKON[n]}</svg>`;
+const anCocokTab = (t, tab) => tab === 'semua' || anStatus(t) === tab || (tab === 'selesai' && anStatus(t) === 'expired');
+
+function anDasar() {
   const dari = $('#an-dari')?.value, sampai = $('#an-sampai')?.value;
   const cari = ($('#an-cari')?.value || '').trim().toLowerCase();
   return antrean.filter(t => {
     if (cari && ![t.nama_pelanggan, t.kode_sesi, t.id_transaksi, t.nama_paket].some(v => String(v ?? '').toLowerCase().includes(cari))) return false;
-    const s = anStatus(t);
-    if (antreanTab !== 'semua' && s !== antreanTab && !(antreanTab === 'selesai' && s === 'expired')) return false;
     const d = anDibuat(t);
-    if (!d) return true;
-    return (!dari || anTanggal(d) >= dari) && (!sampai || anTanggal(d) <= sampai);
+    return !d || ((!dari || anTanggal(d) >= dari) && (!sampai || anTanggal(d) <= sampai));
   });
 }
+const anTersaring = () => anDasar().filter(t => anCocokTab(t, antreanTab));
 
 function anRender() {
   const body = $('#an-body');
   if (!body) return;
-  const list = anTersaring();
+  const dasar = anDasar(), list = anTersaring();
   const label = { aktif: ['hijau', 'Aktif'], menunggu: ['kuning', 'Menunggu'], selesai: ['hijau', 'Selesai'], expired: ['merah', 'Dihentikan'], batal: ['merah', 'Batal'] };
+
+  document.querySelectorAll('#antrean [data-tab]').forEach(x =>
+    x.querySelector('span').textContent = `(${dasar.filter(t => anCocokTab(t, x.dataset.tab)).length})`);
+  const baris = localStorage.getItem('ay_antrean_view') === 'list';
+  body.classList.toggle('baris', baris);
+  document.querySelectorAll('#antrean [data-view]').forEach(x => x.classList.toggle('on', (x.dataset.view === 'list') === baris));
 
   body.innerHTML = list.map(t => {
     const id = String(t.id_transaksi), s = anStatus(t), [warna, teks] = label[s] || ['', s];
     const tutup = ['selesai', 'expired', 'batal'].includes(s);
-    const file = antreanFile.get(id);
-    const tombol = (aksi, isi, kelas = '', mati = false) =>
-      `<button type="button" class="${kelas}" data-an="${aksi}" data-id="${esc(id)}" ${mati ? 'disabled' : ''}>${isi}</button>`;
-    return `<tr>
-      <td class="an-cek"><input type="checkbox" aria-label="Pilih ${esc(t.nama_pelanggan)}" data-pilih="${esc(id)}" ${antreanPilih.has(id) ? 'checked' : ''}></td>
-      <td class="an-nama">${esc(t.nama_pelanggan)}</td>
-      <td data-label="Kode sesi">${esc(t.kode_sesi)}</td>
-      <td data-label="ID transaksi">${esc(id)}</td>
-      <td data-label="Paket">${esc(t.nama_paket)}</td>
-      <td data-label="Mulai">${anJamMenit(anWaktu(t.waktu_mulai))}</td>
-      <td data-label="Selesai">${anJamMenit(antreanSelesai.get(id) || anWaktu(t.waktu_selesai || t.batas_waktu))}</td>
-      <td data-label="Timer"><span class="an-pill ${s === 'aktif' ? 'hijau' : s === 'menunggu' ? 'kuning' : ''}" data-timer="${esc(id)}">⌛ ${anTimer(anSisa(t))}</span></td>
-      <td data-label="Status"><span class="an-status"><span class="an-pill ${warna}">● ${esc(teks)}</span>${s === 'selesai' && antreanSelesai.has(id) ? `<span class="an-pill kuning" data-48="${esc(id)}" title="Hitung mundur 48 jam">${anTeks48(id)}</span>` : ''}</span></td>
-      <td class="an-sel-aksi"><div class="an-aksi">
-        ${tombol('file', '👁 Buka File', '', !file)}
-        ${tombol('struk', '🖨 Cetak Struk')}
-        ${tombol('aktif', '📞 Panggil', 'an-primary', tutup)}
-        ${tombol('menunggu', '⏸ Jeda', 'an-yellow', tutup)}
-        ${tombol('expired', '⏹ Hentikan', 'an-red', tutup)}
-        ${me.role === 'admin' ? tombol('batal', '⊘ Void', '', s === 'batal') : ''}
-        ${me.role === 'admin' ? tombol('hapus1', '🗑 Hapus', 'an-outline-red') : ''}
-      </div></td>
-    </tr>`;
-  }).join('') || '<tr><td colspan="10" class="an-kosong">Tidak ada antrean.</td></tr>';
+    const tombol = (aksi, ikon, isi, kelas = '', mati = false) =>
+      `<button type="button" class="${kelas}" data-an="${aksi}" data-id="${esc(id)}" ${mati ? 'disabled' : ''}>${anIkon(ikon)}${isi}</button>`;
+    const admin = me.role === 'admin';
+    return `<article class="an-kartu">
+      <div class="an-atas">
+        <input type="checkbox" data-pilih="${esc(id)}" aria-label="Pilih ${esc(t.nama_pelanggan)}" ${antreanPilih.has(id) ? 'checked' : ''}>
+        <span class="an-pill">KODE SESI: ${esc(t.kode_sesi)}</span>
+      </div>
+      <div class="an-info">
+        <h3>${esc(t.nama_pelanggan)}</h3>
+        <span class="an-pill">ID Transaksi: ${esc(id)}</span>
+        <span class="an-pill ungu">${anIkon('paket')}Paket: ${esc(t.nama_paket)}</span>
+      </div>
+      <div class="an-dua an-waktu">
+        <div><small>${anIkon('jam')}Mulai</small><b>${anJamMenit(anWaktu(t.waktu_mulai))}</b></div>
+        <div><small>${anIkon('selesai')}Selesai</small><b>${anJamMenit(antreanSelesai.get(id) || anWaktu(t.waktu_selesai || t.batas_waktu))}</b></div>
+      </div>
+      <div class="an-dua an-stat">
+        <div><small>Status</small><span class="an-pill" data-timer="${esc(id)}">⌛ ${anTimer(anSisa(t))}</span></div>
+        <div><span class="an-pill ${warna}">● ${esc(teks)}</span>${s === 'selesai' && antreanSelesai.has(id) ? `<span class="an-pill kuning" data-48="${esc(id)}" title="Hitung mundur 48 jam">${anTeks48(id)}</span>` : ''}</div>
+      </div>
+      <div class="an-aksi">
+        ${tombol('file', 'mata', 'Buka File', '', !antreanFile.has(id))}
+        ${tombol('struk', 'cetak', 'Cetak Struk')}
+        ${tombol('aktif', 'telepon', 'Panggil', 'an-primary', tutup)}
+        ${tombol('menunggu', 'jeda', 'Jeda', 'an-yellow', tutup)}
+        ${tombol('expired', 'stop', 'Hentikan', 'an-red', tutup)}
+        ${admin ? tombol('batal', 'void', 'Void', '', s === 'batal') : ''}
+        ${admin ? tombol('hapus1', 'sampah', 'Hapus', 'an-outline-red an-lebar') : ''}
+      </div>
+    </article>`;
+  }).join('') || '<p>Tidak ada antrean.</p>';
   anInfoPilih();
 }
 
 function anInfoPilih() {
   const list = anTersaring(), n = list.filter(t => antreanPilih.has(String(t.id_transaksi))).length;
-  const semua = $('#an-semua'), hapus = $('#an-hapus'), massal = $('#an-massal');
+  const semua = $('#an-semua'), hapus = $('#an-hapus');
   if (semua) semua.checked = list.length > 0 && n === list.length;
-  if (hapus) hapus.disabled = !n || me.role !== 'admin';
-  if (massal) massal.disabled = !n;
+  if (hapus) hapus.hidden = me.role !== 'admin';
 }
 
 async function anAmbil() {
@@ -567,6 +593,11 @@ function anUbah(e) {
 async function anKlik(e) {
   const b = e.target.closest('button');
   if (!b || b.disabled) return;
+  if (b.dataset.view) {
+    localStorage.setItem('ay_antrean_view', b.dataset.view);
+    anRender();
+    return;
+  }
   if (b.dataset.tab) {
     antreanTab = b.dataset.tab;
     antreanPilih.clear();
@@ -578,7 +609,9 @@ async function anKlik(e) {
   const t = antrean.find(x => String(x.id_transaksi) === id);
   const dipilih = anTersaring().filter(x => antreanPilih.has(String(x.id_transaksi)));
 
-  if (aksi === 'tambah') {
+  if ((aksi === 'hapus' || aksi === 'massal') && !dipilih.length) {
+    alert('Centang antrean terlebih dahulu.');
+  } else if (aksi === 'tambah') {
     await buka('kasir');
     bukaModalTrx();
   } else if (aksi === 'massal') {
@@ -590,7 +623,7 @@ async function anKlik(e) {
   } else if (aksi === 'hapus' || aksi === 'hapus1') {
     b.disabled = true; // cegah klik ganda
     try { await anHapus(aksi === 'hapus' ? dipilih : [t]); }
-    finally { b.disabled = false; anInfoPilih(); }
+    finally { b.disabled = false; }
   } else if (t) {
     const nama = { aktif: 'Panggil', menunggu: 'Jeda', expired: 'Hentikan', batal: 'Void' }[aksi];
     if (!confirm(`${nama} sesi ${t.kode_sesi} (${t.nama_pelanggan})?`)) return;
