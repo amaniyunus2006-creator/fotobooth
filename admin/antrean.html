@@ -1,102 +1,89 @@
 <section id="antrean" class="card scroll">
 <style>
-#antrean .an-head,#antrean .an-bar{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center}
-#antrean h2{margin:0}
+#antrean{container-type:inline-size;min-width:0;color:#232636}
+#antrean h2{margin:0;font-size:20px}
+#antrean h3{margin:0;font-size:18px}
+#antrean svg{width:15px;height:15px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#antrean .an-head,#antrean .an-bar,#antrean .an-group,#antrean .an-atas{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
 #antrean .an-head p{margin:4px 0 0;color:#6b7080;font-size:13px}
-#antrean .an-group{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-#antrean button{display:inline-flex;align-items:center;gap:6px;width:auto;margin:0;padding:6px 12px;border:1px solid #e2e4ec;border-radius:8px;background:#fff;color:#232636;font-family:inherit;font-weight:600;font-size:12.5px;line-height:1.3;box-shadow:none;cursor:pointer}
-#antrean button:disabled{opacity:.4;cursor:not-allowed}
+#antrean button{display:inline-flex;align-items:center;justify-content:center;gap:6px;width:auto;margin:0;padding:9px 14px;border:1px solid #e2e4ec;border-radius:9px;background:#fff;color:#232636;font-family:inherit;font-weight:600;font-size:12.5px;box-shadow:none;cursor:pointer}
+#antrean button:disabled{opacity:.45;cursor:not-allowed}
 #antrean button.an-primary{background:#5b3df5;border-color:#5b3df5;color:#fff}
 #antrean button.an-outline-red{color:#e5383b;border-color:#f3b4b5}
-#antrean button.an-yellow{background:#fbbf12;border-color:#fbbf12;color:#3d2e00}
-#antrean button.an-red{background:#ef4444;border-color:#ef4444;color:#fff}
-#antrean .an-head button{padding:9px 14px}
-#antrean .an-bar{margin:18px 0 14px}
-#antrean .an-tabs{display:flex;flex-wrap:wrap;gap:4px}
-#antrean .an-tabs button{border:0;border-bottom:2px solid transparent;border-radius:0;background:none;color:#6b7080;padding:8px 12px}
+#antrean button.an-yellow{background:#fde08a;border-color:#fde08a;color:#6b4e00}
+#antrean button.an-red{background:#fbb4b4;border-color:#fbb4b4;color:#a31616}
+#antrean button:focus-visible,#antrean input:focus-visible{outline:2px solid #5b3df5;outline-offset:2px}
+#antrean .an-tabs{display:flex;gap:6px;overflow-x:auto;margin:16px 0 12px;border-bottom:1px solid #e8e9f0}
+#antrean .an-tabs button{flex:none;border:0;border-bottom:2px solid transparent;border-radius:0;background:none;color:#6b7080}
 #antrean .an-tabs button.on{color:#5b3df5;border-bottom-color:#5b3df5}
-#antrean .an-bar input{width:auto;margin:0;padding:7px 10px;border:1px solid #e2e4ec;border-radius:8px;background:#fff;color:#232636}
-#antrean .an-scroll{overflow-x:auto}
-#antrean table{width:100%;border-collapse:separate;border-spacing:0 8px;background:none}
-#antrean th{padding:10px 12px;text-align:left;font-size:11px;text-transform:uppercase;color:#6b7080;background:#f7f8fb}
-#antrean td{padding:10px 12px;font-size:13px;background:#fff;color:#232636;border-block:1px solid #e8e9f0;vertical-align:middle}
-#antrean td:first-child{border-left:1px solid #e8e9f0;border-radius:10px 0 0 10px}
-#antrean td:last-child{border-right:1px solid #e8e9f0;border-radius:0 10px 10px 0}
-#antrean input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:#5b3df5}
-#antrean .an-aksi{display:grid;grid-template-columns:repeat(3,max-content);gap:6px}
-#antrean .an-pill{display:inline-block;padding:3px 10px;border-radius:99px;border:1px solid #e2e4ec;background:#f5f6f9;font-size:12px;white-space:nowrap;font-variant-numeric:tabular-nums}
+#antrean .an-view button{padding:8px}
+#antrean .an-view button.on{background:#efebff;color:#5b3df5}
+#antrean .an-bar input{width:auto;min-width:0;margin:0;padding:8px 12px;border:1px solid #e2e4ec;border-radius:9px;background:#fff;color:#232636}
+#antrean input[type=checkbox]{width:17px;height:17px;margin:0;padding:0;accent-color:#5b3df5}
+#antrean .an-semua{display:flex;gap:6px;align-items:center;margin:0;font-size:12.5px}
+#antrean .an-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:14px;margin-top:14px}
+#antrean .an-kartu{display:flex;flex-direction:column;gap:12px;min-width:0;padding:14px;border:1px solid #e8e9f0;border-radius:14px;background:#fff}
+#antrean .an-kartu:has(:checked){border-color:#5b3df5}
+#antrean .an-info{display:flex;flex-direction:column;align-items:flex-start;gap:8px;overflow-wrap:anywhere}
+#antrean .an-pill{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border:1px solid #e8e9f0;border-radius:99px;background:#f7f8fb;font-size:11.5px;font-variant-numeric:tabular-nums}
+#antrean .an-pill.ungu{background:#f1eeff;border-color:#e2dbff;color:#4527c9}
 #antrean .an-pill.hijau{background:#e9fbf0;border-color:#bdecd0;color:#128a45}
 #antrean .an-pill.kuning{background:#fff7dd;border-color:#fbe3a0;color:#96660a}
 #antrean .an-pill.merah{background:#fdecec;border-color:#f6c4c4;color:#c02a2a}
-#antrean{container-type:inline-size;min-width:0}
-#antrean .an-bar input[type=search]{flex:1 1 220px;min-width:0}
-#antrean .an-status{display:inline-flex;flex-wrap:wrap;gap:4px}
-#antrean td{overflow-wrap:anywhere}
-#antrean .an-aksi{grid-template-columns:repeat(2,max-content)}
-#antrean button:focus-visible,#antrean input:focus-visible{outline:2px solid #5b3df5;outline-offset:2px}
-/* Layar sedang dan HP: setiap baris jadi kartu */
-@container (max-width:1150px){
-#antrean table,#antrean tbody{display:block}
-#antrean thead,#antrean thead tr{display:block}
-#antrean th{display:none}
-#antrean th:first-child{display:flex;gap:8px;align-items:center;border-radius:8px}
-#antrean th:first-child::after{content:"Pilih semua"}
-#antrean tbody{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:10px;margin-top:10px}
-#antrean tbody tr{display:grid;grid-template-columns:1fr 1fr;align-content:start;gap:10px;padding:12px;border:1px solid #e8e9f0;border-radius:12px;background:#fff}
-#antrean tbody td,#antrean td:first-child,#antrean td:last-child{display:block;min-width:0;padding:0;border:0;border-radius:0}
-#antrean td[data-label]::before{content:attr(data-label);display:block;font-size:11px;color:#6b7080;margin-bottom:2px}
-#antrean td.an-nama{order:-1;font-weight:700;font-size:15px}
-#antrean td.an-cek{order:-2;grid-column:1/-1}
-#antrean td.an-sel-aksi,#antrean td.an-kosong{grid-column:1/-1}
-#antrean .an-aksi{grid-template-columns:repeat(2,minmax(0,1fr))}
-#antrean .an-aksi button{justify-content:center;min-height:40px}
+#antrean .an-dua{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#antrean .an-dua>div{display:flex;flex-direction:column;align-items:flex-start;gap:5px}
+#antrean .an-waktu{padding-top:12px;border-top:1px solid #eef0f5}
+#antrean small{display:flex;align-items:center;gap:5px;color:#6b7080;font-size:12px}
+#antrean .an-aksi{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:auto}
+#antrean .an-aksi .an-lebar{grid-column:1/-1}
+#antrean .an-list.baris{grid-template-columns:1fr}
+@container (min-width:900px){
+#antrean .baris .an-kartu{display:grid;grid-template-columns:170px minmax(0,1.3fr) minmax(0,1fr) minmax(0,1.2fr) 250px;align-items:center}
+#antrean .baris .an-atas{flex-direction:column;align-items:flex-start}
+#antrean .baris .an-waktu{border:0;padding:0}
 }
 @container (max-width:560px){
 #antrean .an-head .an-group,#antrean .an-bar .an-group{width:100%}
-#antrean .an-head button{flex:1 1 140px;justify-content:center}
-#antrean .an-tabs{flex-wrap:nowrap;overflow-x:auto;width:100%}
-#antrean .an-tabs button{flex:none}
-#antrean .an-bar input[type=date]{flex:1;min-width:0}
-#antrean .an-bar input[type=search]{flex-basis:100%}
+#antrean .an-head button{flex:1 1 140px}
+#antrean .an-bar input[type=date]{flex:1}
+#antrean .an-bar input[type=search]{flex:1 1 100%}
+#antrean .an-aksi button{min-height:40px}
 }
 </style>
 
 <div class="an-head">
   <div>
-    <h2>Antrean</h2>
-    <p>Manajemen sesi, waktu foto, dan cetak struk</p>
+    <h2>Antrean Sesi Foto</h2>
+    <p>Kelola sesi foto, timer mundur, dan cetak struk</p>
   </div>
   <div class="an-group">
     <button type="button" class="an-primary" data-an="tambah">+ Tambah Antrean</button>
-    <button type="button" class="an-outline-red" data-an="hapus" id="an-hapus" disabled>🗑 Hapus Antrean</button>
-    <button type="button" data-an="massal" id="an-massal" disabled>🖨 Cetak Struk Massal</button>
+    <button type="button" class="an-outline-red" data-an="hapus" id="an-hapus"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>Hapus Antrean</button>
+    <button type="button" data-an="massal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9V3h12v6M6 18H3v-8h18v8h-3M6 14h12v7H6z"/></svg>Cetak Struk Massal</button>
   </div>
+</div>
+
+<div class="an-tabs">
+  <button type="button" class="on" data-tab="semua">Semua Sesi <span></span></button>
+  <button type="button" data-tab="menunggu">Menunggu <span></span></button>
+  <button type="button" data-tab="aktif">Aktif <span></span></button>
+  <button type="button" data-tab="selesai">Selesai <span></span></button>
+  <button type="button" data-tab="batal">Batal <span></span></button>
 </div>
 
 <div class="an-bar">
-  <div class="an-tabs">
-    <button type="button" class="on" data-tab="semua">Semua Sesi</button>
-    <button type="button" data-tab="menunggu">Menunggu</button>
-    <button type="button" data-tab="aktif">Aktif</button>
-    <button type="button" data-tab="selesai">Selesai</button>
-    <button type="button" data-tab="batal">Batal</button>
+  <div class="an-group an-view">
+    <button type="button" data-view="grid" aria-label="Tampilan kotak"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg></button>
+    <button type="button" data-view="list" aria-label="Tampilan daftar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg></button>
+    <label class="an-semua"><input type="checkbox" id="an-semua">Pilih semua</label>
   </div>
   <div class="an-group">
-    <input type="search" id="an-cari" placeholder="Cari nama, kode, ID, atau paket" aria-label="Cari antrean">
     <input type="date" id="an-dari" aria-label="Dari tanggal">
-    <span>s/d</span>
+    <span>To</span>
     <input type="date" id="an-sampai" aria-label="Sampai tanggal">
+    <input type="search" id="an-cari" placeholder="Cari nama atau kode sesi..." aria-label="Cari antrean">
   </div>
 </div>
 
-<div class="an-scroll">
-  <table>
-    <thead><tr>
-      <th><input type="checkbox" id="an-semua" aria-label="Pilih semua"></th>
-      <th>Nama Pelanggan</th><th>Kode Sesi</th><th>ID Transaksi</th><th>Nama Paket</th><th>Mulai</th><th>Selesai</th>
-      <th>Waktu Berjalan<br>Mundur (Timer)</th><th>Status Sesi</th><th>Aksi</th>
-    </tr></thead>
-    <tbody id="an-body"><tr><td colspan="10" class="an-kosong">Memuat…</td></tr></tbody>
-  </table>
-</div>
+<div class="an-list" id="an-body"><p>Memuat…</p></div>
 </section>
