@@ -134,22 +134,18 @@
           <option value="debit">Debit</option>
         </select>
       </div>
-        </div>
-        <div class="trx-paket">
-          <span class="label">Pilih Paket / Frame</span>
-          <select id="pp" name="nama_paket" hidden></select>
-          <div class="trx-tabel">
-            <table>
-              <thead><tr><th>Paket / Frame</th><th>Cetak ekstra</th><th>Harga</th></tr></thead>
-              <tbody id="trx-daftar"></tbody>
-            </table>
-          </div>
-        </div>
         <div class="trx-rinci">
         <div class="kasir-summary">
           <div class="rincian-row">
             <span class="label">Total Tagihan</span>
             <div class="besar rincian-total-val" id="total">Rp0</div>
+          </div>
+          <div class="rincian-row">
+            <label class="label" for="f-diskon">Potongan / Diskon</label>
+            <div class="diskon-box">
+              <select id="f-diskon-jenis" aria-label="Jenis diskon"><option value="rp">Rp</option><option value="persen">%</option></select>
+              <input id="f-diskon" type="number" inputmode="numeric" min="0" placeholder="0">
+            </div>
           </div>
           <div class="rincian-row" id="row-uang-bayar">
             <label class="label" for="f-uang">Uang Diterima</label>
@@ -165,6 +161,21 @@
         </div>
         <p id="cepat" class="chip-row"></p>
         <button id="ok" type="submit"><svg><use href="#i-dompet"/></svg> <span>Terima Pembayaran</span></button>
+        </div>
+        </div>
+        <div class="trx-paket">
+          <span class="label">Pilih Paket / Frame</span>
+          <select id="pp" name="nama_paket" hidden></select>
+          <div class="trx-cari">
+            <input id="f-cari" type="search" placeholder="Cari frame atau harga" aria-label="Cari frame" oninput="tampilDaftarPaket()" onkeydown="if (event.key === 'Enter') event.preventDefault()">
+            <button type="button" id="btn-urut" onclick="gantiUrutan()">⇅ A-Z</button>
+          </div>
+          <div class="trx-tabel">
+            <table>
+              <thead><tr><th>Paket / Frame</th><th>Cetak ekstra</th><th>Harga</th></tr></thead>
+              <tbody id="trx-daftar"></tbody>
+            </table>
+          </div>
         </div>
       </form>
     </div>
