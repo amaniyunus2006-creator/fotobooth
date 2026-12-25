@@ -1,64 +1,13 @@
-<!-- Tombol Hamburger (hanya tampil di HP) -->
-<button type="button" id="nav-toggle" class="nav-toggle" aria-label="Buka menu">
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
-    <line x1="3" y1="6" x2="21" y2="6"/>
-    <line x1="3" y1="12" x2="21" y2="12"/>
-    <line x1="3" y1="18" x2="21" y2="18"/>
-  </svg>
-</button>
-
-<!-- Latar gelap saat sidebar terbuka di HP -->
-<div id="nav-backdrop" class="nav-backdrop"></div>
-
-<div class="sidebar-inner">
-  <!-- Brand / Logo -->
-  <div class="sidebar-brand">
-    <div class="brand-logo">
-      <img src="../img/logo_1.png" alt="Logo AY Studio">
-    </div>
-    <div class="brand-text">
-      <h3 id="nav-nama">AY Studio</h3>
-      <small id="nav-role" class="role-badge">Admin</small>
-    </div>
-    <button type="button" id="nav-close" class="nav-close" aria-label="Tutup menu">✕</button>
+<button type="button" id="nav-toggle" aria-label="Buka menu">☰</button>
+<div id="nav-backdrop"></div>
+<div id="nav-panel">
+  <div id="nav-brand">
+    <!-- Punya logo? ganti span ini dengan <img src="../logo.png" alt=""> -->
+    <span id="nav-logo">AY</span>
+    <strong id="nav-nama"></strong>
   </div>
-
-  <!-- Label Kategori -->
-  <div class="nav-section-label">MENU UTAMA</div>
-
-  <!-- Daftar Menu Dinamis -->
-  <div id="nav-menu" class="nav-menu"></div>
-
-  <!-- Footer -->
-  <div class="nav-footer">
-    <div class="nav-divider"></div>
-
-    <a id="nav-booth" class="nav-item nav-link-booth" target="_blank">
-      <span class="nav-icon">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <rect x="2" y="3" width="20" height="14" rx="2" ry="2"/>
-          <line x1="8" y1="21" x2="16" y2="21"/>
-          <line x1="12" y1="17" x2="12" y2="21"/>
-        </svg>
-      </span>
-      <span class="nav-label">Buka layar booth</span>
-      <span class="nav-ext-icon">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <line x1="7" y1="17" x2="17" y2="7"/>
-          <polyline points="7 7 17 7 17 17"/>
-        </svg>
-      </span>
-    </a>
-
-    <button type="button" id="nav-keluar" class="nav-item nav-btn-keluar">
-      <span class="nav-icon">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
-          <polyline points="16 17 21 12 16 7"/>
-          <line x1="21" y1="12" x2="9" y2="12"/>
-        </svg>
-      </span>
-      <span class="nav-label">Keluar</span>
-    </button>
-  </div>
+  <small id="nav-role"></small>
+  <div id="nav-menu"></div>
+  <a id="nav-booth" target="_blank"></a>
+  <button type="button" id="nav-keluar"></button>
 </div>
