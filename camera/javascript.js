@@ -1132,10 +1132,20 @@ function rekamLive(tundaMs, hasil) {
           g.globalAlpha = 1;
         }
       };
+      const kecil = document.createElement('canvas');
+      kecil.width = 560; kecil.height = Math.round(560 * c.height / c.width);
+      const gk = kecil.getContext('2d');
+      hasil.bingkai = [];
+      const potret = () => {
+        const t = performance.now() - t0;
+        if (t > 3600 || t < hasil.bingkai.length * 70) return;
+        gk.drawImage(c, 0, 0, kecil.width, kecil.height);
+        hasil.bingkai.push(kecil.toDataURL('image/jpeg', .9));
+      };
       lukis();
       const mime = ['video/mp4', 'video/webm'].find(m => MediaRecorder.isTypeSupported(m));
       const rec = new MediaRecorder(c.captureStream(30), { mimeType: mime, videoBitsPerSecond: 6000000 });
-      const data = [], timer = setInterval(lukis, 33);
+      const data = [], timer = setInterval(() => { lukis(); potret(); }, 33);
       rec.ondataavailable = e => data.push(e.data);
       rec.onstop = () => { clearInterval(timer); selesai(new Blob(data, { type: mime })); };
       rec.start();
@@ -1153,40 +1163,68 @@ jepret = async () => {
   const live = rekamLive(Math.max(0, detik * 1000 - 1350), hasil).catch(err => { console.error('Foto live gagal:', err); return null; });
   await jepretAsli();
   const baru = foto.find(f => !lama.has(f));
-  if (baru) { hasil.foto = baru; baru.live = live; }
+  if (baru) { hasil.foto = baru; baru.live = live; baru.hasilLive = hasil; }
 };
 
-/* Video: foto raw bergantian dengan urutan acak */
-async function buatVideoBingkai() {
-  if (!window.MediaRecorder || !foto.length) return null;
-  const total = Math.min(16, Math.max(6, foto.length * 2)), urutan = [];
-  while (urutan.length < total) {
-    const acak = foto.map(f => f.c).sort(() => Math.random() - .5);
-    if (acak.length > 1 && acak[0] === urutan.at(-1)) acak.push(acak.shift()); // tidak kembar berurutan
-    urutan.push(...acak);
-  }
-  urutan.length = total;
-  const c = document.createElement('canvas');
-  c.width = urutan[0].width; c.height = urutan[0].height;
-  const g = c.getContext('2d'), t0 = performance.now();
-  const lukis = () => {
-    const t = (performance.now() - t0) / 1000, k = Math.min(total - 1, Math.floor(t));
-    g.filter = FILTER[filter];
-    g.drawImage(urutan[k], 0, 0, c.width, c.height);
-    g.globalAlpha = Math.max(0, Math.min(1, (t - k - .75) / .25)); // memudar ke foto berikutnya
-    g.drawImage(urutan[Math.min(total - 1, k + 1)], 0, 0, c.width, c.height);
-    g.globalAlpha = 1;
-  };
-  lukis();
+/* Video: foto berganti acak DI DALAM frame, satu video per frame terpilih */
+async function buatVideoSemuaFrame() {
+  if (!window.MediaRecorder || !foto.length) return [];
+  const target = (frameChecklist.length ? frameChecklist : [frameIdx]).slice(0, paketAktif?.qty_cetak || 1);
   const mime = ['video/mp4', 'video/webm'].find(m => MediaRecorder.isTypeSupported(m));
-  const rec = new MediaRecorder(c.captureStream(30), { mimeType: mime, videoBitsPerSecond: 4000000 });
-  const data = [], timer = setInterval(lukis, 33);
-  rec.ondataavailable = e => data.push(e.data);
-  const selesai = new Promise(r => rec.onstop = r);
-  rec.start();
-  await tunggu(total * 1000);
-  rec.stop(); await selesai; clearInterval(timer);
-  return new Blob(data, { type: mime });
+  const hasil = [];
+  for (let awal = 0; awal < target.length; awal += 3) {      // maks. 3 rekaman sekaligus
+    const kelompok = target.slice(awal, awal + 3);
+    const bingkai = await Promise.all(kelompok.map(muatGambarFrame));
+    const rekaman = kelompok.map((idx, j) => {
+      const total = Math.min(12, Math.max(6, foto.length * 2)), asli = slotMap.slice();
+      const urut = foto.map((_, i) => i).sort(() => Math.random() - .5);
+      const varian = Array.from({ length: total }, (_, k) => {
+        slotMap = Array.from({ length: totalPose(sesi.frames[idx]) }, (_, s) => urut[(k + s) % urut.length]);
+        const penuh = document.createElement('canvas');
+        gambarCanvas(penuh, idx, bingkai[j], true);
+        const sk = Math.min(1, 1280 / penuh.height), v = document.createElement('canvas');
+        v.width = Math.round(penuh.width * sk / 2) * 2; v.height = Math.round(penuh.height * sk / 2) * 2;
+        v.getContext('2d').drawImage(penuh, 0, 0, v.width, v.height);
+        return v;
+      });
+      slotMap = asli;
+      return varian;
+    });
+    hasil.push(...await Promise.all(rekaman.map(async varian => {
+      const total = varian.length, c = document.createElement('canvas');
+      c.width = varian[0].width; c.height = varian[0].height;
+      const g = c.getContext('2d'), t0 = performance.now();
+      const lukis = () => {
+        const t = (performance.now() - t0) / 1000, k = Math.min(total - 1, Math.floor(t));
+        g.drawImage(varian[k], 0, 0);
+        g.globalAlpha = Math.max(0, Math.min(1, (t - k - .75) / .25));
+        g.drawImage(varian[Math.min(total - 1, k + 1)], 0, 0);
+        g.globalAlpha = 1;
+      };
+      lukis();
+      const rec = new MediaRecorder(c.captureStream(30), { mimeType: mime, videoBitsPerSecond: 4000000 });
+      const data = [], timer = setInterval(lukis, 33);
+      rec.ondataavailable = e => data.push(e.data);
+      const selesai = new Promise(r => rec.onstop = r);
+      rec.start();
+      await tunggu(total * 1000);
+      rec.stop(); await selesai; clearInterval(timer);
+      return new Blob(data, { type: mime });
+    })));
+  }
+  return hasil;
+}
+
+/* GIF foto live; otomatis diperkecil bila melewati batas server */
+async function buatGifLive(bingkai, lebar = 560) {
+  if (!window.gifshot) throw new Error('gifshot belum dimuat');
+  const uji = new Image(); uji.src = bingkai[0]; await uji.decode();
+  const url = await new Promise((ok, no) => gifshot.createGIF(
+    { images: bingkai, gifWidth: lebar, gifHeight: Math.round(lebar * uji.height / uji.width),
+      interval: .07, sampleInterval: 6, numWorkers: 4 },
+    o => o.error ? no(new Error(o.errorMsg)) : ok(o.image)));
+  if (url.length > 14e6 && lebar > 300) return buatGifLive(bingkai, Math.round(lebar * .75));
+  return (await fetch(url)).blob();
 }
 
 const keBase64 = blob => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result.split(',')[1]); r.onerror = rej; r.readAsDataURL(blob); });
@@ -1240,11 +1278,20 @@ async function simpan(paksa) {
     };
     for (let i = 0; i < foto.length; i++) {
       muat(`Menyimpan foto live ${i + 1} dari ${foto.length}…`, 45 + i / foto.length * 30);
-      await kirim(`live_${i + 1}`, await foto[i].live);
+      const mp4 = await foto[i].live;
+      if (!mp4) continue;
+      await kirim(`live_${i + 1}`, mp4);
+      try { await kirim(`live_${i + 1}`, await buatGifLive(foto[i].hasilLive.bingkai)); }
+      catch (err) { gagal.push(`GIF ${i + 1}: ${err.message}`); }
     }
-    muat('Membuat video foto acak…', 80);
-    try { await kirim('video', await buatVideoBingkai()); }
-    catch (err) { gagal.push(`video: ${err.message}`); }
+    muat('Membuat video di dalam frame…', 80);
+    try {
+      const video = await buatVideoSemuaFrame();
+      for (let i = 0; i < video.length; i++) {
+        muat(`Menyimpan video ${i + 1} dari ${video.length}…`, 85 + i / video.length * 14);
+        await kirim(`video_${i + 1}`, video[i]);
+      }
+    } catch (err) { gagal.push(`video: ${err.message}`); }
     tampilMedia(media);
     muat('Selesai', 100);
     $('#link').href = r.link;
@@ -1270,12 +1317,12 @@ function tampilMedia(media) {
   $('#galeriLive')?.remove();
   $('#s4 .ay-footer').insertAdjacentHTML('beforebegin', '<section id="galeriLive" class="ay-card"></section>');
   for (const { nama, blob } of media) {
-    const url = URL.createObjectURL(blob), ext = blob.type.includes('mp4') ? 'mp4' : 'webm';
-    const label = nama === 'video' ? 'hasil_video_foto' : `hasil_${nama.replace('live', 'live_foto')}`;
+    const url = URL.createObjectURL(blob), ext = blob.type.split('/')[1].split(';')[0];
+    const label = `hasil_${nama.replace('live', 'live_foto').replace('video', 'video_foto')}.${ext}`;
     $('#galeriLive').insertAdjacentHTML('beforeend', `<figure>
-      <video src="${url}" autoplay muted loop playsinline></video>
-      ${nama.includes('live') ? '<span>◉ Foto Live</span>' : ''}
-      <a href="${url}" download="${label}.${ext}">⬇ ${label}</a></figure>`);
+      ${ext === 'gif' ? `<img src="${url}" alt="${label}">` : `<video src="${url}" autoplay muted loop playsinline></video>`}
+      ${nama.startsWith('live') ? '<span>◉ Foto Live</span>' : ''}
+      <a href="${url}" download="${label}">⬇ ${label}</a></figure>`);
   }
 }
 
