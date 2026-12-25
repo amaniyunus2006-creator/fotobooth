@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="../login.css">
   <link rel="stylesheet" href="style.css">
   <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.4/build/qrcode.min.js"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Caveat:wght@700&family=Dancing+Script:wght@700&family=Lobster&family=Pacifico&family=Playfair+Display:wght@700&family=Poppins:wght@700&display=swap">
 </head>
 <body class="gelap studio-mode login-mode">
 
@@ -154,7 +155,7 @@
         <div class="frame-preview-card">
           <div class="panel-title">
             <span>Preview Bingkai (<span id="slotInfo">Slot 1/4</span>)</span>
-            <span class="head-ic"><button type="button" id="btnGeser" title="Geser foto (layar sentuh)" aria-label="Geser foto" onclick="this.classList.toggle('on');document.body.classList.toggle('geser')">✥</button><button type="button" class="btn-cari" onclick="bukaPopupPreview()">✎ Edit Frame</button></span>
+            <span class="head-ic"><button type="button" id="btnGeser" title="Geser foto (layar sentuh)" aria-label="Geser foto" onclick="this.classList.toggle('on');document.body.classList.toggle('geser')">✥</button><button type="button" class="btn-cari" onclick="bukaPopupPreview()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Edit Frame</button></span>
           </div>
           <div class="preview-box"><canvas id="hasil"></canvas></div>
           <div class="zoom-row" hidden>
@@ -173,7 +174,7 @@
         <div class="frame-list-card">
           <div class="panel-title">
             <span>Daftar Frame</span>
-            <button type="button" class="btn-cari" onclick="bukaCariFrame()">🔍 Cari Frame</button>
+            <button type="button" class="btn-cari" onclick="bukaCariFrame()">Cari Frame</button>
             <small id="frameCheckInfo">Dipilih 1/1</small>
           </div>
 
