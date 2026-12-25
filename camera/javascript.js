@@ -148,21 +148,21 @@ function ekstrakTeksBawaanFrame(fr, idx) {
     const teks = String(fn.caption ?? '').trim();
     const fmt = fn.dateFmt || 'none';
     if (!teks && fmt === 'none') return;
-    const pos = fn.pos || 'bottom';
-    const yBox = pos === 'top' ? s.y + 0.01 : pos === 'center' ? s.y + s.h * 0.35 : s.y + s.h * 0.72;
+    const family = fn.family || kunciFontFrame(fn.fontFamily || frameFont);
+    const style = fn.style || 'normal';
+    document.fonts?.load(`${style} 42px ${family}`).catch(() => {});
     out.push({
-      id: `tb_${idx}_slot_${s.pose ?? i}`,
+      id: `tb_${idx}_slot_${i}`,
       text: teks,
-      x: Number(s.x ?? 0.1),
-      y: Math.max(0, Math.min(0.9, yBox)),
-      w: Math.max(0.15, Number(s.w ?? 0.6)),
-      h: Math.max(0.06, Math.min(0.3, (s.h || 0.2) * 0.22)),
-      size: Number(fn.size || 28),
+      x: Number(s.x), y: Number(s.y), w: Number(s.w), h: 0.06,
+      jangkar: { pos: fn.pos || 'bottom', y: Number(s.y), h: Number(s.h) }, // dihitung saat digambar
+      size: Number(fn.size || 22),
       color: fn.color || '#ffffff',
-      align: fn.align || 'center',
+      align: fn.align || 'left',
       dateFmt: fmt,
       showBorder: true,
-      fontFamily: kunciFontFrame(fn.family || fn.fontFamily || frameFont)
+      style,
+      fontFamily: family
     });
   });
 
@@ -714,7 +714,7 @@ function gambarCanvas(canvas, targetFrameIdx = frameIdx, targetImg = img, forPri
 
     ctx.save();
     ctx.beginPath();
-    ctx.rect(x, y, w, h);
+    ctx.roundRect(x, y, w, h, s.r || 0);
     ctx.clip();
 
     if (item?.c) {
@@ -746,6 +746,15 @@ function gambarCanvas(canvas, targetFrameIdx = frameIdx, targetImg = img, forPri
   const frameFont = kunciFontFrame(fr?.fontFamily || fr?.font?.family || fr?.font);
 
   boxes.forEach(box => {
+    const j = box.jangkar;
+    if (j) {
+      const H = canvas.height, atas = j.y * H, tinggi = j.h * H;
+      const dasar = j.pos === 'top' ? atas + box.size + 10 : j.pos === 'center' ? atas + tinggi / 2 : atas + tinggi - 10;
+      box.h = Math.max(0.04, (box.size + 20) / H);
+      box.y = (dasar + 10) / H - box.h;
+      box.alas = true;
+      delete box.jangkar;
+    }
     const x = box.x * canvas.width;
     const y = box.y * canvas.height;
     const w = box.w * canvas.width;
@@ -765,27 +774,23 @@ function gambarCanvas(canvas, targetFrameIdx = frameIdx, targetImg = img, forPri
       ctx.restore();
     }
 
-    const tgl = tglFmt(box.dateFmt);
+    const tgl = box.alas ? formatTanggalWaktu(box.dateFmt) : tglFmt(box.dateFmt);
     const teks = [box.text, tgl].filter(Boolean).join(' • ');
     if (!teks) return;
 
     ctx.save();
-    ctx.beginPath();
-    ctx.rect(x, y, w, h);
-    ctx.clip();
-
     const fontSize = Number(box.size || 42);
     const fontFamily = kunciFontFrame(box.fontFamily || frameFont);
-    ctx.font = `700 ${fontSize}px ${fontFamily}`;
+    ctx.font = `${box.style || 'bold'} ${fontSize}px ${fontFamily}`;
     ctx.fillStyle = box.color || '#ffffff';
     ctx.textAlign = box.align || 'center';
-    ctx.textBaseline = 'middle';
-    ctx.shadowColor = 'rgba(0,0,0,.45)';
-    ctx.shadowBlur = 6;
+    ctx.textBaseline = box.alas ? 'alphabetic' : 'middle';
+    if (!box.alas) { ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = 6; }
 
-    const tx = box.align === 'left' ? x + 12 : box.align === 'right' ? x + w - 12 : x + w / 2;
-    const ty = y + h / 2;
-    ctx.fillText(teks, tx, ty, Math.max(24, w - 16));
+    const m = box.alas ? 10 : 12;
+    const tx = box.align === 'left' ? x + m : box.align === 'right' ? x + w - m : x + w / 2;
+    const ty = box.alas ? y + h - 10 : y + h / 2;
+    ctx.fillText(teks, tx, ty, Math.max(24, w - 2 * m));
     ctx.restore();
   });
 }
@@ -1379,3 +1384,5 @@ geser = async d => {
   diam.after(v);
   v.insertAdjacentHTML('afterend', '<span class="live-tag">◉ Foto Live</span>');
 };
+// Gambar ulang begitu font selesai dimuat
+document.fonts?.addEventListener('loadingdone', () => { if (sesi?.frames?.[frameIdx]) gambar(); });
