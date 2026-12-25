@@ -330,14 +330,25 @@ function tglFmt(fmt) {
 
 async function mulai(e) {
   e.preventDefault();
+  if (fase !== 'siap') return;           // cegah klik ganda
+  fase = 'memulai';
   const tombol = e.target.querySelector('button');
   tombol.disabled = true;
   clearInterval(jam);
   modeAdminTanpaTimer = false;
   try {
     audio = new (window.AudioContext || window.webkitAudioContext)();
-    kode = $('#kode').value.trim();
-    const kodeUpper = kode.toUpperCase();
+    kode = $('#kode').value.trim().toUpperCase();
+    const kodeUpper = kode;
+    await jedaAwal;                      // status jeda harus tercatat sebelum dilanjutkan
+    let lanjutan = bacaSesi();
+    if (lanjutan && lanjutan.kode !== kode) {
+      if (!confirm(`Masih ada foto sesi ${lanjutan.kode} di perangkat ini. Hapus dan mulai sesi ${kode}?`)) {
+        fase = 'siap'; tombol.disabled = false; return;
+      }
+      lanjutan = null;
+    }
+    if (!lanjutan) await bersihkanSesi();
     const isLocalAdmin = ADMIN_CODES.includes(kodeUpper);
 
     muat('Menyiapkan kamera dan sesi…', 30);
@@ -369,6 +380,7 @@ async function mulai(e) {
     if (frames.length) {
       await pakai(frameChecklist[0] ?? 0);
     }
+    if (lanjutan) await pulihkanFoto();
     layar(2);
     muat();
     (sesi.frames || []).forEach(f => ambilGambar(f).then(renderDaftarFrame).catch(console.error));
@@ -377,13 +389,18 @@ async function mulai(e) {
       sisa = 0;
       $('#timerBox').classList.remove('warn');
       $('#waktu').textContent = '∞';
+      mulaiSinkron();
     } else {
-      sisa = paketAktif.durasi_detik;
+      // urutan: catatan perangkat ini → catatan server → durasi paket
+      sisa = lanjutan?.sisa ?? sesi.sisa_detik ?? paketAktif.durasi_detik;
+      $('#shot').disabled = false;
+      mulaiSinkron();
       tik();
       jam = setInterval(tik, 1000);
     }
   } catch (err) {
     muat();
+    fase = 'siap';
     $('#video').srcObject?.getTracks().forEach(t => t.stop());
     tombol.disabled = false;
     alert(err.message);
@@ -484,6 +501,7 @@ function tik() {
   if (sisa > 0) {
     if (sisa <= 15) beep(sisa <= 5 ? 1050 : 820, 0.16, 0.25);
     sisa--;
+    simpanSisa();
     return;
   }
   clearInterval(jam);
@@ -510,7 +528,7 @@ function retakeFotoTerpilih() {
 }
 
 async function jepret() {
-  if (sibuk || (!modeAdminTanpaTimer && sisa <= 0)) return;
+  if (sibuk || dijeda || (!modeAdminTanpaTimer && sisa <= 0)) return;
   sibuk = true;
   $('#shot').disabled = true;
   const detik = Math.max(1, Number($('#countdownSec')?.value || 3));
@@ -1165,7 +1183,7 @@ function rekamLive(tundaMs, hasil) {
 
 const jepretAsli = jepret;
 jepret = async () => {
-  if (sibuk || (!modeAdminTanpaTimer && sisa <= 0)) return;
+  if (sibuk || dijeda || (!modeAdminTanpaTimer && sisa <= 0)) return;
   const detik = Math.max(1, Number($('#countdownSec')?.value || 3));
   const lama = new Set(foto);
   const hasil = {};
@@ -1273,12 +1291,15 @@ async function tambahWaktu() {
   $('#dlgWaktu').close();
   tik();
   jam = setInterval(tik, 1000);
+  simpanSisa();
+  denyut();
 }
 
 async function simpan(paksa) {
-  if (sibuk || !foto.length) return;
+  if (sibuk || dijeda || fase !== 'berjalan' || !foto.length) return;
   if (!modeAdminTanpaTimer && sisa <= 0 && !paksa) return;  // masih masa tenggang
   sibuk = true;
+  fase = 'menyimpan';
   clearInterval(jam);
   $('#lanjut').disabled = $('#shot').disabled = true;
   try {
@@ -1291,6 +1312,8 @@ async function simpan(paksa) {
       retake: Math.max(0, foto.length - totalPose()), frame: sesi.frames[frameChecklist[0] ?? frameIdx].nama,
       cetakan: cetakan.map(c => c.url), raw: foto.map(f => f.c.toDataURL('image/jpeg', .9))
     });
+    fase = 'selesai';
+    await bersihkanSesi();               // sudah aman di Drive
     const media = [], gagal = [];
     const kirim = async (nama, blob) => {
       if (!blob?.size) return gagal.push(`${nama}: rekaman kosong`);
@@ -1323,6 +1346,7 @@ async function simpan(paksa) {
     layar(4);
     setTimeout(() => window.print(), 350);
   } catch (err) {
+    if (fase === 'menyimpan') fase = 'berjalan';
     $('#lanjut').disabled = false;
     if (modeAdminTanpaTimer || sisa > 0) { $('#shot').disabled = false; if (!modeAdminTanpaTimer) jam = setInterval(tik, 1000); }
     alert(`Gagal menyimpan: ${err.message}`);
