@@ -469,6 +469,7 @@ async function pakai(i) {
   const urut = ++urutPakai;
   const gambarFrame = await muatGambarFrame(i);
   if (urut !== urutPakai) return;           // pelanggan sudah klik frame lain
+  gantiAtur(i);
   frameIdx = i;
   frame = sesi.frames[i];
   img = gambarFrame;
@@ -491,7 +492,7 @@ function isiOtomatis() {
   gambar();
 }
 
-const TENGGANG = 60;
+const TENGGANG = 180;   // waktu mengatur bingkai setelah sesi habis
 let teksPaket = null;
 
 function tik() {
@@ -510,7 +511,7 @@ function tik() {
   let tunggu_ = TENGGANG;
   jam = setInterval(() => {
     if ($('#dlgWaktu').open) return;          // jeda saat operator mengisi PIN
-    $('#paketInfo').textContent = `Waktu habis • panggil kasir (${Math.max(0, --tunggu_)} dtk)`;
+    $('#paketInfo').textContent = `Waktu habis • atur bingkai lalu tekan Selesai (${Math.max(0, --tunggu_)} dtk)`;
     if (tunggu_ <= 0 && !sibuk) {
       clearInterval(jam);
       if (foto.length) simpan(true);
@@ -1208,7 +1209,7 @@ async function buatVideoSemuaFrame() {
       const varian = Array.from({ length: total }, (_, k) => {
         slotMap = Array.from({ length: totalPose(sesi.frames[idx]) }, (_, s) => urut[(k + s) % urut.length]);
         const penuh = document.createElement('canvas');
-        gambarCanvas(penuh, idx, bingkai[j], true);
+        gambarCanvas(penuh, idx, bingkai[j], true, slotMap);
         const sk = Math.min(1, 1280 / penuh.height), v = document.createElement('canvas');
         v.width = Math.round(penuh.width * sk / 2) * 2; v.height = Math.round(penuh.height * sk / 2) * 2;
         v.getContext('2d').drawImage(penuh, 0, 0, v.width, v.height);
@@ -1352,7 +1353,7 @@ async function simpan(paksa) {
       layarProses.tahap(1, 30 + 40 * naik / foto.length);
     };
     pantauUnggah();
-    await new Promise(ok => setTimeout(() => { window.print(); ok(); }, 900));
+    await new Promise(ok => setTimeout(() => { ok(); }, 900));   // cetak lewat tombol di layar hasil
 
     const admin = modeAdminTanpaTimer;
     let r, liveGagal;
@@ -1398,7 +1399,7 @@ async function simpan(paksa) {
       const kirim = async (nama, blob) => {
         if (!blob?.size) return gagal.push(`${nama}: rekaman kosong`);
         media.push({ nama, blob });
-        try { await api('simpanMedia', { kode, nama, mime: blob.type, data: await keBase64(blob) }); }
+        try { await api('simpanMedia', { kode, nama, folder: nama.startsWith('video_') ? 'hasil_video_foto' : '', mime: blob.type, data: await keBase64(blob) }); }
         catch (err) { gagal.push(`${nama}: ${err.message}`); }
       };
       for (let i = 0; i < foto.length; i++) {
