@@ -414,7 +414,19 @@ window.addEventListener('DOMContentLoaded', async () => {
 });
 
 // ---------- ANTREAN ----------
-let antrean = [], antreanFile = new Map(), antreanTab = 'semua', antreanPilih = new Set(), antreanJam = null, antreanDetikKe = 0;
+let antrean = [], antreanFile = new Map(), antreanTab = 'semua', antreanPilih = new Set(), antreanJam = null, antreanDetikKe = 0, antreanSelesai = new Map();
+
+// Hitung mundur 48 jam dari waktu selesai yang tersimpan di server (tetap jalan walau logout)
+const AN_BATAS_48 = 48 * 3600 * 1000;
+const anWaktuServer = v => anWaktu(String(v || '').replace(' ', 'T') + '+07:00'); // server memakai WIB
+function anTeks48(id) {
+  const selesai = antreanSelesai.get(id);
+  if (!selesai) return '';
+  const s = Math.max(0, Math.ceil((selesai.getTime() + AN_BATAS_48 - Date.now()) / 1000));
+  if (!s) return '⏳ 48 jam habis';
+  const dua = n => String(n).padStart(2, '0');
+  return `⏳ ${dua(Math.floor(s / 3600))}:${dua(Math.floor(s / 60) % 60)}:${dua(s % 60)}`;
+}
 
 const anStatus = t => (t.status_bayar === 'batal' || t.status_sesi === 'batal') ? 'batal' : (t.status_sesi || 'menunggu');
 const anWaktu = v => { const d = v ? new Date(v) : null; return d && !isNaN(d) ? d : null; };
@@ -435,7 +447,9 @@ const anTimer = s => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(Ma
 
 function anTersaring() {
   const dari = $('#an-dari')?.value, sampai = $('#an-sampai')?.value;
+  const cari = ($('#an-cari')?.value || '').trim().toLowerCase();
   return antrean.filter(t => {
+    if (cari && ![t.nama_pelanggan, t.kode_sesi, t.id_transaksi, t.nama_paket].some(v => String(v ?? '').toLowerCase().includes(cari))) return false;
     const s = anStatus(t);
     if (antreanTab !== 'semua' && s !== antreanTab && !(antreanTab === 'selesai' && s === 'expired')) return false;
     const d = anDibuat(t);
@@ -457,24 +471,26 @@ function anRender() {
     const tombol = (aksi, isi, kelas = '', mati = false) =>
       `<button type="button" class="${kelas}" data-an="${aksi}" data-id="${esc(id)}" ${mati ? 'disabled' : ''}>${isi}</button>`;
     return `<tr>
-      <td><input type="checkbox" data-pilih="${esc(id)}" ${antreanPilih.has(id) ? 'checked' : ''}></td>
-      <td>${esc(t.nama_pelanggan)}</td>
-      <td>${esc(t.kode_sesi)}</td>
-      <td>${esc(t.nama_paket)}</td>
-      <td>${anJamMenit(anWaktu(t.waktu_mulai))}</td>
-      <td>${anJamMenit(anWaktu(t.waktu_selesai || t.batas_waktu))}</td>
-      <td><span class="an-pill ${s === 'aktif' ? 'hijau' : s === 'menunggu' ? 'kuning' : ''}" data-timer="${esc(id)}">⌛ ${anTimer(anSisa(t))}</span></td>
-      <td><span class="an-pill ${warna}">● ${esc(teks)}</span></td>
-      <td><div class="an-aksi">
+      <td class="an-cek"><input type="checkbox" aria-label="Pilih ${esc(t.nama_pelanggan)}" data-pilih="${esc(id)}" ${antreanPilih.has(id) ? 'checked' : ''}></td>
+      <td class="an-nama">${esc(t.nama_pelanggan)}</td>
+      <td data-label="Kode sesi">${esc(t.kode_sesi)}</td>
+      <td data-label="ID transaksi">${esc(id)}</td>
+      <td data-label="Paket">${esc(t.nama_paket)}</td>
+      <td data-label="Mulai">${anJamMenit(anWaktu(t.waktu_mulai))}</td>
+      <td data-label="Selesai">${anJamMenit(antreanSelesai.get(id) || anWaktu(t.waktu_selesai || t.batas_waktu))}</td>
+      <td data-label="Timer"><span class="an-pill ${s === 'aktif' ? 'hijau' : s === 'menunggu' ? 'kuning' : ''}" data-timer="${esc(id)}">⌛ ${anTimer(anSisa(t))}</span></td>
+      <td data-label="Status"><span class="an-status"><span class="an-pill ${warna}">● ${esc(teks)}</span>${s === 'selesai' && antreanSelesai.has(id) ? `<span class="an-pill kuning" data-48="${esc(id)}" title="Hitung mundur 48 jam">${anTeks48(id)}</span>` : ''}</span></td>
+      <td class="an-sel-aksi"><div class="an-aksi">
         ${tombol('file', '👁 Buka File', '', !file)}
         ${tombol('struk', '🖨 Cetak Struk')}
         ${tombol('aktif', '📞 Panggil', 'an-primary', tutup)}
         ${tombol('menunggu', '⏸ Jeda', 'an-yellow', tutup)}
         ${tombol('expired', '⏹ Hentikan', 'an-red', tutup)}
         ${me.role === 'admin' ? tombol('batal', '⊘ Void', '', s === 'batal') : ''}
+        ${me.role === 'admin' ? tombol('hapus1', '🗑 Hapus', 'an-outline-red') : ''}
       </div></td>
     </tr>`;
-  }).join('') || '<tr><td colspan="9">Tidak ada antrean.</td></tr>';
+  }).join('') || '<tr><td colspan="10" class="an-kosong">Tidak ada antrean.</td></tr>';
   anInfoPilih();
 }
 
@@ -490,7 +506,18 @@ async function anAmbil() {
   const [trx, riwayat] = await Promise.all([call('transaksi'), call('riwayat')]);
   antrean = trx;
   antreanFile = new Map(riwayat.map(r => [String(r.id_transaksi), r.link_folder_drive || r.link_hasil_utama]).filter(x => x[1]));
+  antreanSelesai = new Map(riwayat.map(r => [String(r.id_transaksi), anWaktuServer(r.waktu_selesai)]).filter(x => x[1]));
   anRender();
+}
+
+async function anHapus(daftar) {
+  if (!daftar.length) return;
+  const siapa = daftar.length === 1 ? `${daftar[0].id_transaksi} (${daftar[0].nama_pelanggan})` : `${daftar.length} antrean`;
+  const aktif = daftar.some(t => anStatus(t) === 'aktif') ? '\nPERHATIAN: ada sesi yang masih AKTIF.' : '';
+  if (!confirm(`Hapus ${siapa}?\nData transaksi dihapus dan folder fotonya di Drive dipindah ke Sampah.${aktif}`)) return;
+  await call('hapusTrx', { ids: daftar.map(t => t.id_transaksi) });
+  daftar.forEach(t => antreanPilih.delete(String(t.id_transaksi)));
+  await anAmbil();
 }
 
 async function muatAntrean() {
@@ -500,6 +527,11 @@ async function muatAntrean() {
     ant.dataset.siap = '1';
     ant.addEventListener('click', anKlik);
     ant.addEventListener('change', anUbah);
+    ant.addEventListener('input', e => {
+      if (e.target.id !== 'an-cari') return;
+      antreanPilih.clear();
+      anRender();
+    });
   }
   if (!paket.length) paket = await call('paket');
   await anAmbil();
@@ -512,6 +544,7 @@ async function muatAntrean() {
       const el = [...ant.querySelectorAll('[data-timer]')].find(x => x.dataset.timer === String(t.id_transaksi));
       if (el) el.textContent = '⌛ ' + anTimer(anSisa(t));
     });
+    ant.querySelectorAll('[data-48]').forEach(el => el.textContent = anTeks48(el.getAttribute('data-48')));
     // muat ulang data tiap 10 detik agar perubahan dari layar booth ikut tampil
     if (++antreanDetikKe % 10 === 0) anAmbil().catch(err => console.warn('Gagal memuat antrean:', err));
   }, 1000);
@@ -554,11 +587,10 @@ async function anKlik(e) {
     anCetakStruk([t]);
   } else if (aksi === 'file') {
     window.open(antreanFile.get(id), '_blank', 'noopener');
-  } else if (aksi === 'hapus') {
-    if (!confirm(`Hapus permanen ${dipilih.length} antrean?`)) return;
-    await call('hapusTrx', { ids: dipilih.map(x => x.id_transaksi) });
-    antreanPilih.clear();
-    await anAmbil();
+  } else if (aksi === 'hapus' || aksi === 'hapus1') {
+    b.disabled = true; // cegah klik ganda
+    try { await anHapus(aksi === 'hapus' ? dipilih : [t]); }
+    finally { b.disabled = false; anInfoPilih(); }
   } else if (t) {
     const nama = { aktif: 'Panggil', menunggu: 'Jeda', expired: 'Hentikan', batal: 'Void' }[aksi];
     if (!confirm(`${nama} sesi ${t.kode_sesi} (${t.nama_pelanggan})?`)) return;
