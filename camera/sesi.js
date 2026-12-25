@@ -29,6 +29,47 @@ async function idb(mode, aksi) {
 const taruh = (k, v) => idb('readwrite', s => s.put(v, k));
 const ambil = k => idb('readonly', s => s.get(k));
 
+// ---------- unggah bertahap: satu per satu di latar belakang ----------
+let rantaiUnggah = Promise.resolve();
+const diantre = new Set(), terunggah = new Set();
+
+function antre(kunci, kirim) {
+  if (diantre.has(kunci)) return;
+  diantre.add(kunci);
+  rantaiUnggah = rantaiUnggah.then(async () => {
+    if (!(await ambil('up:' + kunci).catch(() => false))) {
+      if (await kirim() === false) return;
+      await taruh('up:' + kunci, true).catch(() => {});
+    }
+    terunggah.add(kunci);
+  }).catch(err => {
+    console.warn('Unggah tertunda, dicoba lagi:', err.message);
+    setTimeout(() => diantre.delete(kunci), 5000);
+  });
+}
+
+function antreFoto(f) {
+  if (modeAdminTanpaTimer) return; // mode admin belum punya folder transaksi
+  const id = idFoto.get(f), k = kode;
+  antre('raw:' + id, async () => {
+    if (!foto.includes(f)) return false; // sudah di-retake / dihapus
+    await api('unggah', { kode: k, jenis: 'raw', id, mime: 'image/jpeg', data: f.c.toDataURL('image/jpeg', .9).split(',')[1] });
+  });
+  if (f.live) antre('live:' + id, async () => {
+    if (!foto.includes(f) || !(await f.live)) return false;
+    f.gif ||= await buatGifLive(f.hasilLive.bingkai);
+    await api('unggah', { kode: k, jenis: 'live', id, mime: f.gif.type.split(';')[0], data: await keBase64(f.gif) });
+  });
+}
+
+// Tunggu antrean selesai, lalu coba sekali lagi yang gagal
+async function tuntaskanUnggahan() {
+  await rantaiUnggah;
+  for (const k of diantre) if (!terunggah.has(k)) diantre.delete(k);
+  foto.forEach(antreFoto);
+  await rantaiUnggah;
+}
+
 function simpanSnapshot() {
   if (fase !== 'berjalan' && fase !== 'jeda') return;
   const gagal = err => console.warn('Gagal menyimpan cadangan foto:', err);
@@ -43,6 +84,7 @@ function simpanSnapshot() {
       f.live.then(blob => blob && taruh('live:' + idFoto.get(f), { blob, bingkai: f.hasilLive.bingkai })).catch(gagal);
     }
   });
+  foto.forEach(antreFoto);
   const state = { kode, ids: foto.map(f => idFoto.get(f)), atur: foto.map(f => ({ z: f.z, x: f.x, y: f.y })),
     slotMap, frameIdx, frameChecklist, filter, filterDipilih, textBoxesByFrame, aktifTextIdByFrame };
   const sidik = JSON.stringify(state);
@@ -85,6 +127,7 @@ async function bersihkanSesi() {
   clearInterval(jamDenyut);
   localStorage.removeItem(KUNCI_SESI);
   sidikState = '';
+  diantre.clear(); terunggah.clear();
   await idb('readwrite', s => s.clear()).catch(console.warn);
 }
 
