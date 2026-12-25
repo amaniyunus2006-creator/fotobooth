@@ -1,142 +1,98 @@
 <section id="kasir" class="card kasir-card">
-  <!-- Header Section -->
+  <!-- ===== IKON (dipakai ulang lewat <use>) ===== -->
+  <svg style="display:none">
+    <symbol id="i-struk" viewBox="0 0 24 24"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1zM8 8h8M8 12h8M8 16h4"/></symbol>
+    <symbol id="i-print" viewBox="0 0 24 24"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 9V2h12v7M6 14h12v8H6z"/></symbol>
+    <symbol id="i-kartu" viewBox="0 0 24 24"><path d="M2 5h20v14H2zM2 10h20"/></symbol>
+    <symbol id="i-salin" viewBox="0 0 24 24"><path d="M8 8h14v14H8zM16 8V2H2v14h6"/></symbol>
+    <symbol id="i-ganti" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 15-6.7L21 8M21 3v5h-5M21 12a9 9 0 0 1-15 6.7L3 16M3 21v-5h5"/></symbol>
+    <symbol id="i-unggah" viewBox="0 0 24 24"><path d="M21 15v6H3v-6M7 8l5-5 5 5M12 3v12"/></symbol>
+    <symbol id="i-orang" viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"/><path d="M5 21v-2a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v2"/></symbol>
+    <symbol id="i-foto" viewBox="0 0 24 24"><path d="M3 3h18v18H3zM21 15l-5-5L5 21"/><circle cx="9" cy="9" r="2"/></symbol>
+    <symbol id="i-dompet" viewBox="0 0 24 24"><path d="M19 7V3H5a2 2 0 0 0 0 4h16v14H5a2 2 0 0 1-2-2V5M16 14h.01"/></symbol>
+    <symbol id="i-tiket" viewBox="0 0 24 24"><path d="M3 5h18v4a3 3 0 0 0 0 6v4H3v-4a3 3 0 0 0 0-6z"/></symbol>
+  </svg>
+
+  <!-- ===== JUDUL ===== -->
   <div class="sec-head">
     <div class="head-left">
-      <div class="head-icon">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><path d="M12 17.5v-11"/></svg>
-      </div>
+      <div class="head-icon"><svg><use href="#i-struk"/></svg></div>
       <div>
-        <!-- Ubah judul & subjudul di sini -->
         <h2>Pesanan Baru</h2>
         <p class="muted">Buat transaksi cepat dan cetak kode sesi pelanggan.</p>
       </div>
     </div>
-
-    <!-- Tombol cepat buka modal struk transaksi terakhir -->
-    <button type="button" class="btn-print-top" onclick="bukaModalStruk()">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg>
-      <span>Cetak Struk</span>
-    </button>
+    <button type="button" class="btn-print-top" onclick="bukaModalStruk()"><svg><use href="#i-print"/></svg> <span>Cetak Struk</span></button>
   </div>
 
-  <!-- PANEL ATAS: QRIS & Daftar Rekening (BCA, BNI, DANA) -->
+  <!-- ===== QRIS & REKENING ===== -->
   <div class="qris-top-card" id="qris-panel">
     <div class="qris-top-head">
-      <span class="title-with-icon">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/></svg>
-        QRIS &amp; Metode Pembayaran Non-Tunai
-      </span>
-      <!-- Badge status metode pembayaran — diperbarui otomatis oleh toggleQrisPanel() -->
+      <span class="title-with-icon"><svg><use href="#i-kartu"/></svg> QRIS &amp; Pembayaran Non-Tunai</span>
       <span class="qris-badge" id="qris-label">Mode Tunai</span>
     </div>
-
     <div class="qris-top-grid">
-      <!-- Kiri: Gambar QRIS & tombol unggah -->
       <div class="qris-left-box">
-        <div class="qris-frame">
-          <img id="qris-img" src="qris-default.png" alt="QRIS">
-        </div>
+        <div class="qris-frame"><img id="qris-img" src="qris-default.png" alt="QRIS"></div>
         <div class="qris-meta">
           <strong>QRIS Pembayaran</strong>
           <small id="qris-owner-name">Ay Studio</small>
           <div class="qris-btn-row">
-            <button type="button" onclick="document.getElementById('qris-file').click()">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
-              Ganti QRIS
-            </button>
-            <label class="qris-upload-label" for="qris-file">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
-              Unggah QR
-            </label>
+            <button type="button" onclick="document.getElementById('qris-file').click()"><svg><use href="#i-ganti"/></svg> Ganti QRIS</button>
+            <label class="qris-upload-label" for="qris-file"><svg><use href="#i-unggah"/></svg> Unggah QR</label>
             <input id="qris-file" type="file" accept="image/*" hidden onchange="gantiQris(event)">
           </div>
         </div>
       </div>
-
-      <!-- Kanan: Daftar No. Rekening BCA, BNI, DANA -->
       <div class="rek-right-box">
         <div class="rek-head">
-          <span>Daftar No. Rekening / Transfer</span>
+          <span>Rekening / Transfer</span>
           <button type="button" class="btn-edit-rek" onclick="editRekening()">Ubah Rekening</button>
         </div>
         <div class="rek-grid">
           <div class="rek-card">
             <span class="bank-badge bca">BCA</span>
-            <div class="rek-info">
-              <small>Bank BCA</small>
-              <strong id="rek-bca">1234-5678-90</strong>
-            </div>
-            <button type="button" class="btn-copy" title="Salin BCA" onclick="salinTeks('rek-bca', 'BCA')">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
-            </button>
+            <div class="rek-info"><small>Bank BCA</small><strong id="rek-bca">1234-5678-90</strong></div>
+            <button type="button" class="btn-copy" aria-label="Salin BCA" onclick="salinTeks('rek-bca', 'BCA')"><svg><use href="#i-salin"/></svg></button>
           </div>
-
           <div class="rek-card">
             <span class="bank-badge bni">BNI</span>
-            <div class="rek-info">
-              <small>Bank BNI</small>
-              <strong id="rek-bni">9876-5432-10</strong>
-            </div>
-            <button type="button" class="btn-copy" title="Salin BNI" onclick="salinTeks('rek-bni', 'BNI')">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
-            </button>
+            <div class="rek-info"><small>Bank BNI</small><strong id="rek-bni">9876-5432-10</strong></div>
+            <button type="button" class="btn-copy" aria-label="Salin BNI" onclick="salinTeks('rek-bni', 'BNI')"><svg><use href="#i-salin"/></svg></button>
           </div>
-
           <div class="rek-card">
             <span class="bank-badge dana">DANA</span>
-            <div class="rek-info">
-              <small>E-Wallet DANA</small>
-              <strong id="rek-dana">0812-3456-7890</strong>
-            </div>
-            <button type="button" class="btn-copy" title="Salin DANA" onclick="salinTeks('rek-dana', 'DANA')">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
-            </button>
+            <div class="rek-info"><small>E-Wallet DANA</small><strong id="rek-dana">0812-3456-7890</strong></div>
+            <button type="button" class="btn-copy" aria-label="Salin DANA" onclick="salinTeks('rek-dana', 'DANA')"><svg><use href="#i-salin"/></svg></button>
           </div>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- Form utama transaksi -->
+  <!-- ===== FORM TRANSAKSI ===== -->
   <form id="fk" onsubmit="bayar(event)" oninput="hitung()">
-    <!-- Baris 4 Input Atas -->
     <div class="kasir-top-grid">
       <div class="k-field">
-        <label for="f-nama">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-          Nama / No. WA
-        </label>
-        <input id="f-nama" name="nama_pelanggan" placeholder="Nama / no. WA">
+        <label for="f-nama"><svg><use href="#i-orang"/></svg> Nama / No. WA</label>
+        <input id="f-nama" name="nama_pelanggan" placeholder="Nama / no. WA" autocomplete="off">
       </div>
-
       <div class="k-field">
-        <label for="pp">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
-          Paket / Frame
-        </label>
-        <!-- Opsi diisi otomatis dari API paket di buka('kasir') -->
-        <select name="nama_paket" id="pp"></select>
+        <label for="pp"><svg><use href="#i-foto"/></svg> Paket / Frame</label>
+        <select id="pp" name="nama_paket"></select>
       </div>
-
       <div class="k-field">
-        <label for="f-cetak">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg>
-          Cetak Ekstra
-        </label>
+        <label for="f-cetak"><svg><use href="#i-print"/></svg> Cetak Ekstra</label>
         <div class="stepper-wrap">
-          <input id="f-cetak" name="add_on_cetak" type="number" min="0" placeholder="0" value="0">
-          <div class="stepper-btns" aria-hidden="true">
-            <button type="button" onclick="stepCetak(-1)">-</button>
-            <button type="button" onclick="stepCetak(1)">+</button>
+          <input id="f-cetak" name="add_on_cetak" type="number" inputmode="numeric" min="0" value="0">
+          <div class="stepper-btns">
+            <button type="button" aria-label="Kurangi" onclick="stepCetak(-1)">−</button>
+            <button type="button" aria-label="Tambah" onclick="stepCetak(1)">+</button>
           </div>
         </div>
       </div>
-
       <div class="k-field">
-        <label for="f-metode">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/></svg>
-          Metode Bayar
-        </label>
+        <label for="f-metode"><svg><use href="#i-kartu"/></svg> Metode Bayar</label>
         <select id="f-metode" name="metode_bayar" onchange="toggleQrisPanel()">
           <option value="tunai">Tunai</option>
           <option value="qris">QRIS</option>
@@ -146,115 +102,69 @@
       </div>
     </div>
 
-    <!-- Grid 2 Kolom: Kiri Rincian Pembayaran | Kanan Kode Sesi & Status -->
     <div class="kasir-grid">
-      <!-- Panel Kiri: Rincian Pembayaran -->
+      <!-- ===== KIRI: RINCIAN PEMBAYARAN ===== -->
       <div class="kasir-panel">
-        <h3 class="panel-heading">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><line x1="8" x2="16" y1="8" y2="8"/><line x1="8" x2="16" y1="12" y2="12"/><line x1="8" x2="12" y1="16" y2="16"/></svg>
-          Rincian Pembayaran
-        </h3>
-
+        <h3 class="panel-heading"><svg><use href="#i-struk"/></svg> Rincian Pembayaran</h3>
         <div class="kasir-summary">
           <div class="rincian-row">
             <span class="label">Total Tagihan</span>
             <div class="besar rincian-total-val" id="total">Rp0</div>
           </div>
-
-          <!-- Baris ini disembunyikan otomatis saat metode non-tunai -->
           <div class="rincian-row" id="row-uang-bayar">
             <label class="label" for="f-uang">Uang Diterima</label>
             <div class="uang-input-box" id="uang-input-box">
               <span class="prefix">Rp</span>
-              <input id="f-uang" name="uang_bayar" type="number" min="0" placeholder="Uang diterima">
+              <input id="f-uang" name="uang_bayar" type="number" inputmode="numeric" min="0" placeholder="0">
             </div>
           </div>
-
           <div class="rincian-row">
             <span class="label">Kembalian</span>
-            <div class="kembalian-val">
-              <div id="kembali" class="besar">Rp0</div>
-            </div>
+            <div class="kembalian-val"><div id="kembali" class="besar">Rp0</div></div>
           </div>
         </div>
-
-        <!-- Chip nominal cepat (otomatis dibuat oleh hitung()) -->
         <p id="cepat" class="chip-row"></p>
-
-        <!-- Tombol submit transaksi -->
-        <button id="ok" type="submit">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/></svg>
-          <span>Terima Pembayaran</span>
-        </button>
+        <button id="ok" type="submit"><svg><use href="#i-dompet"/></svg> <span>Terima Pembayaran</span></button>
       </div>
 
-      <!-- Panel Kanan: Kode Sesi & Status -->
+      <!-- ===== KANAN: KODE SESI ===== -->
       <div class="kasir-panel sesi-panel" id="sesi-panel">
         <div class="sesi-panel-head">
-          <h3 class="panel-heading">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2"/><path d="M13 17v2"/><path d="M13 11v2"/></svg>
-            Kode Sesi &amp; Status
-          </h3>
+          <h3 class="panel-heading"><svg><use href="#i-tiket"/></svg> Kode Sesi &amp; Status</h3>
           <span class="sesi-note" id="sesi-status-badge">Menunggu Pembayaran</span>
         </div>
-
-        <!-- State Kosong sebelum pembayaran -->
         <div id="sesi-empty" class="sesi-empty">
-          <div class="empty-icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>
-          </div>
-          <p>Kode sesi akan muncul otomatis di sini setelah Anda klik <strong>Terima Pembayaran</strong>.</p>
+          <div class="empty-icon"><svg><use href="#i-struk"/></svg></div>
+          <p>Kode sesi muncul di sini setelah Anda klik <strong>Terima Pembayaran</strong>.</p>
         </div>
-
-        <!-- State Aktif setelah pembayaran berhasil -->
         <div id="sesi-active" class="sesi-active" hidden>
           <div class="kode-box">
-            <div class="kode-box-info">
-              <small>KODE SESI</small>
-              <strong id="kode-display">-</strong>
-            </div>
-            <button type="button" class="btn-copy-lg" title="Salin Kode Sesi" onclick="salinTeks('kode-display', 'Kode Sesi')">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
-            </button>
+            <div class="kode-box-info"><small>KODE SESI</small><strong id="kode-display">-</strong></div>
+            <button type="button" class="btn-copy-lg" aria-label="Salin kode sesi" onclick="salinTeks('kode-display', 'Kode Sesi')"><svg><use href="#i-salin"/></svg></button>
           </div>
-
           <div class="sesi-detail-row">
-            <div>
-              <small>Status Sesi</small>
-              <p id="kode" class="kode-sesi-text"></p>
-            </div>
+            <div><small>Status Sesi</small><p id="kode" class="kode-sesi-text"></p></div>
             <span class="badge-sukses">✔ Berhasil Diterima</span>
           </div>
-
           <div class="struk-actions" id="struk-actions">
-            <button type="button" class="btn-struk-primary" onclick="bukaModalStruk()">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg>
-              Cetak Struk
-            </button>
-            <button type="button" class="btn-struk-reset" onclick="resetKasirBaru()">
-              ✔ Selesai / Transaksi Baru
-            </button>
+            <button type="button" class="btn-struk-primary" onclick="bukaModalStruk()"><svg><use href="#i-print"/></svg> Cetak Struk</button>
+            <button type="button" class="btn-struk-reset" onclick="resetKasirBaru()">✔ Transaksi Baru</button>
           </div>
         </div>
       </div>
     </div>
   </form>
 
-  <!-- Modal Preview Struk Ay Studio (Pop-up) -->
-  <div id="struk-modal" class="struk-modal" hidden>
-    <div class="struk-dialog">
+  <!-- ===== POPUP STRUK (klik area gelap untuk menutup) ===== -->
+  <div id="struk-modal" class="struk-modal" hidden onclick="if (event.target === this) tutupModalStruk()">
+    <div class="struk-dialog" role="dialog" aria-modal="true" aria-label="Struk transaksi">
       <div class="struk-head">
-        <h3>Struk Transaksi — Ay Studio</h3>
-        <button type="button" class="struk-close" onclick="tutupModalStruk()">&times;</button>
+        <h3>Struk Transaksi Ay Studio</h3>
+        <button type="button" class="struk-close" aria-label="Tutup" onclick="tutupModalStruk()">&times;</button>
       </div>
-      <div class="struk-preview-wrap">
-        <canvas id="struk-canvas" width="420" height="620"></canvas>
-      </div>
+      <div class="struk-preview-wrap"><canvas id="struk-canvas" width="420" height="620"></canvas></div>
       <div class="struk-footer">
-        <button type="button" class="btn-struk-primary" onclick="cetakStrukLangsung()">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg>
-          Print
-        </button>
+        <button type="button" class="btn-struk-primary" onclick="cetakStrukLangsung()"><svg><use href="#i-print"/></svg> Print</button>
         <button type="button" class="btn-struk-ghost" onclick="unduhStrukPNG()">Unduh PNG</button>
         <button type="button" class="wa-btn" onclick="bagikanStrukWA()">Kirim WA</button>
       </div>
