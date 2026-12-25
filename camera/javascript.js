@@ -1112,24 +1112,35 @@ function geser(d) {
 }
 
 /* 2) Foto live ala iPhone: 3 detik (±1,5 dtk sebelum dan sesudah jepret) */
-function rekamLive(tundaMs) {
+function rekamLive(tundaMs, hasil) {
   if (!window.MediaRecorder) return Promise.resolve(null);
-  return new Promise(selesai => setTimeout(() => {
-    const v = $('#video'), c = document.createElement('canvas');
-    c.width = 960; c.height = Math.round(960 * (v.videoHeight / v.videoWidth || .75) / 2) * 2;
-    const g = c.getContext('2d'), efek = FILTER[filter];
-    const lukis = () => {
-      g.save(); g.filter = efek; g.translate(c.width, 0); g.scale(-1, 1);
-      g.drawImage(v, 0, 0, c.width, c.height); g.restore();
-    };
-    lukis();
-    const mime = ['video/mp4', 'video/webm'].find(m => MediaRecorder.isTypeSupported(m));
-    const rec = new MediaRecorder(c.captureStream(30), { mimeType: mime, videoBitsPerSecond: 2500000 });
-    const data = [], timer = setInterval(lukis, 33);
-    rec.ondataavailable = e => data.push(e.data);
-    rec.onstop = () => { clearInterval(timer); selesai(new Blob(data, { type: mime })); };
-    rec.start();
-    setTimeout(() => rec.stop(), 3000);
+  return new Promise((selesai, gagal) => setTimeout(() => {
+    try {
+      const v = $('#video'), c = document.createElement('canvas');
+      c.width = 960; c.height = Math.round(960 * (v.videoHeight / v.videoWidth || .75) / 2) * 2;
+      const g = c.getContext('2d'), efek = FILTER[filter], t0 = performance.now();
+      const lukis = () => {
+        const t = performance.now() - t0;
+        g.filter = efek;
+        if (t < 3000 || !hasil.foto) {            // bagian bergerak
+          g.save(); g.translate(c.width, 0); g.scale(-1, 1);
+          g.drawImage(v, 0, 0, c.width, c.height); g.restore();
+        } else {                                  // memudar + zoom ke foto diam
+          const p = Math.min(1, (t - 3000) / 600), z = 1.08 - .08 * p;
+          g.globalAlpha = p < 1 ? .2 : 1;
+          g.drawImage(hasil.foto.c, c.width * (1 - z) / 2, c.height * (1 - z) / 2, c.width * z, c.height * z);
+          g.globalAlpha = 1;
+        }
+      };
+      lukis();
+      const mime = ['video/mp4', 'video/webm'].find(m => MediaRecorder.isTypeSupported(m));
+      const rec = new MediaRecorder(c.captureStream(30), { mimeType: mime, videoBitsPerSecond: 2500000 });
+      const data = [], timer = setInterval(lukis, 33);
+      rec.ondataavailable = e => data.push(e.data);
+      rec.onstop = () => { clearInterval(timer); selesai(new Blob(data, { type: mime })); };
+      rec.start();
+      setTimeout(() => rec.stop(), 4200);
+    } catch (err) { gagal(err); }
   }, tundaMs));
 }
 
@@ -1138,10 +1149,11 @@ jepret = async () => {
   if (sibuk || (!modeAdminTanpaTimer && sisa <= 0)) return;
   const detik = Math.max(1, Number($('#countdownSec')?.value || 3));
   const lama = new Set(foto);
-  const live = rekamLive(Math.max(0, detik * 1000 - 1350)).catch(() => null);
+  const hasil = {};
+  const live = rekamLive(Math.max(0, detik * 1000 - 1350), hasil).catch(err => { console.error('Foto live gagal:', err); return null; });
   await jepretAsli();
   const baru = foto.find(f => !lama.has(f));
-  if (baru) baru.live = live;
+  if (baru) { hasil.foto = baru; baru.live = live; }
 };
 
 /* Video: foto di slot bingkai bergantian */
@@ -1157,7 +1169,13 @@ async function buatVideoBingkai() {
   const c = document.createElement('canvas'), skala = Math.min(1, 1280 / varian[0].height);
   c.width = Math.round(varian[0].width * skala / 2) * 2; c.height = Math.round(varian[0].height * skala / 2) * 2;
   const g = c.getContext('2d'), t0 = performance.now();
-  const lukis = () => g.drawImage(varian[Math.floor((performance.now() - t0) / 1000) % n], 0, 0, c.width, c.height);
+  const lukis = () => {
+    const t = (performance.now() - t0) / 1000, k = Math.floor(t);
+    g.drawImage(varian[k % n], 0, 0, c.width, c.height);
+    g.globalAlpha = Math.max(0, (t - k - .7) / .3);   // memudar ke foto berikutnya
+    g.drawImage(varian[(k + 1) % n], 0, 0, c.width, c.height);
+    g.globalAlpha = 1;
+  };
   lukis();
   const mime = ['video/mp4', 'video/webm'].find(m => MediaRecorder.isTypeSupported(m));
   const rec = new MediaRecorder(c.captureStream(25), { mimeType: mime, videoBitsPerSecond: 2500000 });
@@ -1212,21 +1230,25 @@ async function simpan(paksa) {
       retake: Math.max(0, foto.length - totalPose()), frame: sesi.frames[frameChecklist[0] ?? frameIdx].nama,
       cetakan: cetakan.map(c => c.url), raw: foto.map(f => f.c.toDataURL('image/jpeg', .9))
     });
-    let gagal = '';
-    try {
-      for (let i = 0; i < foto.length; i++) {
-        muat(`Menyimpan foto live ${i + 1} dari ${foto.length}…`, 45 + i / foto.length * 30);
-        const blob = await foto[i].live;
-        if (blob) await api('simpanMedia', { kode, nama: `foto_live_${i + 1}`, mime: blob.type, data: await keBase64(blob) });
-      }
-      muat('Membuat video bingkai…', 80);
-      const video = await buatVideoBingkai();
-      if (video) await api('simpanMedia', { kode, nama: 'video', mime: video.type, data: await keBase64(video) });
-    } catch (err) { gagal = `Foto tersimpan, tetapi foto live/video gagal: ${err.message}`; }
+    const media = [], gagal = [];
+    const kirim = async (nama, blob) => {
+      if (!blob?.size) return gagal.push(`${nama}: rekaman kosong`);
+      media.push({ nama, blob });
+      try { await api('simpanMedia', { kode, nama, mime: blob.type, data: await keBase64(blob) }); }
+      catch (err) { gagal.push(`${nama}: ${err.message}`); }
+    };
+    for (let i = 0; i < foto.length; i++) {
+      muat(`Menyimpan foto live ${i + 1} dari ${foto.length}…`, 45 + i / foto.length * 30);
+      await kirim(`hasil_live_foto_${i + 1}`, await foto[i].live);
+    }
+    muat('Membuat video pergantian foto…', 80);
+    try { await kirim('hasil_video_foto', await buatVideoBingkai()); }
+    catch (err) { gagal.push(`hasil_video_foto: ${err.message}`); }
+    tampilMedia(media);
     muat('Selesai', 100);
     $('#link').href = r.link;
     $('#link').textContent = 'Buka hasil foto';
-    $('#statusMedia').textContent = gagal;
+    $('#statusMedia').textContent = gagal.length ? `Gagal ke Drive → ${gagal.join(' | ')}` : '';
     await renderQR(r.link);
     $('#video').srcObject?.getTracks().forEach(t => t.stop());
     layar(4);
@@ -1241,6 +1263,19 @@ async function simpan(paksa) {
   }
 }
 $('#lanjut').onclick = () => simpan(true);
+
+/* Foto live & video tampil di layar selesai, bisa diunduh */
+function tampilMedia(media) {
+  $('#galeriLive')?.remove();
+  $('#s4 .ay-footer').insertAdjacentHTML('beforebegin', '<section id="galeriLive" class="ay-card"></section>');
+  for (const { nama, blob } of media) {
+    const url = URL.createObjectURL(blob), ext = blob.type.includes('mp4') ? 'mp4' : 'webm';
+    $('#galeriLive').insertAdjacentHTML('beforeend', `<figure>
+      <video src="${url}" autoplay muted loop playsinline></video>
+      ${nama.includes('live') ? '<span>◉ Foto Live</span>' : ''}
+      <a href="${url}" download="${nama}.${ext}">⬇ ${nama}</a></figure>`);
+  }
+}
 
 /* Animasi */
 (() => {
