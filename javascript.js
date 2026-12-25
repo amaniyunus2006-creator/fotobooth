@@ -371,6 +371,7 @@ async function bayar(e) {
     const kodeSesi = t.kode_sesi || t.id_transaksi || 'PB-BARU';
 
     tampilkanKodeSesi(kodeSesi, total, bayarAngka, kembaliAngka);
+    tutupModalTrx();
 
     // Simpan ke riwayat transaksi agar mudah dicetak ulang kapan saja
     simpanRiwayatKasir({
@@ -951,4 +952,32 @@ function cetakStrukLangsung() {
 function bagikanStrukWA() {
   const pesan = `*STRUK AY STUDIO*%0AKode Sesi: *${lastTrx.kode}*%0APaket: ${lastTrx.paket}%0ACetak Ekstra: ${lastTrx.cetakEkstra}%0ATotal: Rp ${Number(lastTrx.total).toLocaleString('id-ID')}%0ABayar: Rp ${Number(lastTrx.bayar).toLocaleString('id-ID')}%0AKembali: Rp ${Number(lastTrx.kembali).toLocaleString('id-ID')}%0A%0ATerima kasih telah berkunjung ke Ay Studio!`;
   window.open(`https://wa.me/?text=${pesan}`, '_blank');
+}
+
+// ---------- POPUP TAMBAH TRANSAKSI ----------
+function bukaModalTrx() {
+  $('#fk').reset();
+  tampilDaftarPaket();
+  toggleQrisPanel();
+  hitung();
+  $('#trx-modal').hidden = false;
+  $('#f-nama').focus();
+}
+
+function tutupModalTrx() { $('#trx-modal').hidden = true; }
+
+function tampilDaftarPaket() {
+  const dipilih = $('#pp').value;
+  $('#trx-daftar').innerHTML = paket.map((p, i) =>
+    `<tr class="${p.nama_paket === dipilih ? 'on' : ''}" onclick="pilihPaket(${i})">
+      <td><button type="button">${esc(p.nama_paket)}</button><br><small>${esc(formatDurasiLabel(p.durasi_detik))}</small></td>
+      <td>${rp(p.harga_addon)}</td>
+      <td><b>${rp(p.harga)}</b></td>
+    </tr>`).join('') || '<tr><td colspan="3">Belum ada paket.</td></tr>';
+}
+
+function pilihPaket(i) {
+  $('#pp').value = paket[i].nama_paket;
+  tampilDaftarPaket();
+  hitung();
 }
