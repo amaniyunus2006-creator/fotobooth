@@ -169,13 +169,28 @@ async function buka(id) {
 // ---------- kasir & riwayat transaksi ----------
 let riwayatKasir = [];
 
+// Nilai potongan dalam rupiah (tidak bisa melebihi total)
+function getDiskon(kotor) {
+  const nilai = Math.max(0, Number($('#f-diskon')?.value || 0));
+  const rupiah = $('#f-diskon-jenis')?.value === 'persen' ? Math.round(kotor * nilai / 100) : nilai;
+  return Math.min(kotor, Math.floor(rupiah));
+}
+
+function hargaKotor() {
+  const f = $('#fk');
+  const p = paket.find(x => x.nama_paket === f?.nama_paket.value);
+  if (!p) return 0;
+  return Number(p.harga || 0) + Math.max(0, Math.floor(Number(f.add_on_cetak.value || 0))) * Number(p.harga_addon || 0);
+}
+
 function getTotalKasir() {
   const f = $('#fk');
   if (!f) return 0;
   const p = paket.find(x => x.nama_paket === f.nama_paket.value);
   if (!p) return 0;
   const qtyAddon = Math.max(0, Math.floor(Number(f.add_on_cetak.value || 0)));
-  return Number(p.harga || 0) + qtyAddon * Number(p.harga_addon || 0);
+  const kotor = Number(p.harga || 0) + qtyAddon * Number(p.harga_addon || 0);
+  return kotor - getDiskon(kotor);
 }
 
 function toggleQrisPanel() {
@@ -366,7 +381,7 @@ async function bayar(e) {
   const kembaliAngka = tunai ? Math.max(0, bayarAngka - total) : 0;
 
   try {
-    const payload = { ...data(f), uang_bayar: bayarAngka };
+    const payload = { ...data(f), uang_bayar: bayarAngka, diskon: getDiskon(hargaKotor()) };
     const t = await call('buatTrx', payload);
     const kodeSesi = t.kode_sesi || t.id_transaksi || 'PB-BARU';
 
@@ -378,6 +393,7 @@ async function bayar(e) {
       ...lastTrx,
       waktu: new Date().toISOString()
     });
+    bukaModalStruk();
 
     const kodeEl = $('#kode');
     if (kodeEl && t.catatan) {
@@ -890,7 +906,7 @@ function tampilkanKodeSesi(kodeSesi, totalAngka, bayarAngka, kembaliAngka) {
   const cetakEkstra = parseInt(document.getElementById('f-cetak')?.value || '0', 10);
   const metode = document.getElementById('f-metode')?.value || 'tunai';
 
-  lastTrx = { kode: kodeSesi, nama, paket: paketNama, cetakEkstra, metode: metode.toUpperCase(), total: totalAngka, bayar: bayarAngka, kembali: kembaliAngka, waktu: new Date() };
+  lastTrx = { diskon: getDiskon(hargaKotor()), kode: kodeSesi, nama, paket: paketNama, cetakEkstra, metode: metode.toUpperCase(), total: totalAngka, bayar: bayarAngka, kembali: kembaliAngka, waktu: new Date() };
   document.getElementById('kode-display').textContent = kodeSesi;
   document.getElementById('kode').textContent = `Bayar ${rp(bayarAngka)}, Kembali ${rp(kembaliAngka)}`;
   document.getElementById('sesi-status-badge').textContent = 'Transaksi Selesai';
@@ -931,9 +947,11 @@ function gambarStrukCanvas() {
   row('Tanggal', new Date(lastTrx.waktu).toLocaleString('id-ID'), 248);
   row('Pelanggan', lastTrx.nama, 276); row('Metode', lastTrx.metode, 304); drawDash(324);
   row('Paket / Frame', lastTrx.paket, 356, true); row('Cetak Ekstra', `${lastTrx.cetakEkstra} pcs`, 384); drawDash(404);
-  row('Total Tagihan', `Rp ${Number(lastTrx.total).toLocaleString('id-ID')}`, 438, true, '#e11d48');
-  row('Uang Diterima', `Rp ${Number(lastTrx.bayar).toLocaleString('id-ID')}`, 468);
-  row('Kembalian', `Rp ${Number(lastTrx.kembali).toLocaleString('id-ID')}`, 498, true, '#059669'); drawDash(524);
+  const uangRp = n => `Rp ${Number(n).toLocaleString('id-ID')}`;
+  if (lastTrx.diskon) row('Potongan / Diskon', `- ${uangRp(lastTrx.diskon)}`, 426);
+  row('Total Tagihan', uangRp(lastTrx.total), 450, true, '#e11d48');
+  row('Uang Diterima', uangRp(lastTrx.bayar), 476);
+  row('Kembalian', uangRp(lastTrx.kembali), 502, true, '#059669'); drawDash(524);
 
   ctx.textAlign = 'center'; ctx.fillStyle = '#645e82'; ctx.font = '13px sans-serif'; ctx.fillText('Terima kasih telah berkunjung ke Ay Studio!', w / 2, 558);
   ctx.font = 'bold 12px sans-serif'; ctx.fillStyle = '#5b3df5'; ctx.fillText('Simpan kode sesi ini untuk mulai berfoto.', w / 2, 582);
@@ -966,14 +984,32 @@ function bukaModalTrx() {
 
 function tutupModalTrx() { $('#trx-modal').hidden = true; }
 
+const URUTAN = [
+  ['A-Z', (a, b) => a.nama_paket.localeCompare(b.nama_paket, 'id', { numeric: true })],
+  ['Z-A', (a, b) => b.nama_paket.localeCompare(a.nama_paket, 'id', { numeric: true })],
+  ['Termurah', (a, b) => a.harga - b.harga],
+  ['Termahal', (a, b) => b.harga - a.harga]
+];
+let urutan = 0;
+
+function gantiUrutan() {
+  urutan = (urutan + 1) % URUTAN.length;
+  tampilDaftarPaket();
+}
+
 function tampilDaftarPaket() {
   const dipilih = $('#pp').value;
-  $('#trx-daftar').innerHTML = paket.map((p, i) =>
-    `<tr class="${p.nama_paket === dipilih ? 'on' : ''}" onclick="pilihPaket(${i})">
+  const cari = $('#f-cari').value.trim().toLowerCase();
+  const angka = cari.replace(/^rp|[.\s]/g, '');
+  $('#btn-urut').textContent = '⇅ ' + URUTAN[urutan][0];
+  $('#trx-daftar').innerHTML = paket
+    .filter(p => p.nama_paket.toLowerCase().includes(cari) || (/^\d+$/.test(angka) && String(p.harga).includes(angka)))
+    .sort(URUTAN[urutan][1])
+    .map(p => `<tr class="${p.nama_paket === dipilih ? 'on' : ''}" onclick="pilihPaket(${paket.indexOf(p)})">
       <td><button type="button">${esc(p.nama_paket)}</button><br><small>${esc(formatDurasiLabel(p.durasi_detik))}</small></td>
       <td>${rp(p.harga_addon)}</td>
       <td><b>${rp(p.harga)}</b></td>
-    </tr>`).join('') || '<tr><td colspan="3">Belum ada paket.</td></tr>';
+    </tr>`).join('') || '<tr><td colspan="3">Paket tidak ditemukan.</td></tr>';
 }
 
 function pilihPaket(i) {
