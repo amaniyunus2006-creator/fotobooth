@@ -1,5 +1,29 @@
+/* =========================================================
+  DAFTAR ISI (cari nomornya dengan Ctrl+F, contoh: [14])
+  [01] Warna & variabel dasar
+  [02] Teks, input, tombol, card, form
+  [03] Variabel warna sidebar (biru tua)
+  [04] Layout utama (#app dan #content)
+  [05] Sidebar: kotak, logo, dan menu
+  [06] Sidebar di layar <= 768px (drawer)
+  [07] Halaman login
+  [08] Sidebar versi lama (menimpa sidebar di atas)
+  [09] Elemen umum: judul, angka, tabel
+  [10] Frame Studio
+  [11] Paket & harga
+  [12] Popup tambah / edit paket
+  [13] Kasir: dasar dan bagian atas
+  [14] Kasir: QRIS & rekening
+  [15] Kasir: form nama, paket, cetak ekstra
+  [16] Kasir: rincian pembayaran
+  [17] Kasir: kode sesi & riwayat
+  [18] Kasir: popup struk
+  [19] Kasir: responsif lama
+  [20] Tablet & layar sentuh (paling bawah)
+========================================================= */
 @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 
+/* ##########  [01] WARNA & VARIABEL DASAR  ########## */
 :root {
   --bg: #f4f2fc;
   --card: #ffffff;
@@ -16,6 +40,7 @@
 
 * { box-sizing: border-box; }
 
+/* ##########  [02] TEKS, INPUT, TOMBOL, CARD, FORM  ########## */
 body {
   margin: 0;
   min-height: 100vh;
@@ -81,8 +106,7 @@ form {
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
 }
 
-
-
+/* ##########  [03] VARIABEL WARNA SIDEBAR (BIRU TUA)  ########## */
 /* ===== VARIABEL TEMA BIRU TUA ===== */
 :root {
   --nav-width: 260px;
@@ -97,6 +121,7 @@ form {
   --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+/* ##########  [04] LAYOUT UTAMA (#APP DAN #CONTENT)  ########## */
 /* ===== LAYOUT UTAMA ===== */
 #app:not([hidden]) {
   display: flex;
@@ -116,6 +141,7 @@ form {
   box-sizing: border-box;
 }
 
+/* ##########  [05] SIDEBAR: KOTAK, LOGO, DAN MENU  ########## */
 /* ===== SIDEBAR DESKTOP ===== */
 #nav {
   width: var(--nav-width);
@@ -400,6 +426,7 @@ form {
   to   { opacity: 1; transform: translateY(0); }
 }
 
+/* ##########  [06] SIDEBAR DI LAYAR <= 768PX (DRAWER)  ########## */
 /* ===== RESPONSIF TABLET & HP ===== */
 @media (max-width: 768px) {
   #app:not([hidden]) {
@@ -500,6 +527,7 @@ form {
   }
 }
 
+/* ##########  [07] HALAMAN LOGIN  ########## */
 .gelap, #nav { background: linear-gradient(180deg, var(--dark), var(--dark-2)); color: #fff; }
 .auth-wrap { min-height: 100vh; padding: 16px; display: grid; place-items: center; }
 .login { width: 100%; max-width: 400px; }
@@ -516,6 +544,7 @@ form {
   margin-bottom: 10px;
 }
 
+/* ##########  [08] SIDEBAR VERSI LAMA (MENIMPA SIDEBAR DI ATAS)  ########## */
 #app { display: flex; min-height: 100vh; }
 #nav {
   width: 245px;
@@ -542,6 +571,7 @@ form {
 
 main { flex: 1; padding: 22px; min-width: 0; max-width: 1280px; }
 
+/* ##########  [09] ELEMEN UMUM: JUDUL, ANGKA, TABEL  ########## */
 .sec-head {
   display: flex;
   flex-wrap: wrap;
@@ -569,6 +599,7 @@ table { width: 100%; border-collapse: collapse; }
 td, th { padding: 10px; text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; }
 th { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
 
+/* ##########  [10] FRAME STUDIO  ########## */
 /* ---------- FRAME STUDIO ---------- */
 .drive-panel {
   background: #faf9ff;
@@ -739,10 +770,7 @@ canvas {
   #nav { position: static; height: auto; width: auto; flex-flow: row wrap; }
 }
 
-
-/* ===== PAKET & HARGA — BLUE WHITE THEME ===== */
-/* ===== PAKET & HARGA — BLUE WHITE THEME ===== */
-/* ===== PAKET & HARGA — BLUE WHITE THEME (FULL CSS) ===== */
+/* ##########  [11] PAKET & HARGA  ########## */
 #paket.pkg-card {
   background: #ffffff;
   border: 1px solid #dbeafe;
@@ -1033,6 +1061,8 @@ canvas {
 }
 
 /* ===== MODAL POPUP TAMBAH / EDIT PAKET ===== */
+
+/* ##########  [12] POPUP TAMBAH / EDIT PAKET  ########## */
 #pkg-modal.pkg-modal-backdrop {
   position: fixed !important;
   inset: 0 !important;
@@ -1244,16 +1274,14 @@ canvas {
     width: 100% !important;
   }
 }
-/* ===== PAKET & HARGA — BLUE WHITE THEME ===== */
-
-
-
 
 /* ==========================================================================
    KASIR / TRANSAKSI — FULL CSS (QRIS + REKENING + KODE SESI + RIWAYAT STRUK)
    ========================================================================== */
 
 /* Container utama kasir: ubah variabel --k-* untuk ganti tema warna */
+
+/* ##########  [13] KASIR: DASAR DAN BAGIAN ATAS  ########## */
 #kasir.kasir-card {
   --k-bg-soft: #f8f7fc;
   --k-border: #e5e0f5;
@@ -1349,6 +1377,8 @@ canvas {
 /* --------------------------------------------------------------------------
    2. Panel Atas: QRIS & Daftar Rekening
    -------------------------------------------------------------------------- */
+
+/* ##########  [14] KASIR: QRIS & REKENING  ########## */
 #kasir .qris-top-card {
   background: var(--k-bg-soft);
   border: 1px solid var(--k-border);
@@ -1558,6 +1588,8 @@ canvas {
 /* --------------------------------------------------------------------------
    3. Form & Baris 4 Input Atas
    -------------------------------------------------------------------------- */
+
+/* ##########  [15] KASIR: FORM NAMA, PAKET, CETAK EKSTRA  ########## */
 #kasir form#fk {
   display: flex;
   flex-direction: column;
@@ -1643,6 +1675,8 @@ canvas {
 /* --------------------------------------------------------------------------
    4. Grid 2 Kolom (Kiri: Rincian Pembayaran | Kanan: Kode Sesi & Riwayat)
    -------------------------------------------------------------------------- */
+
+/* ##########  [16] KASIR: RINCIAN PEMBAYARAN  ########## */
 #kasir .kasir-grid {
   display: grid;
   grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
@@ -1787,6 +1821,8 @@ canvas {
 /* --------------------------------------------------------------------------
    5. Panel Kanan: Kode Sesi, Status & Riwayat Transaksi (Cetak Struk)
    -------------------------------------------------------------------------- */
+
+/* ##########  [17] KASIR: KODE SESI & RIWAYAT  ########## */
 #kasir .sesi-panel-head {
   display: flex;
   align-items: center;
@@ -2024,6 +2060,8 @@ canvas {
 /* --------------------------------------------------------------------------
    6. Modal Preview Struk
    -------------------------------------------------------------------------- */
+
+/* ##########  [18] KASIR: POPUP STRUK  ########## */
 #kasir .struk-modal {
   position: fixed;
   inset: 0;
@@ -2098,6 +2136,8 @@ canvas {
 /* --------------------------------------------------------------------------
    7. Responsif Tablet & HP
    -------------------------------------------------------------------------- */
+
+/* ##########  [19] KASIR: RESPONSIF LAMA  ########## */
 @media (max-width: 960px) {
   #kasir .qris-top-grid,
   #kasir .kasir-grid {
@@ -2126,3 +2166,31 @@ canvas {
 /* ==========================================================================
    KASIR / TRANSAKSI — HTML ASLI DIPERTAHANKAN + RINCIAN & QRIS 2 KOLOM
    ========================================================================== */
+
+/* ##########  [20] TABLET & LAYAR SENTUH  ########## */
+
+/* Tablet mendatar: sidebar diperkecil */
+@media (min-width: 901px) and (max-width: 1200px) {
+  #nav { width: 205px; }
+  #content { padding: 16px; }
+  #kasir .rek-grid { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+}
+
+/* Tablet tegak & HP: menu pindah ke atas, konten selebar layar */
+@media (max-width: 900px) {
+  #app:not([hidden]) { display: flex; flex-direction: column; }
+  #app #nav { position: static; width: 100%; height: auto; display: flex; flex-flow: row wrap; align-items: center; padding: 10px 12px; }
+  #app #nav h3 { width: 100%; margin: 0; }
+  #content { width: 100%; padding: 14px; }
+  #content > section { max-width: 100%; overflow-x: auto; }
+  #kasir .qris-top-grid,
+  #kasir .kasir-grid,
+  .dock-grid { grid-template-columns: minmax(0, 1fr); }
+  #kasir .rek-grid { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+}
+
+/* Layar sentuh: tombol dan input lebih mudah ditekan */
+@media (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]), select { min-height: 44px; font-size: 16px; }
+  #nav button, #nav a, #content button:not(.stepper-btns button) { min-height: 44px; }
+}
