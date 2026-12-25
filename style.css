@@ -2002,3 +2002,45 @@ canvas {
   #kasir .kasir-grid, #kasir form#fk { grid-template-columns: minmax(0, 1fr); }
 }
 #kasir .trx-kiri .stepper-wrap input[type="number"] { width: 100%; }
+
+/* Kerapian popup transaksi */
+#kasir .trx-dialog { width: min(940px, 100%); max-width: 940px; }
+#kasir .struk-close { display: grid; place-items: center; width: 34px; height: 34px; padding: 0; line-height: 1; font-size: 20px; }
+#kasir form#fk { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 18px; }
+#kasir .trx-kiri { gap: 8px; }
+#kasir .trx-paket { display: flex; flex-direction: column; gap: 8px; }
+#kasir .trx-cari { display: flex; gap: 8px; }
+#kasir .trx-cari input { flex: 1; min-width: 0; height: 40px; }
+#kasir .trx-cari button { flex-shrink: 0; min-width: 108px; }
+#kasir .trx-tabel { flex: 1; max-height: 390px; margin: 0; }
+#kasir .stepper-wrap { display: flex; gap: 6px; border: 0; padding: 0; background: none; }
+#kasir .stepper-wrap input[type="number"] { flex: 1; min-width: 0; }
+#kasir .stepper-btns { position: static; display: flex; gap: 6px; transform: none; }
+#kasir .stepper-btns button { width: 40px; height: 40px; }
+#kasir .trx-rinci { border-top: 1px dashed var(--line); padding-top: 4px; }
+#kasir .trx-rinci .kasir-summary { border: 0; margin: 0; padding: 0; }
+#kasir .trx-rinci .rincian-row { grid-template-columns: 130px minmax(0, 1fr); padding: 4px 0; margin: 0; }
+#kasir .trx-rinci input, #kasir .diskon-box select { height: 38px; }
+#kasir .diskon-box { display: flex; gap: 6px; }
+#kasir .diskon-box select { width: 70px; }
+#kasir .diskon-box input { flex: 1; min-width: 0; text-align: right; }
+#kasir .trx-rinci .chip-row { margin: 4px 0 8px; gap: 6px; }
+#kasir .trx-rinci .chip-row button { padding: 6px 10px; font-size: 12px; }
+@media (max-width: 700px) {
+  #kasir form#fk { grid-template-columns: minmax(0, 1fr); }
+  #kasir .trx-paket { order: -1; }
+  #kasir .trx-tabel { max-height: 220px; }
+}
+/* Popup muat di layar pendek */
+@media (min-width: 701px) and (max-height: 760px) {
+  #kasir .trx-dialog { max-height: 96dvh; }
+  #kasir .struk-head { padding-top: 8px; padding-bottom: 8px; }
+  #kasir form#fk { padding-top: 10px; padding-bottom: 10px; }
+  #kasir .trx-kiri { gap: 4px; }
+  #kasir .kasir-top-grid input, #kasir .trx-kiri input, #kasir .trx-kiri select { height: 34px; min-height: 0; }
+  #kasir .stepper-btns button { height: 34px; }
+  #kasir .trx-rinci .rincian-row { padding: 2px 0; }
+  #kasir #ok { padding-top: 9px; padding-bottom: 9px; }
+  #kasir .trx-tabel { max-height: 360px; }
+}
+#kasir .trx-kiri select { padding-top: 0; padding-bottom: 0; }
