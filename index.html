@@ -4,7 +4,6 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>AY Studio</title>
-  <!-- Google Fonts untuk tampilan serif & sans-serif yang mirip dengan referensi -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -13,86 +12,90 @@
     :root {
       --navy: #0a1b33;
       --navy-hover: #142c4f;
-      --blue-start: #a3ccf7;
-      --blue-end: #538df5;
-      --bg-page: #f5f7fb;
-      --border-soft: #e2e8f0;
-      --text-muted: #64748b;
+      --blue-a: #9ec8f8;
+      --blue-b: #538df5;
+      --bg-page: #f4f6fa;
+      --border: #dce4ef;
+      --muted: #64748b;
       --danger: #dc2626;
       --danger-bg: #fef2f2;
     }
 
-    * {
+    *, *::before, *::after {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
     }
 
-    body {
-      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-      background-color: var(--bg-page);
-      color: var(--navy);
-      min-height: 100vh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      overflow-x: hidden;
+    html, body {
+      height: 100%;
     }
 
-    /* Wrapper Utama */
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg-page);
+      color: var(--navy);
+      -webkit-font-smoothing: antialiased;
+    }
+
     .auth-wrap {
-      width: 100%;
       min-height: 100vh;
+      width: 100%;
       display: flex;
       align-items: center;
       justify-content: center;
       padding: 24px;
     }
 
-    /* Card Split Layout */
+    /* Main Split Card */
     .card.login {
       width: 100%;
-      max-width: 960px;
-      min-height: 560px;
+      max-width: 1040px;
+      min-height: 580px;
       background: #ffffff;
       border-radius: 32px;
+      overflow: hidden;
       display: grid;
       grid-template-columns: 1fr 1.05fr;
-      overflow: hidden;
+      box-shadow: 0 28px 70px -18px rgba(10, 27, 51, 0.14);
       border: 1px solid rgba(10, 27, 51, 0.06);
-      box-shadow: 0 24px 60px -12px rgba(10, 27, 51, 0.09);
 
-      /* Animasi Masuk Card */
+      /* Motion masuk card */
       opacity: 0;
-      transform: translateY(28px) scale(0.97);
-      animation: cardEntrance 0.75s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      transform: translateY(26px) scale(0.975);
+      animation: cardIn 0.75s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
 
-    /* Kolom Kiri (Form Login) */
-    .login-left {
-      padding: 56px 52px;
+    /* Kolom Kiri */
+    .login-panel {
+      padding: 52px 54px;
       display: flex;
       flex-direction: column;
       justify-content: center;
+      background: #ffffff;
+      z-index: 2;
     }
 
-    /* Badge Pill Atas */
     .brand-badge {
       display: inline-flex;
       align-items: center;
       gap: 10px;
+      width: fit-content;
+      max-width: 100%;
+      flex-shrink: 0;
       background: var(--navy);
       color: #ffffff;
+      padding: 7px 16px 7px 8px;
+      border-radius: 999px;
       font-size: 13px;
       font-weight: 600;
-      padding: 8px 18px 8px 10px;
-      border-radius: 999px;
-      width: fit-content;
-      margin-bottom: 34px;
-      box-shadow: 0 8px 20px rgba(10, 27, 51, 0.14);
+      letter-spacing: 0.2px;
+      margin-bottom: 28px;
+      box-shadow: 0 10px 22px -8px rgba(10, 27, 51, 0.35);
+
       opacity: 0;
-      transform: translateY(14px);
-      animation: fadeUp 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.18s forwards;
+      transform: translateY(12px);
+      animation: itemIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.16s forwards;
       transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
@@ -101,109 +104,118 @@
     }
 
     .badge-icon {
-      width: 24px;
-      height: 24px;
-      background: #ffffff;
-      color: var(--navy);
+      width: 26px;
+      height: 26px;
+      min-width: 26px;
       border-radius: 50%;
+      background: #ffffff;
+      overflow: hidden;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      font-size: 12px;
+      flex-shrink: 0;
     }
 
-    /* Judul Utama */
-    .login-left h1 {
+    .badge-icon img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .login-panel h1 {
       font-family: 'DM Serif Display', Georgia, serif;
       font-size: 46px;
       font-weight: 400;
       line-height: 1.08;
-      letter-spacing: -0.5px;
+      letter-spacing: -0.4px;
       color: var(--navy);
-      margin-bottom: 14px;
+      margin-bottom: 12px;
+
       opacity: 0;
-      transform: translateY(14px);
-      animation: fadeUp 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.28s forwards;
+      transform: translateY(12px);
+      animation: itemIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.25s forwards;
     }
 
-    /* Subjudul */
     .muted {
-      color: var(--text-muted);
+      color: var(--muted);
       font-size: 15px;
       line-height: 1.6;
-      max-width: 340px;
-      margin-bottom: 34px;
+      max-width: 360px;
+      margin-bottom: 30px;
+
       opacity: 0;
-      transform: translateY(14px);
-      animation: fadeUp 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.36s forwards;
+      transform: translateY(12px);
+      animation: itemIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.33s forwards;
     }
 
-    /* Form & Floating Label Inputs */
     form {
       display: flex;
       flex-direction: column;
       gap: 20px;
+
       opacity: 0;
-      transform: translateY(14px);
-      animation: fadeUp 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.44s forwards;
+      transform: translateY(12px);
+      animation: itemIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.41s forwards;
     }
 
-    .input-group {
+    .field {
       position: relative;
     }
 
-    .input-group label {
+    .field label {
       position: absolute;
       top: -9px;
-      left: 16px;
-      background: #ffffff;
+      left: 14px;
       padding: 0 6px;
+      background: #ffffff;
       font-size: 12px;
-      font-weight: 500;
-      color: #64748b;
+      font-weight: 600;
+      color: var(--muted);
       z-index: 2;
       transition: color 0.25s ease;
     }
 
-    .input-group input {
+    .field input {
       width: 100%;
-      padding: 17px 18px;
+      height: 54px;
+      padding: 0 18px;
+      border-radius: 14px;
+      border: 1.5px solid var(--border);
+      background: #ffffff;
+      color: var(--navy);
       font-family: inherit;
       font-size: 15px;
-      color: var(--navy);
-      background: #ffffff;
-      border: 1.5px solid var(--border-soft);
-      border-radius: 14px;
       outline: none;
       transition: border-color 0.25s ease, box-shadow 0.25s ease, transform 0.25s ease;
     }
 
-    .input-group input::placeholder {
+    .field input::placeholder {
       color: #94a3b8;
     }
 
-    .input-group input:hover {
-      border-color: #cbd5e1;
+    .field input:hover {
+      border-color: #b7c6da;
     }
 
-    .input-group input:focus {
+    .field input:focus {
       border-color: var(--navy);
       box-shadow: 0 0 0 4px rgba(10, 27, 51, 0.08);
     }
 
-    .input-group:focus-within label {
+    .field:focus-within label {
       color: var(--navy);
     }
 
-    /* Tombol Pill dengan Panah */
     #btn-login {
-      margin-top: 8px;
+      margin-top: 6px;
       width: 100%;
-      background: var(--navy);
-      color: #ffffff;
+      height: 60px;
+      padding: 0 10px 0 28px;
       border: none;
       border-radius: 999px;
-      padding: 10px 10px 10px 28px;
+      background: var(--navy);
+      color: #ffffff;
       font-family: inherit;
       font-size: 16px;
       font-weight: 600;
@@ -211,31 +223,31 @@
       align-items: center;
       justify-content: space-between;
       cursor: pointer;
-      box-shadow: 0 12px 24px -8px rgba(10, 27, 51, 0.35);
-      transition: background 0.3s ease, transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s ease;
+      box-shadow: 0 14px 28px -10px rgba(10, 27, 51, 0.4);
+      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), background 0.25s ease, box-shadow 0.3s ease;
     }
 
-    #btn-login .btn-arrow {
-      width: 44px;
-      height: 44px;
+    #btn-login .arrow-circle {
+      width: 42px;
+      height: 42px;
       border-radius: 50%;
       background: #ffffff;
       color: var(--navy);
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      font-size: 20px;
-      font-weight: 500;
+      font-size: 19px;
+      flex-shrink: 0;
       transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     #btn-login:hover {
       background: var(--navy-hover);
       transform: translateY(-2px);
-      box-shadow: 0 18px 30px -10px rgba(10, 27, 51, 0.42);
+      box-shadow: 0 20px 34px -12px rgba(10, 27, 51, 0.48);
     }
 
-    #btn-login:hover .btn-arrow {
+    #btn-login:hover .arrow-circle {
       transform: rotate(45deg) scale(1.06);
     }
 
@@ -243,285 +255,229 @@
       transform: translateY(0) scale(0.985);
     }
 
-    /* Pesan Error */
     .err-msg {
       margin-top: 16px;
       padding: 12px 16px;
       border-radius: 12px;
       background: var(--danger-bg);
       color: var(--danger);
+      border: 1px solid #fecaca;
       font-size: 13.5px;
       font-weight: 500;
-      border: 1px solid #fecaca;
     }
 
-    /* Kolom Kanan (Visual Photostrip Gradient Biru) */
-    .login-right {
+    /* Kolom Kanan (Visual Showcase) */
+    .visual-panel {
       position: relative;
-      background: linear-gradient(155deg, var(--blue-start) 0%, #7cb2f7 48%, var(--blue-end) 100%);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 40px;
       overflow: hidden;
-    }
-
-    /* Ornamen Cahaya Halus */
-    .login-right::before {
-      content: "";
-      position: absolute;
-      width: 340px;
-      height: 340px;
-      border-radius: 50%;
-      background: radial-gradient(circle, rgba(255, 255, 255, 0.35) 0%, rgba(255, 255, 255, 0) 70%);
-      top: -80px;
-      right: -80px;
-      pointer-events: none;
-    }
-
-    /* Container Strip Foto */
-    .strip-showcase {
-      position: relative;
-      width: 310px;
-      height: 360px;
-      opacity: 0;
-      transform: translateY(30px);
-      animation: fadeUp 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.32s forwards;
-    }
-
-    /* Ikon Lensa / Kamera di Pojok Strip */
-    .lens-badge {
-      position: absolute;
-      top: 6px;
-      left: 10px;
-      width: 44px;
-      height: 44px;
-      border-radius: 50%;
-      background: #0f2544;
-      border: 3px solid #dbeafe;
+      background: linear-gradient(155deg, var(--blue-a) 0%, #7cb2f7 52%, var(--blue-b) 100%);
       display: flex;
       align-items: center;
       justify-content: center;
-      z-index: 5;
-      box-shadow: 0 10px 20px rgba(10, 27, 51, 0.25);
-      transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+      padding: 36px;
     }
 
-    .lens-badge svg {
-      width: 24px;
-      height: 24px;
-    }
-
-    /* Kartu Photostrip */
-    .photo-strip {
+    .right-bg-img {
       position: absolute;
-      width: 162px;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0.45;
+      pointer-events: none;
+      transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .visual-panel:hover .right-bg-img {
+      transform: scale(1.05);
+    }
+
+    .showcase-wrapper {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      max-width: 390px;
+      min-height: 410px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+
+      opacity: 0;
+      transform: translateY(24px);
+      animation: itemIn 0.75s cubic-bezier(0.22, 1, 0.36, 1) 0.3s forwards;
+    }
+
+    .floating-cam-img {
+      position: absolute;
+      top: 14px;
+      left: 16px;
+      width: 68px;
+      height: 68px;
+      object-fit: contain;
+      z-index: 10;
+      filter: drop-shadow(0 12px 20px rgba(10, 27, 51, 0.25));
+      animation: camFloat 4.2s ease-in-out infinite;
+      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .visual-panel:hover .floating-cam-img {
+      transform: scale(1.1) rotate(-12deg);
+    }
+
+    .print-cards-wrapper {
+      position: relative;
+      width: 100%;
+      height: 390px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .print-card {
+      position: absolute;
+      width: 185px;
       background: #ffffff;
-      border-radius: 16px;
-      padding: 12px 12px 16px;
-      box-shadow: 0 22px 45px rgba(10, 27, 51, 0.22);
+      border-radius: 18px;
+      padding: 10px 10px 12px;
+      box-shadow: 0 24px 50px rgba(10, 27, 51, 0.24);
       transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.5s ease;
     }
 
-    .photo-strip.strip-1 {
-      top: 24px;
-      left: 16px;
-      transform: rotate(-7deg);
-      z-index: 2;
+    .print-card img {
+      width: 100%;
+      height: 295px;
+      object-fit: cover;
+      border-radius: 12px;
+      display: block;
     }
 
-    .photo-strip.strip-2 {
-      top: 56px;
-      right: 12px;
-      transform: rotate(8deg);
-      z-index: 1;
-    }
-
-    /* Efek Motion Hover pada Sisi Kanan */
-    .login-right:hover .strip-1 {
-      transform: rotate(-10deg) translate(-10px, -10px) scale(1.03);
-      box-shadow: 0 28px 55px rgba(10, 27, 51, 0.28);
-    }
-
-    .login-right:hover .strip-2 {
-      transform: rotate(12deg) translate(12px, 6px) scale(1.03);
-      box-shadow: 0 28px 55px rgba(10, 27, 51, 0.28);
-    }
-
-    .login-right:hover .lens-badge {
-      transform: rotate(180deg) scale(1.08);
-    }
-
-    /* Grid Slot Foto di dalam Strip */
-    .strip-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 6px;
-      background: #8f1d1d;
-      padding: 8px 6px;
-      border-radius: 8px;
-      position: relative;
-    }
-
-    .strip-slot {
-      height: 50px;
-      border-radius: 4px;
-      background: linear-gradient(135deg, #f1f5f9 0%, #cbd5e1 100%);
-      position: relative;
-      overflow: hidden;
-    }
-
-    .strip-slot::after {
-      content: "";
-      position: absolute;
-      inset: 0;
-      background: linear-gradient(110deg, transparent 25%, rgba(255,255,255,0.45) 50%, transparent 75%);
-    }
-
-    .strip-caption {
+    .print-card-label {
+      margin-top: 9px;
       text-align: center;
-      font-size: 9px;
+      font-size: 11px;
       font-weight: 700;
-      letter-spacing: 1.4px;
+      letter-spacing: 0.8px;
       color: var(--navy);
-      margin-top: 10px;
       text-transform: uppercase;
     }
 
-    /* Keyframes Animasi */
-    @keyframes cardEntrance {
+    .print-card.card-1 {
+      left: 24px;
+      top: 26px;
+      z-index: 3;
+      transform: rotate(-7deg);
+    }
+
+    .print-card.card-2 {
+      right: 18px;
+      top: 52px;
+      z-index: 2;
+      transform: rotate(8deg);
+    }
+
+    /* Motion Hover pada Kartu Cetak */
+    .visual-panel:hover .print-card.card-1 {
+      transform: rotate(-11deg) translate(-10px, -10px) scale(1.03);
+      box-shadow: 0 30px 60px rgba(10, 27, 51, 0.3);
+    }
+
+    .visual-panel:hover .print-card.card-2 {
+      transform: rotate(12deg) translate(12px, 6px) scale(1.03);
+      box-shadow: 0 30px 60px rgba(10, 27, 51, 0.3);
+    }
+
+    @keyframes cardIn {
       to {
         opacity: 1;
         transform: translateY(0) scale(1);
       }
     }
 
-    @keyframes fadeUp {
+    @keyframes itemIn {
       to {
         opacity: 1;
         transform: translateY(0);
       }
     }
 
-    /* Responsif Tablet & HP */
-    @media (max-width: 820px) {
+    @keyframes camFloat {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-7px); }
+    }
+
+    @media (max-width: 880px) {
       .card.login {
         grid-template-columns: 1fr;
-        max-width: 460px;
+        max-width: 480px;
         min-height: auto;
       }
 
-      .login-left {
+      .login-panel {
         padding: 40px 28px;
       }
 
-      .login-left h1 {
+      .login-panel h1 {
         font-size: 38px;
       }
 
-      .login-right {
+      .visual-panel {
         display: none;
       }
     }
-
-    .badge-icon {
-  width: 24px;
-  height: 24px;
-  background: #ffffff;
-  border-radius: 50%;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-  flex-shrink: 0;
-}
-
-.badge-icon img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
   </style>
 </head>
 <body>
-  <div id="login" class="gelap auth-wrap">
+  <main id="login" class="gelap auth-wrap">
     <div class="card login">
-      <!-- Sisi Kiri: Form Login -->
-   <div class="brand-badge">
-  <span class="badge-icon">
-    <img src="img/logo_1.png" alt="Logo AY Studio">
-  </span>
-  <span>AY • BOOTH OS</span>
-</div>
+      <section class="login-panel">
+        <div class="brand-badge">
+          <span class="badge-icon">
+            <img src="img/logo_1.png" alt="Logo AY Studio">
+          </span>
+          <span>AY • BOOTH OS</span>
+        </div>
 
         <h1>Kafa Studio</h1>
         <p class="muted">Masuk untuk mengelola transaksi, antrean, dan frame booth.</p>
 
         <form onsubmit="masuk(event)">
-          <div class="input-group">
+          <div class="field">
             <label for="username">Username</label>
             <input id="username" name="username" placeholder="Masukkan username" autocomplete="username" required>
           </div>
 
-          <div class="input-group">
+          <div class="field">
             <label for="password">Password</label>
             <input id="password" name="password" type="password" placeholder="Masukkan password" autocomplete="current-password" required>
           </div>
 
           <button id="btn-login" type="submit">
             <span>Masuk</span>
-            <span class="btn-arrow">↗</span>
+            <span class="arrow-circle">↗</span>
           </button>
         </form>
 
         <p id="login-err" class="err-msg" hidden></p>
-      </div>
+      </section>
 
-      <!-- Sisi Kanan: Visual Photostrip Biru -->
-      <div class="login-right" aria-hidden="true">
-        <div class="strip-showcase">
-          <!-- Ikon Lensa Kamera -->
-          <div class="lens-badge">
-            <svg viewBox="0 0 24 24" fill="none">
-              <circle cx="12" cy="12" r="9" stroke="#60a5fa" stroke-width="2"/>
-              <circle cx="12" cy="12" r="4" fill="#93c5fd"/>
-              <path d="M12 3L15 9M21 12L15 15M12 21L9 15M3 12L9 9" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round"/>
-            </svg>
-          </div>
-
-          <!-- Strip Kiri -->
-          <div class="photo-strip strip-1">
-            <div class="strip-grid">
-              <div class="strip-slot"></div>
-              <div class="strip-slot"></div>
-              <div class="strip-slot"></div>
-              <div class="strip-slot"></div>
-              <div class="strip-slot"></div>
-              <div class="strip-slot"></div>
-              <div class="strip-slot"></div>
-              <div class="strip-slot"></div>
+      <section class="visual-panel" aria-label="Preview Hasil Cetak">
+        <img src="../background.jpg" alt="Background Ay Studio" class="right-bg-img">
+        <div class="showcase-wrapper">
+          <img src="../img/logo_2.png" alt="Ikon Kamera" class="floating-cam-img">
+          <div class="print-cards-wrapper">
+            <div class="print-card card-1">
+              <img src="../hasil_2.jpg" alt="Hasil Cetak 1">
+              <div class="print-card-label">Ay Studio</div>
             </div>
-            <div class="strip-caption">AY STUDIO</div>
-          </div>
-
-          <!-- Strip Kanan -->
-          <div class="photo-strip strip-2">
-            <div class="strip-grid">
-              <div class="strip-slot"></div>
-              <div class="strip-slot"></div>
-              <div class="strip-slot"></div>
-              <div class="strip-slot"></div>
-              <div class="strip-slot"></div>
-              <div class="strip-slot"></div>
-              <div class="strip-slot"></div>
-              <div class="strip-slot"></div>
+            <div class="print-card card-2">
+              <img src="../hasil_2.jpg" alt="Hasil Cetak 2">
+              <div class="print-card-label">Ay Studio</div>
             </div>
-            <div class="strip-caption">AY STUDIO</div>
           </div>
         </div>
-      </div>
+      </section>
     </div>
-  </div>
+  </main>
 
   <script src="config.js"></script>
   <script src="javascript.js"></script>
