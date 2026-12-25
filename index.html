@@ -423,17 +423,36 @@
         display: none;
       }
     }
+
+    .badge-icon {
+  width: 24px;
+  height: 24px;
+  background: #ffffff;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.badge-icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
   </style>
 </head>
 <body>
   <div id="login" class="gelap auth-wrap">
     <div class="card login">
       <!-- Sisi Kiri: Form Login -->
-      <div class="login-left">
-        <div class="brand-badge">
-          <span class="badge-icon">📸</span>
-          <span>AY • BOOTH OS</span>
-        </div>
+   <div class="brand-badge">
+  <span class="badge-icon">
+    <img src="img/logo_1.png" alt="Logo AY Studio">
+  </span>
+  <span>AY • BOOTH OS</span>
+</div>
 
         <h1>Kafa Studio</h1>
         <p class="muted">Masuk untuk mengelola transaksi, antrean, dan frame booth.</p>
