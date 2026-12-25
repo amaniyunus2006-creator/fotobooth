@@ -1295,6 +1295,28 @@ async function tambahWaktu() {
   denyut();
 }
 
+const TAHAP = ['Menyusun hasil cetak', 'Mengunggah foto', 'Menyimpan ke Drive', 'Selesai'];
+function layarSelesai() {
+  document.body.insertAdjacentHTML('beforeend', `<div id="selesai"><section class="proses-kiri" role="status"><i class="putar"></i><b></b><div class="bar"><span></span></div><small></small><ol>${TAHAP.map(t => `<li>${t}</li>`).join('')}</ol></section><section class="hasil-kanan" aria-label="Preview hasil"></section></div>`);
+  const el = $('#selesai'), q = x => el.querySelector(x);
+  return {
+    tahap(n, persen) {
+      q('b').textContent = n === 3 ? 'Foto kamu sudah siap' : `${TAHAP[n]}…`;
+      q('.bar span').style.width = `${persen}%`;
+      q('small').textContent = `${Math.round(persen)}%`;
+      el.querySelectorAll('li').forEach((li, i) => { li.className = i < n || n === 3 ? 'beres' : i === n ? 'kini' : ''; });
+    },
+    preview(cetakan) {
+      cetakan.forEach((c, i) => {
+        const im = new Image(); im.src = c.url; im.alt = c.frame; im.style.animationDelay = `${i * .15}s`;
+        q('.hasil-kanan').append(im);
+      });
+    },
+    kiri: q('.proses-kiri'),
+    tutup: () => el.remove()
+  };
+}
+
 async function simpan(paksa) {
   if (sibuk || dijeda || fase !== 'berjalan' || !foto.length) return;
   if (!modeAdminTanpaTimer && sisa <= 0 && !paksa) return;  // masih masa tenggang
@@ -1304,12 +1326,15 @@ async function simpan(paksa) {
   clearInterval(jam);
   $('#lanjut').disabled = $('#shot').disabled = true;
   let cetakan;
+  const layarProses = layarSelesai();
+  layarProses.tahap(0, 10);
   try {
     cetakan = await bangunAntreanCetak();   // lokal, tidak perlu menunggu unggahan
   } catch (err) {
     fase = 'berjalan'; sibuk = false;
     $('#lanjut').disabled = false;
     if (modeAdminTanpaTimer || sisa > 0) { $('#shot').disabled = false; if (!modeAdminTanpaTimer) jam = setInterval(tik, 1000); }
+    layarProses.tutup();
     return alert(`Gagal menyusun cetakan: ${err.message}`);
   }
   const sesiBaru = document.querySelector('#s4 button[onclick="location.reload()"]');
@@ -1320,15 +1345,23 @@ async function simpan(paksa) {
     $('#link').textContent = 'Link sedang disiapkan…';
     $('#statusMedia').textContent = 'Foto sedang diunggah di latar belakang…';
     $('#video').srcObject?.getTracks().forEach(t => t.stop());
-    layar(4);
+    layarProses.preview(cetakan);
     let unggahan = tuntaskanUnggahan();
-    await new Promise(ok => setTimeout(() => { window.print(); ok(); }, 350));
+    const pantauUnggah = () => {
+      const naik = foto.filter(f => terunggah.has('raw:' + idFoto.get(f))).length;
+      layarProses.tahap(1, 30 + 40 * naik / foto.length);
+    };
+    pantauUnggah();
+    await new Promise(ok => setTimeout(() => { window.print(); ok(); }, 900));
 
     const admin = modeAdminTanpaTimer;
     let r, liveGagal;
     while (!r) {
+      const denyutBar = setInterval(pantauUnggah, 300);
       try {
         await unggahan;
+        clearInterval(denyutBar);
+        layarProses.tahap(2, 80);
         const rawIds = admin ? [] : foto.map(f => idFoto.get(f));
         const rawFoto = admin ? foto.map(f => f.c.toDataURL('image/jpeg', .9))
           : foto.filter(f => !terunggah.has('raw:' + idFoto.get(f))).map(f => ({ id: idFoto.get(f), url: f.c.toDataURL('image/jpeg', .9) }));
@@ -1340,12 +1373,13 @@ async function simpan(paksa) {
           cetakan: cetakan.map(c => c.url), raw: rawFoto, raw_ids: rawIds
         });
       } catch (err) {
-        $('#statusMedia').textContent = `Gagal menyimpan: ${err.message} `;
+        clearInterval(denyutBar);
+        const status = document.createElement('p'); status.textContent = `Gagal menyimpan: ${err.message}`;
         const ulang = document.createElement('button');
         ulang.type = 'button'; ulang.className = 'ay-btn-primary'; ulang.textContent = 'Kirim lagi';
-        $('#statusMedia').append(ulang);
+        layarProses.kiri.append(status, ulang);
         await new Promise(ok => ulang.onclick = ok);
-        $('#statusMedia').textContent = 'Mengirim ulang…';
+        status.remove(); ulang.remove();
         unggahan = tuntaskanUnggahan();
       }
     }
@@ -1355,6 +1389,10 @@ async function simpan(paksa) {
     $('#link').textContent = 'Buka hasil foto';
     $('#statusMedia').textContent = 'Video sedang disiapkan, mohon tunggu…';
     await renderQR(r.link);
+    layarProses.tahap(3, 100);
+    await tunggu(1200);                  // beri waktu melihat hasil
+    layarProses.tutup();
+    layar(4);
 
       const media = [], gagal = liveGagal ? [`${liveGagal} foto live belum terunggah`] : [];
       const kirim = async (nama, blob) => {
@@ -1378,6 +1416,7 @@ async function simpan(paksa) {
       tampilMedia(media);
       $('#statusMedia').textContent = gagal.length ? `Gagal ke Drive → ${gagal.join(' | ')}` : 'Semua file sudah tersimpan.';
   } finally {
+    layarProses.tutup();
     window.onbeforeunload = null;
     if (sesiBaru) sesiBaru.disabled = false;
     sibuk = false;
