@@ -778,9 +778,9 @@ function gambarCanvas(canvas, targetFrameIdx = frameIdx, targetImg = img, forPri
     const y = box.y * canvas.height;
     const w = box.w * canvas.width;
     const h = box.h * canvas.height;
-    const isSel = !forPrint && aktif && box.id === aktif.id;
+    const isSel = !forPrint && canvas.id === 'modalCanvas' && pilihan === 'teks' && aktif && box.id === aktif.id;
 
-    if (!forPrint && (box.showBorder || isSel)) {
+    if (!forPrint && canvas.id === 'modalCanvas' && (box.showBorder || isSel)) {
       ctx.save();
       ctx.strokeStyle = isSel ? '#1d5fe0' : 'rgba(29,95,224,.55)';
       ctx.lineWidth = isSel ? Math.max(3, Math.round(canvas.width * 0.004)) : 2;
@@ -804,11 +804,15 @@ function gambarCanvas(canvas, targetFrameIdx = frameIdx, targetImg = img, forPri
     ctx.fillStyle = box.color || '#ffffff';
     ctx.textAlign = box.align || 'center';
     ctx.textBaseline = box.alas ? 'alphabetic' : 'middle';
-    if (!box.alas) { ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = 6; }
+    if (box.bayangan) { ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = 6; }
 
     const m = box.alas ? 10 : 12;
     const tx = box.align === 'left' ? x + m : box.align === 'right' ? x + w - m : x + w / 2;
     const ty = box.alas ? y + h - 10 : y + h / 2;
+    if (box.garis) {
+      ctx.strokeStyle = '#000'; ctx.lineWidth = Math.max(2, fontSize * .08); ctx.lineJoin = 'round';
+      ctx.strokeText(teks, tx, ty, Math.max(24, w - 2 * m));
+    }
     ctx.fillText(teks, tx, ty, Math.max(24, w - 2 * m));
     ctx.restore();
   });
