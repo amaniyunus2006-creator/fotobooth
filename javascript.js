@@ -116,17 +116,7 @@ async function buka(id) {
     toggleQrisPanel();
     renderRiwayatKasir(); // Tampilkan riwayat transaksi tersimpan saat masuk ke tab kasir
   }
-  if (id === 'antrean') {
-    const ant = $('#antrean');
-    if (ant) {
-      ant.innerHTML = '<h2>Antrean</h2>' + tabel(
-        ['nama_pelanggan', 'kode_sesi', 'nama_paket', 'status_sesi'],
-        (await call('transaksi')).filter(t => t.status_sesi !== 'selesai' && t.status_bayar !== 'batal'),
-        o => [['aktif', 'Panggil'], ['menunggu', 'Jeda'], ['expired', 'Hentikan'], ...(me.role === 'admin' ? [['batal', 'Void']] : [])]
-          .map(([s, l]) => `<button onclick="ubah('${esc(o.id_transaksi)}','${s}')">${l}</button>`).join(' ')
-      );
-    }
-  }
+  if (id === 'antrean') await muatAntrean();
   if (id === 'riwayat') {
     riw = await call('riwayat');
     const rwy = $('#riwayat');
@@ -389,7 +379,6 @@ async function bayar(e) {
   }
 }
 
-async function ubah(id, status) { if (confirm(status + ' ' + id + '?')) { await call('status', { id, status }); buka('antrean'); } }
 async function reprint(i) { await call('reprint', { id: riw[i].id_transaksi }); alert('Reprint dicatat'); }
 async function wa(i) {
   const no = prompt('Nomor WA (62...)');
@@ -423,6 +412,184 @@ window.addEventListener('DOMContentLoaded', async () => {
     bindFrameEvents();
   }
 });
+
+// ---------- ANTREAN ----------
+let antrean = [], antreanFile = new Map(), antreanTab = 'semua', antreanPilih = new Set(), antreanJam = null, antreanDetikKe = 0;
+
+const anStatus = t => (t.status_bayar === 'batal' || t.status_sesi === 'batal') ? 'batal' : (t.status_sesi || 'menunggu');
+const anWaktu = v => { const d = v ? new Date(v) : null; return d && !isNaN(d) ? d : null; };
+const anJamMenit = d => d ? `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}` : '--:--';
+const anTanggal = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const anDibuat = t => anWaktu(t.waktu_transaksi || t.tanggal || t.created_at || t.waktu || t.waktu_mulai);
+
+// Sisa waktu (detik). Sesi aktif dihitung dari batas_waktu; selain itu memakai sisa_detik yang tersimpan.
+function anSisa(t) {
+  const s = anStatus(t);
+  if (s === 'selesai' || s === 'expired') return 0;
+  const batas = anWaktu(t.batas_waktu);
+  if (s === 'aktif' && batas) return Math.max(0, Math.ceil((batas - Date.now()) / 1000));
+  if (t.sisa_detik !== undefined && t.sisa_detik !== null && t.sisa_detik !== '') return Math.max(0, Number(t.sisa_detik));
+  return Number(paket.find(p => p.nama_paket === t.nama_paket)?.durasi_detik || 0);
+}
+const anTimer = s => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+
+function anTersaring() {
+  const dari = $('#an-dari')?.value, sampai = $('#an-sampai')?.value;
+  return antrean.filter(t => {
+    const s = anStatus(t);
+    if (antreanTab !== 'semua' && s !== antreanTab && !(antreanTab === 'selesai' && s === 'expired')) return false;
+    const d = anDibuat(t);
+    if (!d) return true;
+    return (!dari || anTanggal(d) >= dari) && (!sampai || anTanggal(d) <= sampai);
+  });
+}
+
+function anRender() {
+  const body = $('#an-body');
+  if (!body) return;
+  const list = anTersaring();
+  const label = { aktif: ['hijau', 'Aktif'], menunggu: ['kuning', 'Menunggu'], selesai: ['hijau', 'Selesai'], expired: ['merah', 'Dihentikan'], batal: ['merah', 'Batal'] };
+
+  body.innerHTML = list.map(t => {
+    const id = String(t.id_transaksi), s = anStatus(t), [warna, teks] = label[s] || ['', s];
+    const tutup = ['selesai', 'expired', 'batal'].includes(s);
+    const file = antreanFile.get(id);
+    const tombol = (aksi, isi, kelas = '', mati = false) =>
+      `<button type="button" class="${kelas}" data-an="${aksi}" data-id="${esc(id)}" ${mati ? 'disabled' : ''}>${isi}</button>`;
+    return `<tr>
+      <td><input type="checkbox" data-pilih="${esc(id)}" ${antreanPilih.has(id) ? 'checked' : ''}></td>
+      <td>${esc(t.nama_pelanggan)}</td>
+      <td>${esc(t.kode_sesi)}</td>
+      <td>${esc(t.nama_paket)}</td>
+      <td>${anJamMenit(anWaktu(t.waktu_mulai))}</td>
+      <td>${anJamMenit(anWaktu(t.waktu_selesai || t.batas_waktu))}</td>
+      <td><span class="an-pill ${s === 'aktif' ? 'hijau' : s === 'menunggu' ? 'kuning' : ''}" data-timer="${esc(id)}">⌛ ${anTimer(anSisa(t))}</span></td>
+      <td><span class="an-pill ${warna}">● ${esc(teks)}</span></td>
+      <td><div class="an-aksi">
+        ${tombol('file', '👁 Buka File', '', !file)}
+        ${tombol('struk', '🖨 Cetak Struk')}
+        ${tombol('aktif', '📞 Panggil', 'an-primary', tutup)}
+        ${tombol('menunggu', '⏸ Jeda', 'an-yellow', tutup)}
+        ${tombol('expired', '⏹ Hentikan', 'an-red', tutup)}
+        ${me.role === 'admin' ? tombol('batal', '⊘ Void', '', s === 'batal') : ''}
+      </div></td>
+    </tr>`;
+  }).join('') || '<tr><td colspan="9">Tidak ada antrean.</td></tr>';
+  anInfoPilih();
+}
+
+function anInfoPilih() {
+  const list = anTersaring(), n = list.filter(t => antreanPilih.has(String(t.id_transaksi))).length;
+  const semua = $('#an-semua'), hapus = $('#an-hapus'), massal = $('#an-massal');
+  if (semua) semua.checked = list.length > 0 && n === list.length;
+  if (hapus) hapus.disabled = !n || me.role !== 'admin';
+  if (massal) massal.disabled = !n;
+}
+
+async function anAmbil() {
+  const [trx, riwayat] = await Promise.all([call('transaksi'), call('riwayat')]);
+  antrean = trx;
+  antreanFile = new Map(riwayat.map(r => [String(r.id_transaksi), r.link_folder_drive || r.link_hasil_utama]).filter(x => x[1]));
+  anRender();
+}
+
+async function muatAntrean() {
+  const ant = $('#antrean');
+  if (!ant) return;
+  if (!ant.dataset.siap) {
+    ant.dataset.siap = '1';
+    ant.addEventListener('click', anKlik);
+    ant.addEventListener('change', anUbah);
+  }
+  if (!paket.length) paket = await call('paket');
+  await anAmbil();
+
+  clearInterval(antreanJam);
+  antreanDetikKe = 0;
+  antreanJam = setInterval(() => {
+    if (ant.hidden || !ant.isConnected) { clearInterval(antreanJam); return; }
+    antrean.forEach(t => {
+      const el = [...ant.querySelectorAll('[data-timer]')].find(x => x.dataset.timer === String(t.id_transaksi));
+      if (el) el.textContent = '⌛ ' + anTimer(anSisa(t));
+    });
+    // muat ulang data tiap 10 detik agar perubahan dari layar booth ikut tampil
+    if (++antreanDetikKe % 10 === 0) anAmbil().catch(err => console.warn('Gagal memuat antrean:', err));
+  }, 1000);
+}
+
+function anUbah(e) {
+  const el = e.target;
+  if (el.dataset.pilih !== undefined) {
+    el.checked ? antreanPilih.add(el.dataset.pilih) : antreanPilih.delete(el.dataset.pilih);
+    anInfoPilih();
+  } else if (el.id === 'an-semua') {
+    anTersaring().forEach(t => el.checked ? antreanPilih.add(String(t.id_transaksi)) : antreanPilih.delete(String(t.id_transaksi)));
+    anRender();
+  } else if (el.id === 'an-dari' || el.id === 'an-sampai') {
+    antreanPilih.clear();
+    anRender();
+  }
+}
+
+async function anKlik(e) {
+  const b = e.target.closest('button');
+  if (!b || b.disabled) return;
+  if (b.dataset.tab) {
+    antreanTab = b.dataset.tab;
+    antreanPilih.clear();
+    document.querySelectorAll('#antrean [data-tab]').forEach(x => x.classList.toggle('on', x === b));
+    anRender();
+    return;
+  }
+  const aksi = b.dataset.an, id = b.dataset.id;
+  const t = antrean.find(x => String(x.id_transaksi) === id);
+  const dipilih = anTersaring().filter(x => antreanPilih.has(String(x.id_transaksi)));
+
+  if (aksi === 'tambah') {
+    await buka('kasir');
+    bukaModalTrx();
+  } else if (aksi === 'massal') {
+    anCetakStruk(dipilih);
+  } else if (aksi === 'struk') {
+    anCetakStruk([t]);
+  } else if (aksi === 'file') {
+    window.open(antreanFile.get(id), '_blank', 'noopener');
+  } else if (aksi === 'hapus') {
+    if (!confirm(`Hapus permanen ${dipilih.length} antrean?`)) return;
+    await call('hapusTrx', { ids: dipilih.map(x => x.id_transaksi) });
+    antreanPilih.clear();
+    await anAmbil();
+  } else if (t) {
+    const nama = { aktif: 'Panggil', menunggu: 'Jeda', expired: 'Hentikan', batal: 'Void' }[aksi];
+    if (!confirm(`${nama} sesi ${t.kode_sesi} (${t.nama_pelanggan})?`)) return;
+    await call('status', { id: t.id_transaksi, status: aksi });
+    await anAmbil();
+  }
+}
+
+function anCetakStruk(daftar) {
+  muatRiwayatKasir();
+  const win = window.open('', '_blank', 'width=460,height=680');
+  if (!win) { alert('Izinkan pop-up untuk mencetak struk.'); return; }
+  const simpanTrx = lastTrx;
+  const gambar = daftar.map(t => {
+    const lokal = riwayatKasir.find(x => x.kode === t.kode_sesi);
+    const c = document.createElement('canvas');
+    c.width = 440; c.height = 610;
+    lastTrx = lokal || {
+      kode: t.kode_sesi, nama: t.nama_pelanggan, paket: t.nama_paket,
+      cetakEkstra: Number(t.add_on_cetak || 0), metode: String(t.metode_bayar || '-').toUpperCase(),
+      diskon: Number(t.diskon || 0), total: Number(t.total || t.total_bayar || 0),
+      bayar: Number(t.uang_bayar || 0), kembali: Number(t.kembalian || 0),
+      waktu: anDibuat(t) || new Date()
+    };
+    gambarStrukCanvas(c);
+    return `<img src="${c.toDataURL('image/png')}">`;
+  });
+  lastTrx = simpanTrx;
+  win.document.write(`<html><head><title>Struk</title><style>body{margin:0;text-align:center}img{max-width:100%;display:block;margin:auto;break-after:page}img:last-child{break-after:auto}</style></head><body onload="window.print();window.close()">${gambar.join('')}</body></html>`);
+  win.document.close();
+}
 
 // ---------- PAKET & HARGA ----------
 let paketTerpilih = new Set();
@@ -593,8 +760,7 @@ function resetKasirBaru() {
 function bukaModalStruk() { gambarStrukCanvas(); document.getElementById('struk-modal').hidden = false; }
 function tutupModalStruk() { document.getElementById('struk-modal').hidden = true; }
 
-function gambarStrukCanvas() {
-  const c = document.getElementById('struk-canvas');
+function gambarStrukCanvas(c = document.getElementById('struk-canvas')) {
   if (!c) return;
   const ctx = c.getContext('2d'), w = c.width, h = c.height;
   ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, w, h);
