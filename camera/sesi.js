@@ -30,13 +30,16 @@ const taruh = (k, v) => idb('readwrite', s => s.put(v, k));
 const ambil = k => idb('readonly', s => s.get(k));
 
 // ---------- unggah bertahap: satu per satu di latar belakang ----------
-let rantaiUnggah = Promise.resolve();
+// dua jalur: foto asli tidak perlu antre di belakang pembuatan GIF
+const jalur = { raw: Promise.resolve(), live: Promise.resolve() };
+const semuaJalur = () => Promise.all(Object.values(jalur));
 const diantre = new Set(), terunggah = new Set();
 
 function antre(kunci, kirim) {
   if (diantre.has(kunci)) return;
   diantre.add(kunci);
-  rantaiUnggah = rantaiUnggah.then(async () => {
+  const j = kunci.split(':')[0];
+  jalur[j] = jalur[j].then(async () => {
     if (!(await ambil('up:' + kunci).catch(() => false))) {
       if (await kirim() === false) return;
       await taruh('up:' + kunci, true).catch(() => {});
@@ -64,10 +67,10 @@ function antreFoto(f) {
 
 // Tunggu antrean selesai, lalu coba sekali lagi yang gagal
 async function tuntaskanUnggahan() {
-  await rantaiUnggah;
+  await semuaJalur();
   for (const k of diantre) if (!terunggah.has(k)) diantre.delete(k);
   foto.forEach(antreFoto);
-  await rantaiUnggah;
+  await semuaJalur();
 }
 
 function simpanSnapshot() {
