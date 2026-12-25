@@ -997,20 +997,19 @@ body.studio-mode:has(#s4:not([hidden])) {
 #carousel .live-prev{max-width:70vw;max-height:80vh;border-radius:12px}
 #carousel .live-tag{position:absolute;top:18px;left:18px;background:rgba(255,255,255,.2);padding:4px 12px;border-radius:99px;font-size:13px}
 #galeriLive img{width:100%;height:200px;object-fit:contain;background:#0b1220;border-radius:10px}
-/* ===== Layar pantau (split-screen) ===== */
-body.studio-mode #s2 .pantau,body.studio-mode #s2 .alur{display:none}
-body.studio-mode #s2.split .studio-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
-body.studio-mode #s2.split .left-panel-studio,body.studio-mode #s2.split .right-panel-studio{display:none}
-body.studio-mode #s2.split .pantau{display:flex}
-body.studio-mode #s2.split .alur{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px;padding:0;list-style:none;counter-reset:l}
-.alur li{counter-increment:l;flex:1;padding:8px;border-bottom:3px solid var(--line);font-size:12px;font-weight:600;color:var(--muted);transition:border-color .3s,color .3s}
-.alur li::before{content:counter(l) ". "}
-.alur li.beres{border-color:var(--ac);color:var(--ink)}
-.pantau-grid{flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;align-content:start}
-.pantau-grid button{padding:8px;border:2px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);font-family:inherit;font-size:12px;font-weight:600;cursor:pointer;transition:border-color .3s,transform .3s}
-.pantau-grid button.dipilih{border-color:var(--ac);background:var(--soft);transform:translateY(-2px)}
-.pantau-grid button div{display:grid}
-.pantau-grid canvas{grid-area:1/1;width:100%;height:auto;animation:foto-masuk .45s ease-out}
-@keyframes foto-masuk{from{opacity:0;transform:scale(.97)}}
-@media (max-width:800px){body.studio-mode #s2.split .studio-grid{grid-template-columns:1fr}}
-@media (prefers-reduced-motion:reduce){.pantau-grid canvas{animation:none}.pantau-grid button{transition:none}}
+
+/* ===== Layar selesai: proses (kiri), preview hasil (kanan) ===== */
+#selesai{position:fixed;inset:0;z-index:1900;display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);background:#0a142d;color:#fff;animation:muncul .4s ease-out}
+#selesai .proses-kiri{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center}
+#selesai .bar{width:min(320px,100%);height:10px;border-radius:9px;background:rgba(255,255,255,.2);overflow:hidden}
+#selesai .bar span{display:block;height:100%;width:0;background:#4d8dff;transition:width .5s}
+#selesai ol{margin:8px 0 0;padding:0;list-style:none;text-align:left;line-height:2}
+#selesai li{opacity:.4;transition:opacity .3s}
+#selesai li.kini,#selesai li.beres{opacity:1}
+#selesai li.beres::after{content:" ✓";color:#6ee7a8}
+#selesai .hasil-kanan{display:flex;flex-wrap:wrap;gap:20px;align-content:safe center;justify-content:center;overflow:auto;padding:24px;background:#f4f7fc}
+#selesai .hasil-kanan img{max-height:82vh;max-width:100%;box-shadow:0 8px 24px rgba(10,20,45,.25);animation:muncul .6s ease-out backwards}
+@keyframes muncul{from{opacity:0;transform:translateY(16px)}}
+@media (max-width:700px){#selesai{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}}
+@media (prefers-reduced-motion:reduce){#selesai,#selesai img{animation:none!important}}
+@media print{#selesai{display:none!important}}
