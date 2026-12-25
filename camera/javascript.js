@@ -446,17 +446,21 @@ function toggleCeklisFrame(idx, isChecked) {
   renderDaftarFrame();
 }
 
+let urutPakai = 0;
 async function pakai(i) {
   if (sibuk) return;
+  const urut = ++urutPakai;
+  const gambarFrame = await muatGambarFrame(i);
+  if (urut !== urutPakai) return;           // pelanggan sudah klik frame lain
   frameIdx = i;
   frame = sesi.frames[i];
-  img = await muatGambarFrame(i);
-  const boxes = getTextBoxes(i);
-  const frameFont = kunciFontFrame(frame?.fontFamily || frame?.font?.family || boxes[0]?.fontFamily);
-  await muatFontFrame(frameFont);
+  img = gambarFrame;
+  // paket 1 cetak: klik frame = frame itu yang dicetak
+  if ((paketAktif?.qty_cetak || 1) === 1) frameChecklist = [i];
+  await muatFontFrame(kunciFontFrame(frame?.fontFamily || frame?.font?.family || getTextBoxes(i)[0]?.fontFamily));
+  if (urut !== urutPakai) return;
   renderDaftarFrame();
   syncKotakTeksUIFromBox();
-  // ganti frame: posisi foto di tiap slot dipertahankan
   while (slotMap.length < totalPose()) slotMap.push(-1);
   pilihSlot(0);
 }
@@ -470,29 +474,31 @@ function isiOtomatis() {
   gambar();
 }
 
+const TENGGANG = 60;
+let teksPaket = null;
+
 function tik() {
-  if (modeAdminTanpaTimer) {
-    $('#waktu').textContent = '∞';
-    $('#timerBox').classList.remove('warn');
+  if (modeAdminTanpaTimer) { $('#waktu').textContent = '∞'; return; }
+  $('#waktu').textContent = `${String(Math.floor(sisa / 60)).padStart(2, '0')}:${String(sisa % 60).padStart(2, '0')}`;
+  $('#timerBox').classList.toggle('warn', sisa <= 15);
+  if (sisa > 0) {
+    if (sisa <= 15) beep(sisa <= 5 ? 1050 : 820, 0.16, 0.25);
+    sisa--;
     return;
   }
-  $('#waktu').textContent = `${String(Math.floor(sisa/60)).padStart(2,'0')}:${String(sisa%60).padStart(2,'0')}`;
-  const isWarn = sisa <= 15 && sisa > 0;
-  $('#timerBox').classList.toggle('warn', isWarn);
-  if (isWarn && sisa !== lastAlarmDetik) {
-    lastAlarmDetik = sisa;
-    beep(sisa <= 5 ? 1050 : 820, 0.16, 0.25);
-  }
-  if (sisa <= 0) {
-    clearInterval(jam);
-    $('#timerBox').classList.remove('warn');
-    $('#shot').disabled = true;
-    $('#shot').textContent = '⏱ Waktu Habis';
-    if (foto.length > 0) simpan();
-    else if (!sibuk) alert('Waktu sesi habis dan belum ada foto yang diambil.');
-  } else {
-    sisa--;
-  }
+  clearInterval(jam);
+  $('#shot').disabled = true;
+  teksPaket ??= $('#paketInfo').textContent;
+  let tunggu_ = TENGGANG;
+  jam = setInterval(() => {
+    if ($('#dlgWaktu').open) return;          // jeda saat operator mengisi PIN
+    $('#paketInfo').textContent = `Waktu habis • panggil kasir (${Math.max(0, --tunggu_)} dtk)`;
+    if (tunggu_ <= 0 && !sibuk) {
+      clearInterval(jam);
+      if (foto.length) simpan(true);
+      else $('#paketInfo').textContent = 'Waktu habis • panggil kasir';
+    }
+  }, 1000);
 }
 
 function retakeFotoTerpilih() {
@@ -971,41 +977,6 @@ async function renderQR(url) {
   fallback.src = `https://api.qrserver.com/v1/create-qr-code/?size=176x176&margin=6&data=${encodeURIComponent(url)}`;
 }
 
-async function simpan() {
-  if (sibuk || !foto.length) return;
-  sibuk = true;
-  clearInterval(jam);
-  $('#timerBox').classList.remove('warn');
-  $('#lanjut').disabled = true;
-  $('#shot').disabled = true;
-  try {
-    const cetakan = await bangunAntreanCetak();
-    const hasilMap = Object.fromEntries(cetakan.map(c => [c.key, c.url]));
-    const hasilUtama = cetakan[0]?.url || $('#hasil').toDataURL('image/jpeg', .92);
-    const r = await api('simpan', {
-      kode,
-      paket: paketAktif?.nama_paket,
-      qty_cetak: paketAktif?.qty_cetak,
-      frames_terpilih: cetakan.map(c => c.frame),
-      filter: filterDipilih.join(", "),
-      retake: Math.max(0, foto.length - totalPose()),
-      frame: frame.nama,
-      hasil: hasilUtama,
-      hasil_list: hasilMap,
-      cetakan: cetakan.map(c => c.url),
-      raw: foto.map(f => f.c.toDataURL('image/jpeg', .9))
-    });
-    $('#link').href = r.link;
-    $('#link').textContent = 'Buka hasil foto';
-    await renderQR(r.link);
-    $('#video').srcObject?.getTracks().forEach(t => t.stop());
-    layar(4);
-    setTimeout(() => window.print(), 350);
-  } finally {
-    sibuk = false;
-    $('#lanjut').disabled = false;
-  }
-}
 
 /* ===== FITUR TAMBAHAN ===== */
 /* Multi filter: semua yang dicentang ikut disimpan & dicetak */
@@ -1140,27 +1111,38 @@ function geser(d) {
   el.querySelector('small').textContent = `Foto ${posisi + 1} / ${foto.length}`;
 }
 
-/* Live photo: kumpulkan bingkai gambar selama hitung mundur */
+/* 2) Foto live ala iPhone: 3 detik (±1,5 dtk sebelum dan sesudah jepret) */
+function rekamLive(tundaMs) {
+  if (!window.MediaRecorder) return Promise.resolve(null);
+  return new Promise(selesai => setTimeout(() => {
+    const v = $('#video'), c = document.createElement('canvas');
+    c.width = 960; c.height = Math.round(960 * (v.videoHeight / v.videoWidth || .75) / 2) * 2;
+    const g = c.getContext('2d'), efek = FILTER[filter];
+    const lukis = () => {
+      g.save(); g.filter = efek; g.translate(c.width, 0); g.scale(-1, 1);
+      g.drawImage(v, 0, 0, c.width, c.height); g.restore();
+    };
+    lukis();
+    const mime = ['video/mp4', 'video/webm'].find(m => MediaRecorder.isTypeSupported(m));
+    const rec = new MediaRecorder(c.captureStream(30), { mimeType: mime, videoBitsPerSecond: 2500000 });
+    const data = [], timer = setInterval(lukis, 33);
+    rec.ondataavailable = e => data.push(e.data);
+    rec.onstop = () => { clearInterval(timer); selesai(new Blob(data, { type: mime })); };
+    rec.start();
+    setTimeout(() => rec.stop(), 3000);
+  }, tundaMs));
+}
+
 const jepretAsli = jepret;
 jepret = async () => {
-  if (sibuk) return;
-  const lama = new Set(foto), v = $('#video'), frames = [];
-  const ambil = () => {
-    if (!v.videoWidth) return;
-    const c = document.createElement('canvas'); c.width = 400; c.height = 300;
-    const g = c.getContext('2d');
-    g.filter = FILTER[filter]; g.translate(400, 0); g.scale(-1, 1); g.drawImage(v, 0, 0, 400, 300);
-    frames.push(c.toDataURL('image/jpeg', .8));
-    if (frames.length > 14) frames.shift();
-  };
-  const timer = setInterval(ambil, 180);
-  try { await jepretAsli(); }
-  finally { clearInterval(timer); const baru = foto.find(f => !lama.has(f)); if (baru) baru.live = frames; }
+  if (sibuk || (!modeAdminTanpaTimer && sisa <= 0)) return;
+  const detik = Math.max(1, Number($('#countdownSec')?.value || 3));
+  const lama = new Set(foto);
+  const live = rekamLive(Math.max(0, detik * 1000 - 1350)).catch(() => null);
+  await jepretAsli();
+  const baru = foto.find(f => !lama.has(f));
+  if (baru) baru.live = live;
 };
-
-const buatGif = images => new Promise((res, rej) => gifshot.createGIF(
-  { images, gifWidth: 400, gifHeight: 300, interval: .18, numWorkers: 2 },
-  o => o.error ? rej(new Error(o.errorMsg)) : res(o.image.split(',')[1])));
 
 /* Video: foto di slot bingkai bergantian */
 async function buatVideoBingkai() {
@@ -1190,8 +1172,33 @@ async function buatVideoBingkai() {
 
 const keBase64 = blob => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result.split(',')[1]); r.onerror = rej; r.readAsDataURL(blob); });
 
-async function simpan() {
+/* Tambah waktu sesi */
+function bukaTambahWaktu() {
+  if (modeAdminTanpaTimer) return alert('Mode admin tidak memakai timer.');
+  $('#pinWaktu').value = '';
+  $('#dlgWaktu').showModal();
+}
+
+async function tambahWaktu() {
+  const pin = $('#pinWaktu').value.trim();
+  if (!pin) return;
+  try { await api('operator', { pin }); }     // PIN dicek di server
+  catch (err) { return alert(err.message); }
+  if (sibuk) return alert('Tunggu proses selesai.');
+  clearInterval(jam);
+  sisa = Math.max(0, sisa) + Number($('#menitWaktu').value) * 60;
+  if (teksPaket) $('#paketInfo').textContent = teksPaket;
+  teksPaket = null;
+  $('#shot').disabled = false;
+  $('#lanjut').disabled = !foto.length;
+  $('#dlgWaktu').close();
+  tik();
+  jam = setInterval(tik, 1000);
+}
+
+async function simpan(paksa) {
   if (sibuk || !foto.length) return;
+  if (!modeAdminTanpaTimer && sisa <= 0 && !paksa) return;  // masih masa tenggang
   sibuk = true;
   clearInterval(jam);
   $('#lanjut').disabled = $('#shot').disabled = true;
@@ -1202,25 +1209,21 @@ async function simpan() {
     const r = await api('simpan', {
       kode, paket: paketAktif?.nama_paket, qty_cetak: paketAktif?.qty_cetak,
       frames_terpilih: cetakan.map(c => c.frame), filter: filterDipilih.join(', '),
-      retake: Math.max(0, foto.length - totalPose()), frame: frame.nama,
+      retake: Math.max(0, foto.length - totalPose()), frame: sesi.frames[frameChecklist[0] ?? frameIdx].nama,
       cetakan: cetakan.map(c => c.url), raw: foto.map(f => f.c.toDataURL('image/jpeg', .9))
     });
     let gagal = '';
     try {
-      const live = foto.filter(f => f.live?.length > 1);
-      for (let i = 0; i < live.length; i++) {
-        muat(`Menyimpan live photo ${i + 1} dari ${live.length}…`, 45 + i / live.length * 30);
-        await api('simpanMedia', { kode, nama: `live_${i + 1}`, mime: 'image/gif', data: await buatGif(live[i].live) });
+      for (let i = 0; i < foto.length; i++) {
+        muat(`Menyimpan foto live ${i + 1} dari ${foto.length}…`, 45 + i / foto.length * 30);
+        const blob = await foto[i].live;
+        if (blob) await api('simpanMedia', { kode, nama: `foto_live_${i + 1}`, mime: blob.type, data: await keBase64(blob) });
       }
       muat('Membuat video bingkai…', 80);
       const video = await buatVideoBingkai();
-      if (video) {
-        muat('Menyimpan video…', 92);
-        await api('simpanMedia', { kode, nama: 'video', mime: video.type, data: await keBase64(video) });
-      }
-    } catch (err) { gagal = `Foto tersimpan, tetapi GIF/video gagal: ${err.message}`; }
+      if (video) await api('simpanMedia', { kode, nama: 'video', mime: video.type, data: await keBase64(video) });
+    } catch (err) { gagal = `Foto tersimpan, tetapi foto live/video gagal: ${err.message}`; }
     muat('Selesai', 100);
-    await tunggu(500);
     $('#link').href = r.link;
     $('#link').textContent = 'Buka hasil foto';
     $('#statusMedia').textContent = gagal;
@@ -1237,5 +1240,24 @@ async function simpan() {
     sibuk = false;
   }
 }
+$('#lanjut').onclick = () => simpan(true);
 
+/* Animasi */
+(() => {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
+  // angka hitung mundur membesar tiap detik
+  new MutationObserver(() => {
+    if ($('#hitung').textContent) $('#hitung').animate(
+      [{ scale: 1.8, opacity: 0 }, { scale: 1, opacity: 1 }], { duration: 400, easing: 'ease-out' });
+  }).observe($('#hitung'), { childList: true });
+
+  // foto baru muncul dengan efek pop
+  const jepretLive = jepret;
+  jepret = async () => {
+    const jumlah = foto.length;
+    await jepretLive();
+    if (foto.length > jumlah) $('#photoList .photo-item.on')?.animate(
+      [{ scale: .6, rotate: '-6deg' }, { scale: 1.06 }, { scale: 1, rotate: '0deg' }], { duration: 500 });
+  };
+})();
