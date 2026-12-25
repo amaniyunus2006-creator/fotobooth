@@ -1156,34 +1156,35 @@ jepret = async () => {
   if (baru) { hasil.foto = baru; baru.live = live; }
 };
 
-/* Video: foto di slot bingkai bergantian */
+/* Video: foto raw bergantian dengan urutan acak */
 async function buatVideoBingkai() {
-  if (!window.MediaRecorder) return null;
-  const idx = frameChecklist[0] ?? frameIdx, gbr = await muatGambarFrame(idx), asli = slotMap.slice();
-  const n = Math.min(8, Math.max(2, foto.length)), slot = totalPose(sesi.frames[idx]);
-  const varian = Array.from({ length: n }, (_, k) => {
-    slotMap = Array.from({ length: slot }, (_, s) => (s + k) % foto.length);
-    const c = document.createElement('canvas'); gambarCanvas(c, idx, gbr, true); return c;
-  });
-  slotMap = asli;
-  const c = document.createElement('canvas'), skala = Math.min(1, 1280 / varian[0].height);
-  c.width = Math.round(varian[0].width * skala / 2) * 2; c.height = Math.round(varian[0].height * skala / 2) * 2;
+  if (!window.MediaRecorder || !foto.length) return null;
+  const total = Math.min(16, Math.max(6, foto.length * 2)), urutan = [];
+  while (urutan.length < total) {
+    const acak = foto.map(f => f.c).sort(() => Math.random() - .5);
+    if (acak.length > 1 && acak[0] === urutan.at(-1)) acak.push(acak.shift()); // tidak kembar berurutan
+    urutan.push(...acak);
+  }
+  urutan.length = total;
+  const c = document.createElement('canvas');
+  c.width = urutan[0].width; c.height = urutan[0].height;
   const g = c.getContext('2d'), t0 = performance.now();
   const lukis = () => {
-    const t = (performance.now() - t0) / 1000, k = Math.floor(t);
-    g.drawImage(varian[k % n], 0, 0, c.width, c.height);
-    g.globalAlpha = Math.max(0, (t - k - .7) / .3);   // memudar ke foto berikutnya
-    g.drawImage(varian[(k + 1) % n], 0, 0, c.width, c.height);
+    const t = (performance.now() - t0) / 1000, k = Math.min(total - 1, Math.floor(t));
+    g.filter = FILTER[filter];
+    g.drawImage(urutan[k], 0, 0, c.width, c.height);
+    g.globalAlpha = Math.max(0, Math.min(1, (t - k - .75) / .25)); // memudar ke foto berikutnya
+    g.drawImage(urutan[Math.min(total - 1, k + 1)], 0, 0, c.width, c.height);
     g.globalAlpha = 1;
   };
   lukis();
   const mime = ['video/mp4', 'video/webm'].find(m => MediaRecorder.isTypeSupported(m));
-  const rec = new MediaRecorder(c.captureStream(25), { mimeType: mime, videoBitsPerSecond: 2500000 });
-  const data = [], timer = setInterval(lukis, 40);
+  const rec = new MediaRecorder(c.captureStream(30), { mimeType: mime, videoBitsPerSecond: 4000000 });
+  const data = [], timer = setInterval(lukis, 33);
   rec.ondataavailable = e => data.push(e.data);
   const selesai = new Promise(r => rec.onstop = r);
   rec.start();
-  await tunggu(n * 2000);
+  await tunggu(total * 1000);
   rec.stop(); await selesai; clearInterval(timer);
   return new Blob(data, { type: mime });
 }
@@ -1241,7 +1242,7 @@ async function simpan(paksa) {
       muat(`Menyimpan foto live ${i + 1} dari ${foto.length}…`, 45 + i / foto.length * 30);
       await kirim(`live_${i + 1}`, await foto[i].live);
     }
-    muat('Membuat video pergantian foto…', 80);
+    muat('Membuat video foto acak…', 80);
     try { await kirim('video', await buatVideoBingkai()); }
     catch (err) { gagal.push(`video: ${err.message}`); }
     tampilMedia(media);
