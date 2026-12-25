@@ -1,2 +1,70 @@
+<section id="antrean" class="card scroll">
+<style>
+#antrean .an-head,#antrean .an-bar{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center}
+#antrean h2{margin:0}
+#antrean .an-head p{margin:4px 0 0;color:#6b7080;font-size:13px}
+#antrean .an-group{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#antrean button{display:inline-flex;align-items:center;gap:6px;width:auto;margin:0;padding:6px 12px;border:1px solid #e2e4ec;border-radius:8px;background:#fff;color:#232636;font:600 12.5px/1.3 inherit;font-family:inherit;box-shadow:none;cursor:pointer}
+#antrean button:disabled{opacity:.4;cursor:not-allowed}
+#antrean button.an-primary{background:#5b3df5;border-color:#5b3df5;color:#fff}
+#antrean button.an-outline-red{color:#e5383b;border-color:#f3b4b5}
+#antrean button.an-yellow{background:#fbbf12;border-color:#fbbf12;color:#3d2e00}
+#antrean button.an-red{background:#ef4444;border-color:#ef4444;color:#fff}
+#antrean .an-head button{padding:9px 14px}
+#antrean .an-bar{margin:18px 0 14px}
+#antrean .an-tabs{display:flex;flex-wrap:wrap;gap:4px}
+#antrean .an-tabs button{border:0;border-bottom:2px solid transparent;border-radius:0;background:none;color:#6b7080;padding:8px 12px}
+#antrean .an-tabs button.on{color:#5b3df5;border-bottom-color:#5b3df5}
+#antrean .an-bar input{width:auto;margin:0;padding:7px 10px;border:1px solid #e2e4ec;border-radius:8px;background:#fff;color:#232636}
+#antrean .an-scroll{overflow-x:auto}
+#antrean table{width:100%;min-width:980px;border-collapse:separate;border-spacing:0 8px;background:none}
+#antrean th{padding:10px 12px;text-align:left;font-size:11px;text-transform:uppercase;color:#6b7080;background:#f7f8fb}
+#antrean td{padding:10px 12px;font-size:13px;background:#fff;color:#232636;border-block:1px solid #e8e9f0;vertical-align:middle}
+#antrean td:first-child{border-left:1px solid #e8e9f0;border-radius:10px 0 0 10px}
+#antrean td:last-child{border-right:1px solid #e8e9f0;border-radius:0 10px 10px 0}
+#antrean input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:#5b3df5}
+#antrean .an-aksi{display:grid;grid-template-columns:repeat(3,max-content);gap:6px}
+#antrean .an-pill{display:inline-block;padding:3px 10px;border-radius:99px;border:1px solid #e2e4ec;background:#f5f6f9;font-size:12px;white-space:nowrap;font-variant-numeric:tabular-nums}
+#antrean .an-pill.hijau{background:#e9fbf0;border-color:#bdecd0;color:#128a45}
+#antrean .an-pill.kuning{background:#fff7dd;border-color:#fbe3a0;color:#96660a}
+#antrean .an-pill.merah{background:#fdecec;border-color:#f6c4c4;color:#c02a2a}
+</style>
 
-<section id="antrean" class="card scroll"></section>
+<div class="an-head">
+  <div>
+    <h2>Antrean</h2>
+    <p>Manajemen sesi, waktu foto, dan cetak struk</p>
+  </div>
+  <div class="an-group">
+    <button type="button" class="an-primary" data-an="tambah">+ Tambah Antrean</button>
+    <button type="button" class="an-outline-red" data-an="hapus" id="an-hapus" disabled>🗑 Hapus Antrean</button>
+    <button type="button" data-an="massal" id="an-massal" disabled>🖨 Cetak Struk Massal</button>
+  </div>
+</div>
+
+<div class="an-bar">
+  <div class="an-tabs">
+    <button type="button" class="on" data-tab="semua">Semua Sesi</button>
+    <button type="button" data-tab="menunggu">Menunggu</button>
+    <button type="button" data-tab="aktif">Aktif</button>
+    <button type="button" data-tab="selesai">Selesai</button>
+    <button type="button" data-tab="batal">Batal</button>
+  </div>
+  <div class="an-group">
+    <input type="date" id="an-dari" aria-label="Dari tanggal">
+    <span>To</span>
+    <input type="date" id="an-sampai" aria-label="Sampai tanggal">
+  </div>
+</div>
+
+<div class="an-scroll">
+  <table>
+    <thead><tr>
+      <th><input type="checkbox" id="an-semua" aria-label="Pilih semua"></th>
+      <th>Nama Pelanggan</th><th>Kode Sesi</th><th>Nama Paket</th><th>Mulai</th><th>Selesai</th>
+      <th>Waktu Berjalan<br>Mundur (Timer)</th><th>Status Sesi</th><th>Aksi</th>
+    </tr></thead>
+    <tbody id="an-body"><tr><td colspan="9">Memuat…</td></tr></tbody>
+  </table>
+</div>
+</section>
