@@ -2001,3 +2001,4 @@ canvas {
 @media (max-width: 700px) {
   #kasir .kasir-grid, #kasir form#fk { grid-template-columns: minmax(0, 1fr); }
 }
+#kasir .trx-kiri .stepper-wrap input[type="number"] { width: 100%; }
