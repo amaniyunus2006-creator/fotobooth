@@ -89,7 +89,7 @@ function simpanSnapshot() {
   });
   foto.forEach(antreFoto);
   const state = { kode, ids: foto.map(f => idFoto.get(f)), atur: foto.map(f => ({ z: f.z, x: f.x, y: f.y })),
-    slotMap, frameIdx, frameChecklist, filter, filterDipilih, textBoxesByFrame, aktifTextIdByFrame };
+    slotMap, frameIdx, frameChecklist, filter, filterDipilih, textBoxesByFrame, aktifTextIdByFrame, per: ringkasAtur() };
   const sidik = JSON.stringify(state);
   if (sidik !== sidikState) { sidikState = sidik; taruh('state', JSON.parse(sidik)).catch(err => { sidikState = ''; gagal(err); }); }
 }
@@ -122,6 +122,8 @@ async function pulihkanFoto() {
   frameChecklist = s.frameChecklist.filter(i => sesi.frames[i]);
   slotMap = s.slotMap.map(i => posisiLama.get(i) ?? -1);
   $('#lanjut').disabled = !foto.length;
+  foto.forEach((f, i) => Object.assign(f, s.atur[i]));
+  muatAtur(s.per);
   renderDaftarFrame();
   pilihSlot(0);
 }
