@@ -1203,7 +1203,7 @@ async function buatVideoSemuaFrame() {
     const kelompok = target.slice(awal, awal + 3);
     const bingkai = await Promise.all(kelompok.map(muatGambarFrame));
     const rekaman = kelompok.map((idx, j) => {
-      const total = 15, asli = slotMap.slice();
+      const total = 8, asli = slotMap.slice();
       const urut = foto.map((_, i) => i).sort(() => Math.random() - .5);
       const varian = Array.from({ length: total }, (_, k) => {
         slotMap = Array.from({ length: totalPose(sesi.frames[idx]) }, (_, s) => urut[(k + s) % urut.length]);
@@ -1261,7 +1261,7 @@ async function buatGifLive(bingkai, lebar = 560) {
   const uji = new Image(); uji.src = bingkai[0]; await uji.decode();
   const url = await new Promise((ok, no) => gifshot.createGIF(
     { images: bingkai, gifWidth: lebar, gifHeight: Math.round(lebar * uji.height / uji.width),
-      interval: .07, sampleInterval: 6, numWorkers: 4 },
+      interval: .07, sampleInterval: 10, numWorkers: 4 },
     o => o.error ? no(new Error(o.errorMsg)) : ok(o.image)));
   if (url.length > 14e6 && lebar > 300) return buatGifLive(bingkai, Math.round(lebar * .75));
   return aturDurasiGif(new Uint8Array(await (await fetch(url)).arrayBuffer()));
@@ -1303,42 +1303,58 @@ async function simpan(paksa) {
   fase = 'menyimpan';
   clearInterval(jam);
   $('#lanjut').disabled = $('#shot').disabled = true;
+  let cetakan;
   try {
-    muat('Menyelesaikan unggahan foto…', 10);
-    await tuntaskanUnggahan();
-    muat('Menyusun hasil cetak…', 40);
-    const cetakan = await bangunAntreanCetak();
-    muat('Menyimpan hasil cetak ke Drive…', 65);
-    // normal: kirim hanya foto yang belum terunggah; admin: kirim semua seperti biasa
+    cetakan = await bangunAntreanCetak();   // lokal, tidak perlu menunggu unggahan
+  } catch (err) {
+    fase = 'berjalan'; sibuk = false;
+    $('#lanjut').disabled = false;
+    if (modeAdminTanpaTimer || sisa > 0) { $('#shot').disabled = false; if (!modeAdminTanpaTimer) jam = setInterval(tik, 1000); }
+    return alert(`Gagal menyusun cetakan: ${err.message}`);
+  }
+  const sesiBaru = document.querySelector('#s4 button[onclick="location.reload()"]');
+  if (sesiBaru) sesiBaru.disabled = true;
+  window.onbeforeunload = e => { e.preventDefault(); e.returnValue = ''; };
+  try {
+    $('#link').removeAttribute('href');
+    $('#link').textContent = 'Link sedang disiapkan…';
+    $('#statusMedia').textContent = 'Foto sedang diunggah di latar belakang…';
+    $('#video').srcObject?.getTracks().forEach(t => t.stop());
+    layar(4);
+    let unggahan = tuntaskanUnggahan();
+    await new Promise(ok => setTimeout(() => { window.print(); ok(); }, 350));
+
     const admin = modeAdminTanpaTimer;
-    const rawIds = admin ? [] : foto.map(f => idFoto.get(f));
-    const raw = admin ? foto.map(f => f.c.toDataURL('image/jpeg', .9))
-      : foto.filter(f => !terunggah.has('raw:' + idFoto.get(f))).map(f => ({ id: idFoto.get(f), url: f.c.toDataURL('image/jpeg', .9) }));
-    const liveGagal = admin ? 0 : foto.filter(f => f.live && !terunggah.has('live:' + idFoto.get(f))).length;
-    const r = await api('simpan', {
-      kode, paket: paketAktif?.nama_paket, qty_cetak: paketAktif?.qty_cetak,
-      frames_terpilih: cetakan.map(c => c.frame), filter: filterDipilih.join(', '),
-      retake: Math.max(0, foto.length - totalPose()), frame: sesi.frames[frameChecklist[0] ?? frameIdx].nama,
-      cetakan: cetakan.map(c => c.url), raw, raw_ids: rawIds
-    });
+    let r, liveGagal;
+    while (!r) {
+      try {
+        await unggahan;
+        const rawIds = admin ? [] : foto.map(f => idFoto.get(f));
+        const rawFoto = admin ? foto.map(f => f.c.toDataURL('image/jpeg', .9))
+          : foto.filter(f => !terunggah.has('raw:' + idFoto.get(f))).map(f => ({ id: idFoto.get(f), url: f.c.toDataURL('image/jpeg', .9) }));
+        liveGagal = admin ? 0 : foto.filter(f => f.live && !terunggah.has('live:' + idFoto.get(f))).length;
+        r = await api('simpan', {
+          kode, paket: paketAktif?.nama_paket, qty_cetak: paketAktif?.qty_cetak,
+          frames_terpilih: cetakan.map(c => c.frame), filter: filterDipilih.join(', '),
+          retake: Math.max(0, foto.length - totalPose()), frame: sesi.frames[frameChecklist[0] ?? frameIdx].nama,
+          cetakan: cetakan.map(c => c.url), raw: rawFoto, raw_ids: rawIds
+        });
+      } catch (err) {
+        $('#statusMedia').textContent = `Gagal menyimpan: ${err.message} `;
+        const ulang = document.createElement('button');
+        ulang.type = 'button'; ulang.className = 'ay-btn-primary'; ulang.textContent = 'Kirim lagi';
+        $('#statusMedia').append(ulang);
+        await new Promise(ok => ulang.onclick = ok);
+        $('#statusMedia').textContent = 'Mengirim ulang…';
+        unggahan = tuntaskanUnggahan();
+      }
+    }
     fase = 'selesai';
     await bersihkanSesi();               // sudah aman di Drive
-    fase = 'selesai';
-    await bersihkanSesi();               // sudah aman di Drive
-    // layar hasil & cetak tampil dulu; video menyusul
-    const sesiBaru = document.querySelector('#s4 button[onclick="location.reload()"]');
-    if (sesiBaru) sesiBaru.disabled = true;
-    window.onbeforeunload = e => { e.preventDefault(); e.returnValue = ''; };
-    try {
-      $('#link').href = r.link;
-      $('#link').textContent = 'Buka hasil foto';
-      $('#statusMedia').textContent = 'Video sedang disiapkan, mohon tunggu…';
-      await renderQR(r.link);
-      $('#video').srcObject?.getTracks().forEach(t => t.stop());
-      muat();
-      layar(4);
-      // print() menahan halaman, jadi video direkam setelah dialog cetak ditutup
-      await new Promise(ok => setTimeout(() => { window.print(); ok(); }, 350));
+    $('#link').href = r.link;
+    $('#link').textContent = 'Buka hasil foto';
+    $('#statusMedia').textContent = 'Video sedang disiapkan, mohon tunggu…';
+    await renderQR(r.link);
 
       const media = [], gagal = liveGagal ? [`${liveGagal} foto live belum terunggah`] : [];
       const kirim = async (nama, blob) => {
@@ -1357,21 +1373,13 @@ async function simpan(paksa) {
       }
       try {
         const video = await buatVideoSemuaFrame();
-        for (let i = 0; i < video.length; i++) await kirim(`video_${i + 1}`, video[i]);
+        await Promise.all(video.map((v, i) => kirim(`video_${i + 1}`, v)));
       } catch (err) { gagal.push(`video: ${err.message}`); }
       tampilMedia(media);
       $('#statusMedia').textContent = gagal.length ? `Gagal ke Drive → ${gagal.join(' | ')}` : 'Semua file sudah tersimpan.';
-    } finally {
-      window.onbeforeunload = null;
-      if (sesiBaru) sesiBaru.disabled = false;
-    }
-  } catch (err) {
-    if (fase === 'menyimpan') fase = 'berjalan';
-    $('#lanjut').disabled = false;
-    if (modeAdminTanpaTimer || sisa > 0) { $('#shot').disabled = false; if (!modeAdminTanpaTimer) jam = setInterval(tik, 1000); }
-    alert(`Gagal menyimpan: ${err.message}`);
   } finally {
-    muat();
+    window.onbeforeunload = null;
+    if (sesiBaru) sesiBaru.disabled = false;
     sibuk = false;
   }
 }
