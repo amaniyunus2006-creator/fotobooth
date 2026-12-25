@@ -4,10 +4,6 @@ let img = new Image(), gambarBaru, awal, driveFrames = [], frameAktifId = null;
 const SESSION_KEY = 'ay_studio_session';
 const KASIR_HISTORY_KEY = 'ay_kasir_riwayat_v1'; // Kunci penyimpanan riwayat transaksi kasir
 const isAdminPage = location.pathname.includes('/admin/');
-const ADMIN_SECTIONS = [
-  'kasir', 'antrean', 'riwayat', 'shift',
-  'laporan', 'paket', 'frame', 'users', 'logs'
-];
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
@@ -39,35 +35,10 @@ window.onunhandledrejection = e => {
   alert(msg);
 };
 
-// [id section, label menu, role]
-const MENU = [
-  ['kasir', '💵 Transaksi'],
-  ['antrean', '🎟️ Antrean'],
-  ['riwayat', '🖼️ Riwayat & reprint'],
-  ['shift', '🔐 Tutup shift'],
-  ['laporan', '📈 Laporan', 1],
-  ['paket', '📦 Paket', 1],
-  ['frame', '🎨 Frame', 1],
-  ['users', '👥 Pengguna', 1],
-  ['logs', '🕘 Log', 1]
-];
-
 const tabel = (k, r, aksi) =>
   `<table><tr>${k.map(x => `<th>${x.replace(/_/g, ' ')}</th>`).join('')}${aksi ? '<th>Aksi</th>' : ''}</tr>` +
   r.map((o, i) => `<tr>${k.map(x => `<td>${esc(o[x])}</td>`).join('')}${aksi ? `<td>${aksi(o, i)}</td>` : ''}</tr>`).join('') +
   `</table>`;
-
-function renderNav() {
-  const nav = $('#nav');
-  if (!nav || !me) return;
-  const boothHref = isAdminPage ? '../foto.html' : 'foto.html';
-  nav.innerHTML =
-    `<h3>${esc(me.nama)}</h3>` +
-    MENU.filter(m => !m[2] || me.role === 'admin')
-      .map(m => `<button id="m-${m[0]}" onclick="buka('${m[0]}')">${m[1]}</button>`).join('') +
-    `<a href="${boothHref}" target="_blank">Buka layar booth</a>` +
-    '<button onclick="keluar()">Keluar</button>';
-}
 
 function keluar() {
   sessionStorage.removeItem(SESSION_KEY);
@@ -80,7 +51,7 @@ async function muatSectionsAdmin() {
   const content = $('#content');
   if (!content) return;
   const htmls = await Promise.all(
-    ADMIN_SECTIONS.map(async name => {
+    menuUntukRole().map(async ({ id: name }) => {
       const res = await fetch(`${name}.html`);
       if (!res.ok) throw new Error(`Gagal memuat ${name}.html`);
       return res.text();
@@ -98,7 +69,7 @@ async function aktifkanApp(defaultSection = 'kasir') {
     await muatSectionsAdmin();
   }
   setHidden('#app', false);
-  renderNav();
+  await renderNav();
   await buka(defaultSection);
 }
 
@@ -130,12 +101,14 @@ async function masuk(e) {
 
 let riw = [];
 async function buka(id) {
-  MENU.forEach(([m]) => {
+  if (!menuUntukRole().some(x => x.id === id)) return;
+  MENU.forEach(({ id: m }) => {
     const sec = $('#' + m);
     if (sec) sec.hidden = m !== id;
     const b = $('#m-' + m);
     if (b) b.className = m === id ? 'on' : '';
   });
+  await MENU.find(x => x.id === id).muat?.();
   if (id === 'kasir') {
     paket = await call('paket');
     const pp = $('#pp');
