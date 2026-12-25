@@ -149,21 +149,7 @@ async function buka(id) {
   }
   if (id === 'paket') await muatPaket();
   if (id === 'frame') await muatDaftarFrame();
-  if (id === 'laporan') {
-    const lap = $('#laporan');
-    if (lap) {
-      const t = (await call('transaksi')).filter(x => x.status_bayar === 'lunas');
-      const grup = (j, f) => '<h3>' + j + '</h3>' + Object.entries(
-        t.reduce((o, x) => (o[f(x)] = (o[f(x)] || 0) + Number(x.total_harga), o), {})
-      ).map(([k, v]) => `${esc(k)}: <b>${rp(v)}</b><br>`).join('');
-      lap.innerHTML =
-        `<h2>Laporan</h2><p class="besar">${rp(t.reduce((n, x) => n + Number(x.total_harga), 0))}</p>` +
-        grup('Harian', x => x.tanggal.slice(0, 10)) +
-        grup('Bulanan', x => x.tanggal.slice(0, 7)) +
-        grup('Metode', x => x.metode_bayar) +
-        grup('Jam ramai', x => x.tanggal.slice(11, 13) + '.00');
-    }
-  }
+  if (id === 'laporan') await muatLaporan();
 }
 
 // ---------- kasir & riwayat transaksi ----------
