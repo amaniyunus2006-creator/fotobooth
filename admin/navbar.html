@@ -1,26 +1,35 @@
+<!-- Tombol Hamburger (hanya tampil di HP) -->
+<button type="button" id="nav-toggle" class="nav-toggle" aria-label="Buka menu">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+    <line x1="3" y1="6" x2="21" y2="6"/>
+    <line x1="3" y1="12" x2="21" y2="12"/>
+    <line x1="3" y1="18" x2="21" y2="18"/>
+  </svg>
+</button>
+
+<!-- Latar gelap saat sidebar terbuka di HP -->
+<div id="nav-backdrop" class="nav-backdrop"></div>
+
 <div class="sidebar-inner">
   <!-- Brand / Logo -->
   <div class="sidebar-brand">
-    <div class="brand-logo" aria-hidden="true">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M12 2L2 7l10 5 10-5-10-5z"/>
-        <path d="M2 17l10 5 10-5"/>
-        <path d="M2 12l10 5 10-5"/>
-      </svg>
+    <div class="brand-logo">
+      <img src="img/logo_1.png" alt="Logo AY Studio">
     </div>
     <div class="brand-text">
       <h3 id="nav-nama">AY Studio</h3>
       <small id="nav-role" class="role-badge">Admin</small>
     </div>
+    <button type="button" id="nav-close" class="nav-close" aria-label="Tutup menu">✕</button>
   </div>
 
-  <!-- Label Kategori Menu -->
+  <!-- Label Kategori -->
   <div class="nav-section-label">MENU UTAMA</div>
 
-  <!-- Daftar Menu Dinamis (diisi oleh nav.js) -->
+  <!-- Daftar Menu Dinamis -->
   <div id="nav-menu" class="nav-menu"></div>
 
-  <!-- Pembatas & Aksi Bawah -->
+  <!-- Footer -->
   <div class="nav-footer">
     <div class="nav-divider"></div>
 
