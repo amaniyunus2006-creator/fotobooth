@@ -504,7 +504,7 @@ function anInfoPilih() {
 
 async function anAmbil() {
   const [trx, riwayat] = await Promise.all([call('transaksi'), call('riwayat')]);
-  antrean = trx;
+  antrean = trx.filter(t => !t.dihapus); // yang dihapus tetap ada di laporan
   antreanFile = new Map(riwayat.map(r => [String(r.id_transaksi), r.link_folder_drive || r.link_hasil_utama]).filter(x => x[1]));
   antreanSelesai = new Map(riwayat.map(r => [String(r.id_transaksi), anWaktuServer(r.waktu_selesai)]).filter(x => x[1]));
   anRender();
@@ -514,7 +514,7 @@ async function anHapus(daftar) {
   if (!daftar.length) return;
   const siapa = daftar.length === 1 ? `${daftar[0].id_transaksi} (${daftar[0].nama_pelanggan})` : `${daftar.length} antrean`;
   const aktif = daftar.some(t => anStatus(t) === 'aktif') ? '\nPERHATIAN: ada sesi yang masih AKTIF.' : '';
-  if (!confirm(`Hapus ${siapa}?\nData transaksi dihapus dan folder fotonya di Drive dipindah ke Sampah.${aktif}`)) return;
+  if (!confirm(`Hapus ${siapa}?\nHilang dari Antrean dan folder fotonya di Drive dipindah ke Sampah. Data laporan tetap ada.${aktif}`)) return;
   await call('hapusTrx', { ids: daftar.map(t => t.id_transaksi) });
   daftar.forEach(t => antreanPilih.delete(String(t.id_transaksi)));
   await anAmbil();
