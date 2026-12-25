@@ -66,17 +66,18 @@
         <div class="brand-text">
           <strong>Ay Studio</strong>
           <small>Photobooth Software</small>
+          <div class="status-brand"><span id="camStatus" class="cam-chip"><i class="dot"></i> Kamera Terhubung</span><span id="paketInfo" class="paket-chip">Paket: Frame 1 (Qty: 1)</span></div>
         </div>
       </div>
 
       <div class="top-status">
         <div id="timerBox" class="timer"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/></svg><span id="waktu">01:07</span></div>
-        <span id="paketInfo" class="paket-chip">Paket: Frame 1 (Qty: 1)</span>
-        <span id="camStatus" class="cam-chip"><i class="dot"></i> Kamera Terhubung</span>
+        
+        
       </div>
 
       <div class="top-actions">
-        <button type="button" class="operator-btn" onclick="bukaTambahWaktu()">+ Waktu</button>
+        <button type="button" class="operator-btn" onclick="bukaTambahWaktu()">Tambah Waktu</button>
         <button type="button" class="operator-btn" onclick="operator()">Operator <svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/><circle cx="12" cy="12" r="7"/></svg></button>
       </div>
     </header>
@@ -119,6 +120,7 @@
             <line x1="3" y1="21" x2="10" y2="14"></line>
           </svg>
         </button>
+          <button type="button" id="btnKisi" title="Garis bantu" aria-label="Garis bantu" onclick="this.parentElement.classList.toggle('kisi')">▦</button>
           <div id="camTime" class="cam-time"></div>
           <div class="filter-overlay">
             <div class="filter-label">FILTER KAMERA</div>
@@ -142,7 +144,7 @@
           </button>
 
           <button id="lanjut" type="button" class="btn-save" onclick="simpan()" disabled>
-            <svg class="ic" viewBox="0 0 24 24"><path d="M7 8V3h10v5M7 17H3V8h18v9h-4M7 14h10v7H7z"/></svg>Selesai &amp; Cetak ✦
+            <svg class="ic" viewBox="0 0 24 24"><path d="M7 8V3h10v5M7 17H3V8h18v9h-4M7 14h10v7H7z"/></svg>Selesai
           </button>
         </div>
       </section>
@@ -152,7 +154,7 @@
         <div class="frame-preview-card">
           <div class="panel-title">
             <span>Preview Bingkai (<span id="slotInfo">Slot 1/4</span>)</span>
-            <span class="head-ic"><button type="button" id="btnGeser" title="Geser foto (layar sentuh)" aria-label="Geser foto" onclick="this.classList.toggle('on');document.body.classList.toggle('geser')">✥</button><button type="button" title="Pop-up preview &amp; edit teks" aria-label="Pop-up preview dan edit teks" onclick="bukaPopupPreview()">✎</button></span>
+            <span class="head-ic"><button type="button" id="btnGeser" title="Geser foto (layar sentuh)" aria-label="Geser foto" onclick="this.classList.toggle('on');document.body.classList.toggle('geser')">✥</button><button type="button" class="btn-cari" onclick="bukaPopupPreview()">✎ Edit Frame</button></span>
           </div>
           <div class="preview-box"><canvas id="hasil"></canvas></div>
           <div class="zoom-row" hidden>
@@ -171,6 +173,7 @@
         <div class="frame-list-card">
           <div class="panel-title">
             <span>Daftar Frame</span>
+            <button type="button" class="btn-cari" onclick="bukaCariFrame()">🔍 Cari Frame</button>
             <small id="frameCheckInfo">Dipilih 1/1</small>
           </div>
 
@@ -179,10 +182,7 @@
 
           <div class="frame-list-wrap">
             <div id="frameList" class="frame-list"></div>
-            <button type="button" class="view-all-card" onclick="bukaPopupPreview('collage')">
-              <span>+</span>
-              <small>Lihat Semua</small>
-            </button>
+            
           </div>
         </div>
       </aside>
@@ -475,6 +475,7 @@
   <script src="../fonts.js"></script>
   <script src="javascript.js"></script>
   <script src="sesi.js"></script>
+  <script src="fitur.js"></script>
   <script>
   /* Helper UI tambahan tanpa mengubah logika inti javascript.js */
   (function initAyStudioUI(){
