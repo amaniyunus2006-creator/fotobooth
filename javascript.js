@@ -458,7 +458,7 @@ const AN_IKON = {
   paket: '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/>'
 };
 const anIkon = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${AN_IKON[n]}</svg>`;
-const anCocokTab = (t, tab) => tab === 'semua' || anStatus(t) === tab || (tab === 'selesai' && anStatus(t) === 'expired');
+const anCocokTab = (t, tab) => tab === 'semua' || anStatus(t) === tab || (tab === 'selesai' && anStatus(t) === 'expired') || (tab === 'menunggu' && anStatus(t) === 'paused');
 
 function anDasar() {
   const dari = $('#an-dari')?.value, sampai = $('#an-sampai')?.value;
@@ -475,7 +475,7 @@ function anRender() {
   const body = $('#an-body');
   if (!body) return;
   const dasar = anDasar(), list = anTersaring();
-  const label = { aktif: ['hijau', 'Aktif'], menunggu: ['kuning', 'Menunggu'], selesai: ['hijau', 'Selesai'], expired: ['merah', 'Dihentikan'], batal: ['merah', 'Batal'] };
+  const label = { aktif: ['hijau', 'Aktif'], menunggu: ['kuning', 'Menunggu'], selesai: ['hijau', 'Selesai'], paused: ['kuning', 'Jeda'], expired: ['merah', 'Dihentikan'], batal: ['merah', 'Batal'] };
 
   document.querySelectorAll('#antrean [data-tab]').forEach(x =>
     x.querySelector('span').textContent = `(${dasar.filter(t => anCocokTab(t, x.dataset.tab)).length})`);
@@ -627,7 +627,8 @@ async function anKlik(e) {
   } else if (t) {
     const nama = { aktif: 'Panggil', menunggu: 'Jeda', expired: 'Hentikan', batal: 'Void' }[aksi];
     if (!confirm(`${nama} sesi ${t.kode_sesi} (${t.nama_pelanggan})?`)) return;
-    await call('status', { id: t.id_transaksi, status: aksi });
+    const status = aksi === 'menunggu' && anStatus(t) !== 'menunggu' ? 'paused' : aksi;
+    await call('status', { id: t.id_transaksi, status });
     await anAmbil();
   }
 }
