@@ -22,7 +22,7 @@
         <p class="muted">Buat transaksi cepat dan cetak kode sesi pelanggan.</p>
       </div>
     </div>
-    <button type="button" class="btn-print-top" onclick="bukaModalStruk()"><svg><use href="#i-print"/></svg> <span>Cetak Struk</span></button>
+    <button type="button" class="btn-print-top" onclick="bukaModalTrx()">+ <span>Tambah Transaksi</span></button>
   </div>
 
   <!-- ===== QRIS & REKENING ===== -->
@@ -70,16 +70,50 @@
     </div>
   </div>
 
-  <!-- ===== FORM TRANSAKSI ===== -->
-  <form id="fk" onsubmit="bayar(event)" oninput="hitung()">
-    <div class="kasir-top-grid">
+  <!-- ===== KIRI: KODE SESI | KANAN: RIWAYAT ===== -->
+  <div class="kasir-grid">
+      <div class="kasir-panel sesi-panel" id="sesi-panel">
+        <div class="sesi-panel-head">
+          <h3 class="panel-heading"><svg><use href="#i-tiket"/></svg> Kode Sesi &amp; Status</h3>
+          <span class="sesi-note" id="sesi-status-badge">Menunggu Pembayaran</span>
+        </div>
+        <div id="sesi-empty" class="sesi-empty">
+          <div class="empty-icon"><svg><use href="#i-struk"/></svg></div>
+          <p>Kode sesi muncul di sini setelah ada transaksi.</p>
+        </div>
+        <div id="sesi-active" class="sesi-active" hidden>
+          <div class="kode-box">
+            <div class="kode-box-info"><small>KODE SESI</small><strong id="kode-display">-</strong></div>
+            <button type="button" class="btn-copy-lg" aria-label="Salin kode sesi" onclick="salinTeks('kode-display', 'Kode Sesi')"><svg><use href="#i-salin"/></svg></button>
+          </div>
+          <div class="sesi-detail-row">
+            <div><small>Status Sesi</small><p id="kode" class="kode-sesi-text"></p></div>
+            <span class="badge-sukses">✔ Berhasil Diterima</span>
+          </div>
+          <div class="struk-actions" id="struk-actions">
+            <button type="button" class="btn-struk-primary" onclick="bukaModalStruk()"><svg><use href="#i-print"/></svg> Cetak Struk</button>
+            <button type="button" class="btn-struk-reset" onclick="bukaModalTrx()">+ Transaksi Baru</button>
+          </div>
+        </div>
+      </div>
+
+    <div class="kasir-panel">
+      <div id="kasir-riwayat-wrap" class="riwayat-sesi-wrap"></div>
+    </div>
+  </div>
+
+  <!-- ===== POPUP TAMBAH TRANSAKSI ===== -->
+  <div id="trx-modal" class="struk-modal" hidden>
+    <div class="struk-dialog trx-dialog" role="dialog" aria-modal="true" aria-label="Tambah transaksi">
+      <div class="struk-head">
+        <h3>Tambah Transaksi</h3>
+        <button type="button" class="struk-close" aria-label="Tutup" onclick="tutupModalTrx()">&times;</button>
+      </div>
+      <form id="fk" onsubmit="bayar(event)" oninput="hitung()">
+        <div class="trx-kiri">
       <div class="k-field">
         <label for="f-nama"><svg><use href="#i-orang"/></svg> Nama / No. WA</label>
         <input id="f-nama" name="nama_pelanggan" placeholder="Nama / no. WA" autocomplete="off">
-      </div>
-      <div class="k-field">
-        <label for="pp"><svg><use href="#i-foto"/></svg> Paket / Frame</label>
-        <select id="pp" name="nama_paket"></select>
       </div>
       <div class="k-field">
         <label for="f-cetak"><svg><use href="#i-print"/></svg> Cetak Ekstra</label>
@@ -100,12 +134,18 @@
           <option value="debit">Debit</option>
         </select>
       </div>
-    </div>
-
-    <div class="kasir-grid">
-      <!-- ===== KIRI: RINCIAN PEMBAYARAN ===== -->
-      <div class="kasir-panel">
-        <h3 class="panel-heading"><svg><use href="#i-struk"/></svg> Rincian Pembayaran</h3>
+        </div>
+        <div class="trx-paket">
+          <span class="label">Pilih Paket / Frame</span>
+          <select id="pp" name="nama_paket" hidden></select>
+          <div class="trx-tabel">
+            <table>
+              <thead><tr><th>Paket / Frame</th><th>Cetak ekstra</th><th>Harga</th></tr></thead>
+              <tbody id="trx-daftar"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="trx-rinci">
         <div class="kasir-summary">
           <div class="rincian-row">
             <span class="label">Total Tagihan</span>
@@ -125,35 +165,10 @@
         </div>
         <p id="cepat" class="chip-row"></p>
         <button id="ok" type="submit"><svg><use href="#i-dompet"/></svg> <span>Terima Pembayaran</span></button>
-      </div>
-
-      <!-- ===== KANAN: KODE SESI ===== -->
-      <div class="kasir-panel sesi-panel" id="sesi-panel">
-        <div class="sesi-panel-head">
-          <h3 class="panel-heading"><svg><use href="#i-tiket"/></svg> Kode Sesi &amp; Status</h3>
-          <span class="sesi-note" id="sesi-status-badge">Menunggu Pembayaran</span>
         </div>
-        <div id="sesi-empty" class="sesi-empty">
-          <div class="empty-icon"><svg><use href="#i-struk"/></svg></div>
-          <p>Kode sesi muncul di sini setelah Anda klik <strong>Terima Pembayaran</strong>.</p>
-        </div>
-        <div id="sesi-active" class="sesi-active" hidden>
-          <div class="kode-box">
-            <div class="kode-box-info"><small>KODE SESI</small><strong id="kode-display">-</strong></div>
-            <button type="button" class="btn-copy-lg" aria-label="Salin kode sesi" onclick="salinTeks('kode-display', 'Kode Sesi')"><svg><use href="#i-salin"/></svg></button>
-          </div>
-          <div class="sesi-detail-row">
-            <div><small>Status Sesi</small><p id="kode" class="kode-sesi-text"></p></div>
-            <span class="badge-sukses">✔ Berhasil Diterima</span>
-          </div>
-          <div class="struk-actions" id="struk-actions">
-            <button type="button" class="btn-struk-primary" onclick="bukaModalStruk()"><svg><use href="#i-print"/></svg> Cetak Struk</button>
-            <button type="button" class="btn-struk-reset" onclick="resetKasirBaru()">✔ Transaksi Baru</button>
-          </div>
-        </div>
-      </div>
+      </form>
     </div>
-  </form>
+  </div>
 
   <!-- ===== POPUP STRUK (klik area gelap untuk menutup) ===== -->
   <div id="struk-modal" class="struk-modal" hidden onclick="if (event.target === this) tutupModalStruk()">
