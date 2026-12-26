@@ -343,7 +343,7 @@ async function mulai(e) {
     await jedaAwal;                      // status jeda harus tercatat sebelum dilanjutkan
     let lanjutan = bacaSesi();
     if (lanjutan && lanjutan.kode !== kode) {
-      if (!confirm(`Masih ada foto sesi ${lanjutan.kode} di perangkat ini. Hapus dan mulai sesi ${kode}?`)) {
+      if (!(await tanya(`Masih ada foto sesi ${lanjutan.kode} di perangkat ini. Hapus dan mulai sesi ${kode}?`))) {
         fase = 'siap'; tombol.disabled = false; return;
       }
       lanjutan = null;
@@ -954,10 +954,10 @@ bindCanvasPointer($('#hasil'), () => seret, v => seret = v);
 bindCanvasPointer($('#modalCanvas'), () => seretModal, v => seretModal = v);
 
 async function operator() {
-  const pin = prompt('PIN operator');
+  const pin = await mintaPin('PIN operator');
   if (!pin) return;
   try { await api('operator', {pin}); } catch (err) { return alert(err.message); }
-  if (confirm('Hentikan sesi? Transaksi tetap aman.')) location.reload();
+  if (await tanya('Hentikan sesi? Transaksi tetap aman.')) location.reload();
 }
 
 async function bangunAntreanCetak() {
