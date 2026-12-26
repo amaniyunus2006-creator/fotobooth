@@ -94,3 +94,10 @@
   #dlgFrame .tutup{position:sticky;bottom:0;flex:none}
   #dlgCetak .kartu-grid{grid-template-columns:minmax(0,1fr);flex:1;max-height:none}
 }
+
+/* ===== Popup preview & Cari Frame ===== */
+#previewModal .nama-frame{position:static;transform:none;display:inline-block;margin-left:10px;padding:3px 12px;background:var(--soft);border:1px solid var(--line)}
+#previewModal .tb-ik.simpan{background:var(--ac);border-color:var(--ac);color:#fff}
+#dlgFrame header{gap:10px}
+#dlgFrame header h3{margin-right:auto}
+#dlgFrame .tutup-atas{border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink);padding:7px 12px;font:700 12px 'Plus Jakarta Sans',sans-serif;cursor:pointer}
