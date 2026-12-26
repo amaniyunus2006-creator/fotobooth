@@ -93,19 +93,20 @@ setInterval(() => $('#s2').classList.toggle('habis', habis()), 500);
 /* ---------- pilih frame cetak: saat Selesai atau waktu habis ---------- */
 document.body.insertAdjacentHTML('beforeend', `<dialog id="dlgCetak" class="dlg-frame"><header><h3>Pilih frame yang dicetak</h3><small></small></header>
   <div class="kartu-grid"></div><footer><button type="button" data-a="kembali">Kembali</button><button type="button" data-a="atur">Atur isi frame</button>
-  <button type="button" data-a="simpan">Simpan</button><button type="button" data-a="lanjut">Lanjut</button></footer></dialog>`);
+  <button type="button" data-a="utama"></button></footer></dialog>`);
 const dlgCetak = $('#dlgCetak'), tb = a => dlgCetak.querySelector(`[data-a="${a}"]`);
 let tersimpan = '', bukaLagi = false, sudahDitawarkan = false;
 const butuh = () => Math.min(paketAktif?.qty_cetak || 1, sesi.frames.length);
+const ikon = d => `<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="${d}"/></svg>`;
 
 function isiPilihCetak() {
   const wadah = dlgCetak.querySelector('.kartu-grid'), y = wadah.scrollTop, n = frameChecklist.length;
   wadah.innerHTML = sesi.frames.map((f, i) => kartuFrame(f, i).replace(/onclick="pilihFrame\(\d+\)"/, `onclick="tandaiCetak(${i})"`)).join('');
   wadah.scrollTop = y;
   const sama = tersimpan === String(frameChecklist);
-  dlgCetak.querySelector('small').textContent = `Dipilih ${n}/${butuh()}${sama ? ' • tersimpan ✓' : ''}`;
-  tb('simpan').disabled = n !== butuh() || sama;
-  tb('lanjut').disabled = n !== butuh() || !sama;
+  dlgCetak.querySelector('small').textContent = `Dipilih ${n} (maks. ${butuh()})${sama ? ' • tersimpan ✓' : ''}`;
+  tb('utama').disabled = n < 1 || n > butuh();
+  tb('utama').innerHTML = sama && n ? `Lanjut ${ikon('M5 12h14M13 6l6 6-6 6')}` : `${ikon('M5 3h11l3 3v15H5zM8 3v5h7M8 21v-7h8v7')} Simpan`;
   tb('kembali').hidden = habis();
 }
 async function tandaiCetak(i) { toggleCeklisFrame(i, !frameChecklist.includes(i)); await pakai(i); renderDaftarFrame(); }
@@ -116,8 +117,10 @@ function bukaPilihCetak() {
 }
 dlgCetak.addEventListener('cancel', e => { if (habis()) e.preventDefault(); });
 tb('kembali').onclick = () => dlgCetak.close();
-tb('simpan').onclick = () => { tersimpan = String(frameChecklist); simpanSnapshot(); isiPilihCetak(); };
-tb('lanjut').onclick = () => simpan(true);
+tb('utama').onclick = () => {
+  if (tersimpan === String(frameChecklist)) return simpan(true);
+  tersimpan = String(frameChecklist); simpanSnapshot(); isiPilihCetak();
+};
 tb('atur').onclick = async () => {
   dlgCetak.close(); bukaLagi = true;
   if (frameChecklist.length && !frameChecklist.includes(frameIdx)) await pakai(frameChecklist[0]);
@@ -126,7 +129,7 @@ tb('atur').onclick = async () => {
 $('#lanjut').onclick = bukaPilihCetak;
 const simpanAsli = simpan;
 simpan = paksa => {
-  if (paksa) { bukaLagi = false; dlgCetak.close(); $('#previewModal').hidden = true; }
+  if (paksa) { if (!frameChecklist.length) frameChecklist = [frameIdx]; bukaLagi = false; dlgCetak.close(); $('#previewModal').hidden = true; }
   return simpanAsli(paksa);
 };
 const renderFrameDasar = renderDaftarFrame;
@@ -187,16 +190,39 @@ kanvas.onpointerup = e => {
 const gambarSusunan = gambarCanvas;
 gambarCanvas = (c, idx = frameIdx, im = img, cetak = false, peta) => {
   gambarSusunan(c, idx, im, cetak, peta);
-  if (cetak || c !== kanvas || typeof pilihan !== 'number') return;
-  const k = daftarSlot().find(s => s.pose === pilihan);
-  if (!k) return;
+  if (cetak || c !== kanvas) return;
   const x = c.getContext('2d');
-  x.save(); x.strokeStyle = '#1d5fe0'; x.lineWidth = Math.max(6, c.width * .012);
-  x.strokeRect(k.x * c.width, k.y * c.height, k.w * c.width, k.h * c.height); x.restore();
+  daftarSlot(sesi.frames[idx]).forEach(k => {
+    const aktif = k.pose === pilihan;
+    x.save();
+    x.strokeStyle = aktif ? '#1d5fe0' : '#4d8dffaa';
+    x.lineWidth = Math.max(2, c.width * (aktif ? .012 : .003));
+    x.setLineDash(aktif ? [] : [c.width * .012, c.width * .008]);
+    x.strokeRect(k.x * c.width, k.y * c.height, k.w * c.width, k.h * c.height);
+    x.restore();
+  });
 };
 
 const bukaPreviewDasar = bukaPopupPreview, tutupPreviewDasar = tutupPopupPreview;
-bukaPopupPreview = async () => { pilihan = null; await bukaPreviewDasar(); isiRel(); };
+const panggung = document.querySelector('#previewModal .modal-stage');
+panggung.insertAdjacentHTML('beforeend', '<button type="button" class="panah-frame kiri" aria-label="Frame sebelumnya">‹</button><button type="button" class="panah-frame kanan" aria-label="Frame berikutnya">›</button><span class="nama-frame"></span>');
+const daftarGeser = () => frameChecklist.length ? frameChecklist : sesi.frames.map((_, i) => i);
+function labelFrame() {
+  const d = daftarGeser(), p = d.indexOf(frameIdx);
+  panggung.querySelector('.nama-frame').textContent = `${sesi.frames[frameIdx].nama}${p >= 0 ? ` • ${p + 1}/${d.length}` : ''}`;
+  panggung.querySelectorAll('.panah-frame').forEach(b => { b.hidden = d.length < 2 && p >= 0; });
+}
+async function geserFrameCetak(arah) {
+  const d = daftarGeser(), p = Math.max(0, d.indexOf(frameIdx));
+  const tetap = frameChecklist.slice();
+  pilihan = null;
+  await pakai(d[(p + arah + d.length) % d.length]);
+  frameChecklist = tetap; renderDaftarFrame();   // menggeser tidak mengubah centang
+  updateInfoSlot(); syncKotakTeksUIFromBox(); gambar(); isiRel(); labelFrame();
+}
+panggung.querySelector('.kiri').onclick = () => geserFrameCetak(-1);
+panggung.querySelector('.kanan').onclick = () => geserFrameCetak(1);
+bukaPopupPreview = async () => { pilihan = null; await bukaPreviewDasar(); isiRel(); labelFrame(); };
 tutupPopupPreview = () => {
   tutupPreviewDasar(); pilihan = null; gambar();
   if (bukaLagi) { bukaLagi = false; bukaPilihCetak(); }
