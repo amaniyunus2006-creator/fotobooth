@@ -1261,7 +1261,7 @@ async function buatVideoSemuaFrame() {
   return perDua(daftar, async ({ idx, f, nama, label }) => {
     const bingkai = await muatGambarFrame(idx);
     const slot = totalPose(sesi.frames[idx]);
-    const varian = Array.from({ length: Math.min(50, urut.length) }, (_, k) => {   // 10 dtk / 0,2 dtk = 50
+    const varian = Array.from({ length: Math.min(25, urut.length) }, (_, k) => {   // 10 dtk / 0,4 dtk = 25
       const peta = Array.from({ length: slot }, (_, p) => urut[(k + p) % urut.length]);
       const penuh = document.createElement('canvas');
       denganFilter(f, () => gambarCanvas(penuh, idx, bingkai, true, peta));
@@ -1273,7 +1273,7 @@ async function buatVideoSemuaFrame() {
     const c = document.createElement('canvas');
     c.width = varian[0].width; c.height = varian[0].height;
     const g = c.getContext('2d');
-    const lukis = t => g.drawImage(varian[Math.floor(t / 200) % varian.length], 0, 0);
+    const lukis = t => g.drawImage(varian[Math.floor(t / 400) % varian.length], 0, 0);
     return { nama, label, blob: await rekamKanvas(c, lukis, 10000, mime, 3500000) };
   });
 }
@@ -1290,15 +1290,21 @@ const susunDaftar = (awalan, target) => filterSimpan().flatMap((f, k) => target.
 async function gifVersi(x, f) {
   const asli = x.hasilLive?.asli || [];
   if (!asli.length) return gifDari(x);
-  const gambarAsal = [...await Promise.all(asli.map(muatUrl)), x.c];
+  const gerak = await Promise.all(asli.map(muatUrl));
   const c = document.createElement('canvas');
   c.width = 560; c.height = Math.round(560 * x.c.height / x.c.width);
   const g = c.getContext('2d');
-  return buatGifLive(gambarAsal.map(im => {
-    g.filter = FILTER[f];
-    g.drawImage(im, 0, 0, c.width, c.height);
-    return c.toDataURL('image/jpeg', .9);
-  }));
+  g.filter = FILTER[f];
+  const potret = () => c.toDataURL('image/jpeg', .9);
+  const bingkai = gerak.map(im => { g.drawImage(im, 0, 0, c.width, c.height); return potret(); });
+  for (let t = 0; t <= 400; t += 80) {            // transisi seperti di preview
+    const p = t / 400, z = 1.08 - .08 * p;
+    g.globalAlpha = p < 1 ? .35 : 1;
+    g.drawImage(x.c, c.width * (1 - z) / 2, c.height * (1 - z) / 2, c.width * z, c.height * z);
+    bingkai.push(potret());
+  }
+  g.globalAlpha = 1;
+  return buatGifLive(bingkai);
 }
 function denganFilter(f, aksi) {
   const awal = filter;
@@ -1497,6 +1503,15 @@ async function simpan(paksa) {
       const tugas = video.map(v => kirim(v.nama, v.blob, v.label));
       tugas.push(...(await janjiLive).map(v => v.blob ? kirim(v.nama, v.blob, v.label)
         : v.err && gagal.push(`${v.nama}: ${v.err.message}`)));
+      if (!admin) {
+        await Promise.all(jalur.live);
+        for (const [i, f] of foto.entries()) {
+          try {
+            const id = idFoto.get(f);
+            if ((await f.live) && !terunggah.has('live:' + id)) await unggahLive(f, id, kode);
+          } catch (err) { gagal.push(`foto live ${i + 1}: ${err.message}`); }
+        }
+      }
       // foto live (GIF): original + filter terpilih, dibuat satu per satu
       for (const [k, e] of filterSimpan().entries()) {
         for (const [i, f] of foto.entries()) {
@@ -1511,7 +1526,7 @@ async function simpan(paksa) {
       // foto original dan semua filter terpilih ikut masuk hasil_video_foto
       foto.forEach((f, i) => filterSimpan().forEach(e => {
         total++;
-        const nama = e === 'normal' ? `foto_original_${i + 1}` : `foto_filter_${e}_${i + 1}`;
+        const nama = e === 'normal' ? `foto_original_${i + 1}` : `foto_filter_${i + 1}`;
         tugas.push(fotoJpeg(f.c, FILTER[e]).then(b => kirim(nama, b)));
       }));
       await Promise.all(tugas);
@@ -1654,7 +1669,16 @@ function antreFoto(f) {
     if (!foto.includes(f)) return false; // sudah di-retake / dihapus
     await api('unggah', { kode: k, jenis: 'raw', id, mime: 'image/jpeg', data: f.c.toDataURL('image/jpeg', .9).split(',')[1] });
   });
+  // semua foto live langsung dikirim
+  if (f.live) antre('live:' + id, async () => {
+    if (!foto.includes(f) || !(await f.live)) return false;
+    await unggahLive(f, id, k);
+  });
+}
 
+async function unggahLive(f, id, k) {
+  await gifDari(f);
+  await api('unggah', { kode: k, jenis: 'live', id, mime: f.gif.type.split(';')[0], data: await keBase64(f.gif) });
 }
 
 // Tunggu antrean selesai, lalu coba sekali lagi yang gagal
@@ -2751,12 +2775,11 @@ function barProses(hitung) {
   });
 })();
 ;
-/* tombol Filter di samping kanan tombol kamera */
+/* tombol Filter di bawah tombol grid */
 (() => {
-  const panggung = $('#s2 .stage-box'), shot = $('#shot');
-  if (!panggung || !shot) return;
-  shot.insertAdjacentHTML('afterend', `<button type="button" id="btnFilter" aria-label="Tampilkan atau sembunyikan filter">
-    <span><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><g style="isolation:isolate"><circle cx="16" cy="11" r="8" fill="#f33"/><circle cx="11" cy="20" r="8" fill="#0d5" style="mix-blend-mode:screen"/><circle cx="21" cy="20" r="8" fill="#36f" style="mix-blend-mode:screen"/></g></svg></span>Filter</button>`);
+  const panggung = $('#s2 .stage-box');
+  if (!panggung) return;
+  panggung.insertAdjacentHTML('beforeend', `<button type="button" id="btnFilter" title="Filter" aria-label="Tampilkan atau sembunyikan filter"><svg viewBox="0 0 32 32" width="24" height="24" aria-hidden="true"><g style="isolation:isolate"><circle cx="16" cy="11" r="8" fill="#f33"/><circle cx="11" cy="20" r="8" fill="#0d5" style="mix-blend-mode:screen"/><circle cx="21" cy="20" r="8" fill="#36f" style="mix-blend-mode:screen"/></g></svg></button>`);
   const b = $('#btnFilter');
   const atur = sembunyi => {
     panggung.classList.toggle('tanpa-filter', sembunyi);
