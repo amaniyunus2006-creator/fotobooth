@@ -46,8 +46,6 @@
 @keyframes gerakMini{to{background-position:16.97px 0}}
 @media (prefers-reduced-motion:reduce){.bp *,.muat{animation:none!important}}
 
-#btnFilter{display:flex;flex-direction:column;align-items:center;gap:3px;flex:none;border:0;background:none;padding:0;color:inherit;font:700 11px 'Plus Jakarta Sans',sans-serif;cursor:pointer}
-#btnFilter span{width:56px;height:42px;display:grid;place-items:center;border-radius:9px;background:#10254d;border:2px solid transparent}
-#btnFilter[aria-expanded="true"] span{border-color:#1d5fe0;box-shadow:0 0 0 2px #1d5fe055}
-body.cam-full #btnFilter{color:#fff}
+#btnFilter{position:absolute;top:98px;right:12px;z-index:5;width:34px;height:34px;display:grid;place-items:center;border:0;border-radius:9px;padding:0;background:#fffd;cursor:pointer}
+#btnFilter[aria-expanded="true"]{box-shadow:0 0 0 2px #1d5fe0}
 #s2 .stage-box.tanpa-filter .filter-overlay{display:none!important}
