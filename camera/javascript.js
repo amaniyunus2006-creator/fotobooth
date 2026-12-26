@@ -1026,6 +1026,15 @@ function cetakSemuaFrame() {
   window.print();
 }
 
+// QR diarahkan ke halaman pratinjau; kalau link server bukan folder Drive, dipakai apa adanya
+function linkPratinjau(link) {
+  const id = String(link || '').match(/(?:folders\/|[?&]id=)([\w-]{10,})/)?.[1];
+  if (!id) return link;
+  const u = new URL('../hasil_foto/index.html', location.href);
+  u.searchParams.set('id', id);
+  return u.href;
+}
+
 async function renderQR(url) {
   const canvas = $('#qrCanvas');
   const fallback = $('#qrFallback');
@@ -1502,10 +1511,11 @@ async function simpan(paksa) {
     }
     fase = 'selesai';
     await bersihkanSesi();               // sudah aman di Drive
-    $('#link').href = r.link;
+    const linkHasil = linkPratinjau(r.link);
+    $('#link').href = linkHasil;
     $('#link').textContent = 'Buka hasil foto';
     $('#statusMedia').textContent = 'Video sedang disiapkan, mohon tunggu…';
-    await renderQR(r.link);
+    await renderQR(linkHasil);
     layarProses.tahap(3, 100);
     if (!admin) await tunggu(300);
     layarProses.tutup();
