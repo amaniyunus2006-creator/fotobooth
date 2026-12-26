@@ -1080,3 +1080,8 @@ body.habis .btn-retake-modal{display:none}
 .geser-slot img,.geser-slot i{display:block;width:60px;height:44px;object-fit:cover;border-radius:5px;background:var(--soft)}
 .petunjuk{margin:0;font-size:11px;color:var(--muted)}
 .cek{font-size:12px;display:flex;gap:6px;align-items:center}
+#previewModal .modal-stage{position:relative}
+.panah-frame{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:#fff;color:var(--ac);font-size:28px;line-height:1;cursor:pointer;box-shadow:0 4px 14px #0a142d33;z-index:2}
+.panah-frame.kiri{left:10px}.panah-frame.kanan{right:10px}
+.nama-frame{position:absolute;top:8px;left:50%;transform:translateX(-50%);background:#fff;border-radius:99px;padding:3px 12px;font-size:12px;font-weight:700;white-space:nowrap}
+#dlgCetak footer [data-a="utama"]{background:var(--ac);color:#fff;display:inline-flex;gap:8px;align-items:center}
