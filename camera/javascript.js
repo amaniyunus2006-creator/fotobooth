@@ -2548,7 +2548,7 @@ function barProses(hitung) {
   const set = n => {
     persen = Math.max(persen, Math.floor(n));
     el.style.setProperty('--p', persen);
-    el.querySelector('b').textContent = `${persen}%`;
+    el.querySelector('b').textContent = `${persen}% Menyimpan`;
     el.setAttribute('aria-valuenow', persen);
   };
   $('#statusMedia').textContent = 'Video sedang disiapkan dan disimpan…';
@@ -2557,6 +2557,7 @@ function barProses(hitung) {
     clearInterval(jam);
     set(100);
     el.classList.add(ok ? 'beres' : 'gagal');
+    el.querySelector('b').textContent = ok ? '✓ 100% Tersimpan' : '! Ada yang gagal';
   } };
 }
 
