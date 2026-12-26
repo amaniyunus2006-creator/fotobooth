@@ -1,0 +1,41 @@
+/* Animasi halus. Memakai translate/scale agar tidak mengganggu transform yang sudah ada */
+@media (prefers-reduced-motion:no-preference){
+  @keyframes muncul{from{opacity:0;translate:0 18px}}
+  @keyframes mekar{from{opacity:0;scale:.9}}
+  @keyframes kilau{to{background-position:-200% 0}}
+  .sl-kepala,.sl-judul{animation:muncul .4s ease backwards}
+  .sl-isi>.sl-kartu{animation:muncul .5s .08s ease backwards}
+  .sl-dua>.sl-kartu{animation:muncul .55s .18s cubic-bezier(.2,.8,.2,1) backwards}
+  .sl-dua>.sl-kartu+.sl-kartu{animation-delay:.28s}
+  #slGaleri button{animation:mekar .45s ease backwards;transition:translate .2s,box-shadow .2s}
+  #slGaleri button:nth-child(2){animation-delay:.06s}
+  #slGaleri button:nth-child(3){animation-delay:.12s}
+  #slGaleri button:nth-child(4){animation-delay:.18s}
+  #slGaleri button:nth-child(n+5){animation-delay:.24s}
+  #slGaleri button:hover{translate:0 -4px;box-shadow:0 10px 22px rgba(29,95,224,.18)}
+  .sl-tombol{background:linear-gradient(100deg,#2563eb,#4f46e5,#7c3aed,#2563eb)!important;background-size:200% 100%!important;animation:kilau 4s linear infinite}
+  button{transition:scale .15s,translate .2s,box-shadow .2s}
+  button:not(:disabled):active{scale:.95}
+  dialog[open]{animation:mekar .25s cubic-bezier(.2,.8,.2,1)}
+  #slLihat .sl-panggung img,#slLihat .sl-panggung video{animation:mekar .3s ease}
+}
+
+/* bar persen: kapsul bergelombang, logo terbang seperti balon */
+#barProses{--p:0;position:relative;margin-top:6px;padding:46px 0 34px}
+.bp-jalur{height:30px;padding:3px;border:3px solid #221f1f;border-radius:99px;background:#fff}
+.bp-jalur i{display:block;height:100%;width:calc(var(--p) * 1%);min-width:18px;border-radius:99px;background:#ffd45c url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='18'%3E%3Cpath d='M0 5C5 5 7 14 14 14S23 5 28 5' fill='none' stroke='white' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E") repeat-x 0 50%;transition:width .4s ease;animation:ombak .8s linear infinite}
+.bp-balon,#barProses b{position:absolute;left:calc(26px + (100% - 52px) * var(--p) / 100);transition:left .4s ease}
+.bp-balon{top:0;width:50px;height:50px;margin-left:-25px;border-radius:50%;background:#fff;border:3px solid #ffd45c;box-shadow:0 6px 12px rgba(34,31,31,.18);display:grid;place-items:center;animation:balon 1.8s ease-in-out infinite}
+.bp-balon::after{content:"";position:absolute;top:100%;left:50%;width:2px;height:7px;background:#221f1f}
+.bp-balon img{width:36px;height:36px;object-fit:contain;border-radius:50%}
+#barProses b{bottom:0;margin-left:-26px;width:52px;text-align:center;font-size:14px;color:#221f1f;background:#fff;border:2px solid #221f1f;border-radius:50%;padding:2px 0}
+#barProses b::before{content:"";position:absolute;left:50%;top:-6px;width:8px;height:8px;margin-left:-4px;background:#fff;border:solid #221f1f;border-width:2px 0 0 2px;rotate:45deg}
+.bp-awan{position:absolute;top:12px;left:18%;width:34px;height:12px;border-radius:99px;background:#ffd45c;animation:awan 4s ease-in-out infinite alternate}
+.bp-awan::before{content:"";position:absolute;left:8px;bottom:4px;width:16px;height:16px;border-radius:50%;background:#ffd45c}
+.bp-awan+.bp-awan{top:22px;left:58%;scale:.7;animation-delay:-2s}
+#barProses.beres .bp-jalur i,#barProses.beres .bp-jalur{animation-play-state:paused}
+#barProses.gagal .bp-jalur i{background-color:#dc2626}
+#barProses.gagal .bp-balon{border-color:#dc2626;animation:none}
+@keyframes ombak{to{background-position:28px 50%}}
+@keyframes balon{0%,100%{translate:0 0;rotate:-7deg}50%{translate:0 -7px;rotate:7deg}}
+@keyframes awan{to{translate:22px 0}}
