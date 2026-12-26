@@ -185,7 +185,7 @@ async function denyut() {
       fase = 'selesai';
       clearInterval(jam);
       await bersihkanSesi();
-      alert('Sesi dihentikan oleh kasir.');
+      await alert('Sesi dihentikan oleh kasir.');
       location.reload();
     }
   } catch (err) {
