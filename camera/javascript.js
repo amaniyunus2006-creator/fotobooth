@@ -471,8 +471,6 @@ async function pakai(i) {
   frameIdx = i;
   frame = sesi.frames[i];
   img = gambarFrame;
-  // paket 1 cetak: klik frame = frame itu yang dicetak
-  if ((paketAktif?.qty_cetak || 1) === 1) frameChecklist = [i];
   await muatFontFrame(kunciFontFrame(frame?.fontFamily || frame?.font?.family || getTextBoxes(i)[0]?.fontFamily));
   if (urut !== urutPakai) return;
   renderDaftarFrame();
@@ -1364,7 +1362,7 @@ async function simpan(paksa) {
         const rawIds = admin ? [] : foto.map(f => idFoto.get(f));
         const rawFoto = admin ? foto.map(f => f.c.toDataURL('image/jpeg', .9))
           : foto.filter(f => !terunggah.has('raw:' + idFoto.get(f))).map(f => ({ id: idFoto.get(f), url: f.c.toDataURL('image/jpeg', .9) }));
-        liveGagal = admin ? 0 : foto.filter(f => f.live && !terunggah.has('live:' + idFoto.get(f))).length;
+        liveGagal = admin ? 0 : [...fotoDiSlot()].filter(f => f.live && !terunggah.has('live:' + idFoto.get(f))).length;
         r = await api('simpan', {
           kode, paket: paketAktif?.nama_paket, qty_cetak: paketAktif?.qty_cetak,
           frames_terpilih: cetakan.map(c => c.frame), filter: filterDipilih.join(', '),
@@ -1400,9 +1398,10 @@ async function simpan(paksa) {
         try { await api('simpanMedia', { kode, nama, folder: nama.startsWith('video_') ? 'hasil_video_foto' : '', mime: blob.type, data: await keBase64(blob) }); }
         catch (err) { gagal.push(`${nama}: ${err.message}`); }
       };
+      const diSlot = fotoDiSlot();          // cadangan tidak dibuatkan foto live
       for (let i = 0; i < foto.length; i++) {
         try {
-          if (!(await foto[i].live)) continue;
+          if (!diSlot.has(foto[i]) || !(await foto[i].live)) continue;
           const gif = foto[i].gif ||= await buatGifLive(foto[i].hasilLive.bingkai);
           if (admin) await kirim(`live_${i + 1}`, gif);
           else media.push({ nama: `live_${i + 1}`, blob: gif }); // sudah ada di Drive
