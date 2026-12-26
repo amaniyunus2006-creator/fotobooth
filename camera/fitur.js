@@ -456,3 +456,24 @@ function editFrame() {
   if (!frameChecklist.length) return bukaCariFrame(true);
   return bukaEdit(frameChecklist.includes(frameIdx) ? frameIdx : frameChecklist[0]);
 }
+
+/* ---------- foto live hanya untuk foto yang ada di slot ---------- */
+function fotoDiSlot() {
+  const daftar = frameChecklist.length ? frameChecklist : [frameIdx];
+  return new Set(daftar.flatMap(i => {
+    const peta = i === frameIdx ? slotMap.slice(0, totalPose()) : petaFrame[i] ? keIndeks(petaFrame[i]) : petaAwal(i);
+    return peta.map(k => foto[k]).filter(Boolean);
+  }));
+}
+
+/* ---------- editor tidak bisa dibuka sebelum ada frame dipilih ---------- */
+const bukaEditorDasar = bukaPopupPreview;
+bukaPopupPreview = async () => {
+  if (sesi?.frames?.length && !frameChecklist.length) return bukaCariFrame(true);
+  return bukaEditorDasar();
+};
+// tetap benar walau index.html di perangkat masih versi lama
+document.querySelectorAll('[onclick="bukaPopupPreview()"]').forEach(b => b.setAttribute('onclick', 'editFrame()'));
+document.querySelectorAll('[onclick="bukaCariFrame()"]').forEach(b => {
+  b.innerHTML = `${svg('M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14M20 20l-4-4')}Cari / Lihat Semua Frame`;
+});
