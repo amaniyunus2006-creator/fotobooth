@@ -1392,6 +1392,9 @@ async function simpan(paksa) {
     layarProses.preview(cetakan);
     foto.forEach(antreFoto);
     const janjiVideo = buatVideoSemuaFrame().catch(err => { console.warn('Video gagal:', err); return []; });
+    const mulaiRekam = performance.now();
+    const targetLive = (frameChecklist.length ? frameChecklist : [frameIdx]).slice(0, paketAktif?.qty_cetak || 1);
+    const janjiLive = Promise.all(targetLive.map(i => buatVideoLive(i).catch(err => { console.warn('Video foto live gagal:', err); return err; })));
     const pantauUnggah = () => {
       const naik = foto.filter(f => terunggah.has('raw:' + idFoto.get(f))).length;
       layarProses.tahap(1, 30 + 40 * naik / foto.length);
@@ -1438,30 +1441,42 @@ async function simpan(paksa) {
     layar(4);
 
       const media = [], gagal = [];
+      let total = targetLive.length * 2, beres = 0;
+      const bar = barProses(() => 35 * Math.min(1, (performance.now() - mulaiRekam) / 12000) + 64 * beres / total);
       const kirim = async (nama, blob) => {
-        if (!blob?.size) return gagal.push(`${nama}: rekaman kosong`);
-        media.push({ nama, blob });
-        try { await api('simpanMedia', { kode, nama, folder: 'hasil_video_foto', mime: blob.type, data: await keBase64(blob) }); }
-        catch (err) { gagal.push(`${nama}: ${err.message}`); }
+        try {
+          if (!blob?.size) throw new Error('rekaman kosong');
+          media.push({ nama, blob });
+          await api('simpanMedia', { kode, nama, folder: 'hasil_video_foto', mime: blob.type, data: await keBase64(blob) });
+        } catch (err) { gagal.push(`${nama}: ${err.message}`); }
+        finally { beres++; }
       };
       if (!admin) await Promise.all(jalur.live);
-      for (let i = 0; i < foto.length; i++) {
+      // GIF yang sudah terunggah selama sesi tidak dikirim ulang
+      const tugas = foto.map(async (f, i) => {
         try {
-          if (!(await foto[i].live)) continue;
-          const gif = await gifDari(foto[i]);
-          await kirim(`live_${i + 1}`, gif);
+          if (!(await f.live)) return;
+          const gif = await gifDari(f), nama = `live_${i + 1}`;
+          if (!admin && terunggah.has('live:' + idFoto.get(f))) return void media.push({ nama, blob: gif });
+          total++;
+          await kirim(nama, gif);
         } catch (err) { gagal.push(`GIF ${i + 1}: ${err.message}`); }
-      }
-      try {
-        const video = await janjiVideo;
-        await Promise.all(video.map((v, i) => kirim(`video_${i + 1}`, v)));
-      } catch (err) { gagal.push(`video: ${err.message}`); }
-      tampilMedia(media);
-      $('#statusMedia').textContent = 'Menyimpan foto & video foto live, mohon tunggu…';
-      try { await simpanTambahan(kirim); }
-      catch (err) { gagal.push(`foto live: ${err.message}`); }
+      });
+      const video = await janjiVideo;
+      tugas.push(...video.map((v, i) => kirim(`video_${i + 1}`, v)));
+      tugas.push(...(await janjiLive).map((v, i) => v instanceof Blob
+        ? kirim(`video_foto_live_${i + 1}`, v)
+        : v && gagal.push(`video foto live ${i + 1}: ${v.message}`)));
+      // foto original & berfilter ikut masuk hasil_video_foto
+      const efek = filter === 'normal' ? ['none'] : ['none', FILTER[filter]];
+      foto.forEach((f, i) => efek.forEach(e => {
+        total++;
+        tugas.push(fotoJpeg(f.c, e).then(b => kirim(`foto_${e === 'none' ? 'original' : 'filter'}_${i + 1}`, b)));
+      }));
+      await Promise.all(tugas);
       tampilMedia(media);
       $('#statusMedia').textContent = gagal.length ? `Gagal ke Drive → ${gagal.join(' | ')}` : 'Semua file sudah tersimpan.';
+      bar.selesai(!gagal.length);
   } finally {
     layarProses.tutup();
     window.onbeforeunload = null;
@@ -2503,7 +2518,7 @@ async function buatVideoLive(idx) {
   };
   lukis(0);
   const mime = ['video/mp4', 'video/webm'].find(m => MediaRecorder.isTypeSupported(m));
-  const rec = new MediaRecorder(c.captureStream(30), { mimeType: mime, videoBitsPerSecond: 3500000 });
+  const rec = new MediaRecorder(c.captureStream(30), { mimeType: mime, videoBitsPerSecond: 2500000 });
   const data = [], t0 = performance.now(), timer = setInterval(() => lukis(performance.now() - t0), 66);
   rec.ondataavailable = e => data.push(e.data);
   const selesai = new Promise(r => { rec.onstop = r; });
@@ -2513,25 +2528,38 @@ async function buatVideoLive(idx) {
   return new Blob(data, { type: mime });
 }
 
-async function simpanTambahan(kirim) {
-  const jpeg = (sumber, efek) => new Promise(ok => {
-    const c = document.createElement('canvas');
-    c.width = sumber.width; c.height = sumber.height;
-    const g = c.getContext('2d');
-    g.filter = efek;
-    g.drawImage(sumber, 0, 0);
-    c.toBlob(ok, 'image/jpeg', .92);
-  });
-  for (let i = 0; i < foto.length; i++) {
-    await kirim(`foto_original_${i + 1}`, await jpeg(foto[i].c, 'none'));
-    if (filter !== 'normal') await kirim(`foto_filter_${i + 1}`, await jpeg(foto[i].c, FILTER[filter]));
-  }
-  const target = (frameChecklist.length ? frameChecklist : [frameIdx]).slice(0, paketAktif?.qty_cetak || 1);
-  for (let i = 0; i < target.length; i++) {   // satu per satu agar tidak patah-patah di tab
-    const video = await buatVideoLive(target[i]);
-    if (video) await kirim(`video_foto_live_${i + 1}`, video);
-  }
+function fotoJpeg(sumber, efek) {
+  const c = document.createElement('canvas');
+  c.width = sumber.width; c.height = sumber.height;
+  const g = c.getContext('2d');
+  g.filter = efek;
+  g.drawImage(sumber, 0, 0);
+  return new Promise(ok => c.toBlob(ok, 'image/jpeg', .9));
 }
+
+// bar persen di layar selesai
+function barProses(hitung) {
+  $('#barProses')?.remove();
+  $('#statusMedia').insertAdjacentHTML('afterend', '<div id="barProses" role="progressbar" aria-valuemin="0" aria-valuemax="100"><div><i></i></div><b>0%</b></div>');
+  const el = $('#barProses');
+  let persen = 0;
+  const set = n => {
+    persen = Math.max(persen, Math.floor(n));
+    el.querySelector('i').style.width = `${persen}%`;
+    el.querySelector('b').textContent = `${persen}%`;
+    el.setAttribute('aria-valuenow', persen);
+    $('#slPersen').textContent = `${persen}%`;
+  };
+  $('#statusMedia').textContent = 'Video sedang disiapkan dan disimpan…';
+  const jam = setInterval(() => set(hitung()), 200);
+  return { selesai(ok) {
+    clearInterval(jam);
+    set(100);
+    el.classList.add(ok ? 'beres' : 'gagal');
+    setTimeout(() => { $('#slPersen').textContent = ok ? '100%' : '!'; });
+  } };
+}
+
 ;
 
 /* ==================== 7. selesai.js ==================== */
