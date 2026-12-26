@@ -373,8 +373,7 @@ async function mulai(e) {
     }
 
     const frames = Array.isArray(sesi?.frames) ? sesi.frames : [];
-    frameChecklist = frames.slice(0, paketAktif.qty_cetak).map((_, i) => i);
-    if (!frameChecklist.length && frames.length) frameChecklist = [0];
+    frameChecklist = [];   // tidak ada yang dicentang otomatis
 
     renderDaftarFrame();
     if (frames.length) {
@@ -458,7 +457,6 @@ function toggleCeklisFrame(idx, isChecked) {
     }
   } else {
     frameChecklist = frameChecklist.filter(i => i !== idx);
-    if (!frameChecklist.length) frameChecklist = [idx];
   }
   renderDaftarFrame();
 }
