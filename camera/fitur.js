@@ -360,3 +360,99 @@ kanvas.onpointerup = kanvas.onpointercancel = e => {
 };
 const bukaZoomDasar = bukaPopupPreview;
 bukaPopupPreview = async () => { aturSkala(1); await bukaZoomDasar(); };
+
+/* ---------- rekomendasi, pratinjau di Cari Frame, tombol Edit Frame ---------- */
+const KUNCI_PAKAI = 'ay_cam_frame_dipakai';
+const hitungan = () => { try { return JSON.parse(localStorage.getItem(KUNCI_PAKAI)) || {}; } catch { return {}; } };
+const waktuFrame = f => Date.parse(f.dibuat || f.created_at || f.createdAt || f.created || f.tanggal || '') || 0;
+
+// dicatat tiap frame dicetak (tersimpan di perangkat booth ini)
+const cetakTercatat = bangunAntreanCetak;
+bangunAntreanCetak = async (...a) => {
+  const hasil = await cetakTercatat(...a), n = hitungan();
+  hasil.forEach(c => { n[c.frame] = (n[c.frame] || 0) + 1; });
+  try { localStorage.setItem(KUNCI_PAKAI, JSON.stringify(n)); } catch {}
+  return hasil;
+};
+
+function bagianFrame() {
+  const n = hitungan(), semua = sesi.frames.map((_, i) => i), f = i => sesi.frames[i];
+  const sering = semua.filter(i => n[f(i).nama]).sort((a, b) => n[f(b).nama] - n[f(a).nama]).slice(0, 2);
+  // tanpa tanggal dari server, urutan terakhir dianggap paling baru
+  const baru = [...semua].sort((a, b) => waktuFrame(f(b)) - waktuFrame(f(a)) || b - a).slice(0, 2);
+  return [['★ Sering dipakai', sering], ['Frame terbaru', baru], ['Semua frame', semua]].filter(x => x[1].length);
+}
+const htmlBagian = () => bagianFrame().map(([judul, d]) => `<h4 class="judul-bagian">${judul}</h4>${d.map(i => kartuFrame(sesi.frames[i], i)).join('')}`).join('');
+
+const renderSebelum = renderDaftarFrame;
+renderDaftarFrame = () => {
+  const list = $('#frameList'), y = list.scrollTop;
+  renderSebelum();
+  if (grupAktif === 'semua' && sesi?.frames?.length) list.innerHTML = htmlBagian();
+  list.scrollTop = y;
+};
+
+// popup Cari Frame: daftar di kiri, pratinjau di kanan
+dlgFrame.querySelector('header').insertAdjacentHTML('afterend', `<div class="isi"><div class="kiri"></div><div class="kanan">
+  <div class="layar"><button type="button" aria-label="Frame sebelumnya">‹</button><canvas></canvas><button type="button" aria-label="Frame berikutnya">›</button></div>
+  <b></b><button type="button" class="pilih"></button></div></div>`);
+dlgFrame.querySelector('.kiri').append(inputCari, dlgFrame.querySelector('.kartu-grid'));
+const layarCari = dlgFrame.querySelector('.layar canvas'), tombolPilih = dlgFrame.querySelector('.pilih');
+const tombolTutup = dlgFrame.querySelector('.tutup');
+let lihatIdx = 0, urutLihat = 0, untukEdit = false;
+const cocok = () => {
+  const q = inputCari.value.trim().toLowerCase();
+  return (sesi?.frames || []).map((_, i) => i).filter(i => String(sesi.frames[i].nama).toLowerCase().includes(q));
+};
+
+async function isiPratinjau() {
+  const i = lihatIdx, urut = ++urutLihat, f = sesi?.frames?.[i];
+  if (!f) return;
+  dlgFrame.querySelector('.kanan b').textContent = `${f.nama} • ${totalPose(f)} pose`;
+  tombolPilih.textContent = frameChecklist.includes(i) ? '✓ Terpilih (ketuk untuk batal)' : 'Pilih frame ini';
+  try {
+    const bingkai = await muatGambarFrame(i);
+    if (urut !== urutLihat) return;
+    gambarCanvas(layarCari, i, bingkai, true);
+  } catch (err) { console.warn('Pratinjau frame gagal:', err.message); }
+}
+isiCari = () => {
+  const wadah = dlgFrame.querySelector('.kartu-grid'), y = wadah.scrollTop, d = cocok();
+  wadah.innerHTML = inputCari.value.trim()
+    ? d.map(i => kartuFrame(sesi.frames[i], i)).join('') || '<p>Frame tidak ditemukan.</p>'
+    : htmlBagian();
+  wadah.querySelectorAll('.frame-card').forEach(k => k.classList.toggle('on', k.getAttribute('onclick') === `pilihFrame(${lihatIdx})`));
+  wadah.scrollTop = y;
+  dlgFrame.querySelector('small').textContent = `Dipilih ${frameChecklist.length}/${paketAktif?.qty_cetak || 1}`;
+  tombolTutup.textContent = untukEdit ? 'Edit frame ini' : 'Selesai memilih';
+  isiPratinjau();
+};
+pilihFrame = async i => { lihatIdx = i; await pakai(i); renderDaftarFrame(); };
+const geserPratinjau = arah => {
+  const d = cocok();
+  if (!d.length) return;
+  lihatIdx = d[(Math.max(0, d.indexOf(lihatIdx)) + arah + d.length) % d.length];
+  isiCari();
+  dlgFrame.querySelector('.frame-card.on')?.scrollIntoView({ block: 'nearest' });
+};
+const [sebelum, sesudah] = dlgFrame.querySelectorAll('.layar button');
+sebelum.onclick = () => geserPratinjau(-1);
+sesudah.onclick = () => geserPratinjau(1);
+tombolPilih.onclick = () => toggleCeklisFrame(lihatIdx, !frameChecklist.includes(lihatIdx));
+
+bukaCariFrame = (edit = false) => {
+  if (!sesi?.frames?.length) return;
+  untukEdit = edit === true; lihatIdx = frameIdx; inputCari.value = '';
+  isiCari(); dlgFrame.showModal();
+};
+async function bukaEdit(i) { if (i !== frameIdx) await pakai(i); await bukaPopupPreview(); }
+tombolTutup.onclick = async () => {
+  if (untukEdit && !frameChecklist.length) toggleCeklisFrame(lihatIdx, true);
+  dlgFrame.close();
+  if (untukEdit) await bukaEdit(frameChecklist.includes(lihatIdx) ? lihatIdx : frameChecklist[0]);
+};
+function editFrame() {
+  if (sibuk) return;
+  if (!frameChecklist.length) return bukaCariFrame(true);
+  return bukaEdit(frameChecklist.includes(frameIdx) ? frameIdx : frameChecklist[0]);
+}
