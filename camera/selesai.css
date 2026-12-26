@@ -72,3 +72,20 @@
 .sl-info strong{color:#2563eb;font-size:18px}.sl-info small{font-weight:700}
 .sl-info p{grid-column:1/-1;font-size:12px!important}
 @media screen and (max-width:700px){#slCarousel{flex:none;aspect-ratio:4/3}}
+
+/* ===== rapikan layar selesai: pas satu layar di tab/desktop ===== */
+#slGaleri img,#slGaleri video{aspect-ratio:4/5;object-fit:contain}
+#s4 #qrCanvas,#s4 #qrFallback{width:min(220px,30dvh)!important}
+.sl-qr>div{width:auto;max-width:none}
+@media screen and (min-width:701px){
+  .sl-isi{padding:12px 16px;gap:12px}
+  .sl-isi>.sl-kartu{flex:none;display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,1fr);column-gap:24px;align-content:center;padding:12px 18px}
+  .sl-isi>.sl-kartu>:not(.bp){grid-column:1}
+  .sl-isi>.sl-kartu>.bp{grid-column:2;grid-row:1/span 3;align-self:center;margin:0}
+  .sl-dua{flex:1 1 0;min-height:300px;grid-template-rows:minmax(0,1fr);gap:12px}
+  .sl-dua>.sl-kartu{min-height:0;padding:14px 16px;gap:10px}
+  .sl-ringkas,.sl-qr{min-height:0}
+  .sl-qr{gap:8px;padding:8px}
+  .sl-qr>div{padding:8px}
+  #slCarousel{min-height:0}
+}
