@@ -1055,10 +1055,12 @@ function setFilter(f) {
   gambar();
 }
 
+let stripAsli = [];
 async function bangunAntreanCetak() {
   const targets = (frameChecklist.length ? frameChecklist : [frameIdx]).slice(0, paketAktif?.qty_cetak || 1);
   const wrap = $('#cetakWrap'), items = [], awal = filter;
   wrap.innerHTML = '';
+  stripAsli = [];
   for (const idx of targets) {
     const frImg = await muatGambarFrame(idx);
     for (const f of filterDipilih) {
@@ -1068,6 +1070,12 @@ async function bangunAntreanCetak() {
       const url = c.toDataURL('image/jpeg', .92);
       items.push({ key: `hasil${items.length + 1}`, frame: `${sesi.frames[idx].nama} (${f})`, url });
       const im = document.createElement('img'); im.src = url; wrap.appendChild(im);
+    }
+    if (!filterDipilih.includes('normal')) {   // disimpan saja, tidak ikut dicetak
+      filter = 'normal';
+      const c = document.createElement('canvas');
+      gambarCanvas(c, idx, frImg, true);
+      stripAsli.push({ frame: `${sesi.frames[idx].nama} (original)`, url: c.toDataURL('image/jpeg', .92) });
     }
   }
   filter = awal;
@@ -1450,10 +1458,22 @@ async function simpan(paksa) {
 
     const admin = modeAdminTanpaTimer;
     let r;
+    const gagalLive = [];
     while (!r) {
       const denyutBar = setInterval(pantauUnggah, 300);
       try {
         await Promise.all(jalur.raw);
+        gagalLive.length = 0;
+        if (!admin) {
+          await Promise.all(jalur.live);
+          for (const [i, f] of foto.entries()) {
+            try {
+              const id = idFoto.get(f);
+              if ((await f.live) && !terunggah.has('live:' + id)) await unggahLive(f, id, kode);
+              if (await f.live) terunggah.add('live:' + id);
+            } catch (err) { gagalLive.push(`foto live ${i + 1}: ${err.message}`); }
+          }
+        }
         clearInterval(denyutBar);
         layarProses.tahap(2, 80);
         const rawIds = admin ? [] : foto.map(f => idFoto.get(f));
@@ -1461,9 +1481,9 @@ async function simpan(paksa) {
           : foto.filter(f => !terunggah.has('raw:' + idFoto.get(f))).map(f => ({ id: idFoto.get(f), url: f.c.toDataURL('image/jpeg', .9) }));
                 r = await api('simpan', {
           kode, paket: paketAktif?.nama_paket, qty_cetak: paketAktif?.qty_cetak,
-          frames_terpilih: cetakan.map(c => c.frame), filter: filterDipilih.join(', '),
+          frames_terpilih: [...cetakan, ...stripAsli].map(c => c.frame), filter: filterDipilih.join(', '),
           retake: Math.max(0, foto.length - totalPose()), frame: sesi.frames[frameChecklist[0] ?? frameIdx].nama,
-          cetakan: cetakan.map(c => c.url), raw: rawFoto, raw_ids: rawIds
+          cetakan: [...cetakan, ...stripAsli].map(c => c.url), raw: rawFoto, raw_ids: rawIds
         });
       } catch (err) {
         clearInterval(denyutBar);
@@ -1488,7 +1508,7 @@ async function simpan(paksa) {
     layarProses.tutup();
     layar(4);
 
-      const media = [], gagal = [];
+      const media = [], gagal = [...gagalLive];
       let total = daftarLive.length * 2, beres = 0;
       const bar = barProses(() => 35 * Math.min(1, (performance.now() - mulaiRekam) / (22000 * Math.ceil(daftarLive.length / 2))) + 64 * beres / total);
       const kirim = async (nama, blob, label) => {
@@ -1503,15 +1523,6 @@ async function simpan(paksa) {
       const tugas = video.map(v => kirim(v.nama, v.blob, v.label));
       tugas.push(...(await janjiLive).map(v => v.blob ? kirim(v.nama, v.blob, v.label)
         : v.err && gagal.push(`${v.nama}: ${v.err.message}`)));
-      if (!admin) {
-        await Promise.all(jalur.live);
-        for (const [i, f] of foto.entries()) {
-          try {
-            const id = idFoto.get(f);
-            if ((await f.live) && !terunggah.has('live:' + id)) await unggahLive(f, id, kode);
-          } catch (err) { gagal.push(`foto live ${i + 1}: ${err.message}`); }
-        }
-      }
       // foto live (GIF): original + filter terpilih, dibuat satu per satu
       for (const [k, e] of filterSimpan().entries()) {
         for (const [i, f] of foto.entries()) {
@@ -2653,7 +2664,8 @@ function barProses(hitung) {
         nama: label ? label : nama.startsWith('live') ? `Live Foto ${n}` : nama.startsWith('foto_filter') ? `Foto Filter ${n}`
           : nama.startsWith('video_foto_live') ? `Video Foto Live ${n}` : `Video Sesi #${n}`, file: `${nama}.${ext}` };
     });
-    daftar = [...cetak, ...asli, ...gerak];
+    const polos = stripAsli.map((x, i) => ({ url: x.url, nama: `Foto Strip ${i + 1} (original)`, file: `foto_strip_original_${i + 1}.jpg` }));
+    daftar = [...cetak, ...polos, ...asli, ...gerak];
     $('#slJumlah').textContent = `Hasil Foto & Video (${daftar.length})`;
     galeri.replaceChildren(...daftar.map((x, i) => {
       const b = document.createElement('button');
