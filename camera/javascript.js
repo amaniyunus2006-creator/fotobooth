@@ -1257,43 +1257,51 @@ async function buatVideoSemuaFrame() {
   if (!window.MediaRecorder || !foto.length) return [];
   const target = (frameChecklist.length ? frameChecklist : [frameIdx]).slice(0, paketAktif?.qty_cetak || 1);
   const mime = ['video/mp4', 'video/webm'].find(m => MediaRecorder.isTypeSupported(m));
-  const hasil = [];
-  for (let awal = 0; awal < target.length; awal += 3) {      // maks. 3 rekaman sekaligus
-    const kelompok = target.slice(awal, awal + 3);
-    const bingkai = await Promise.all(kelompok.map(muatGambarFrame));
-    const rekaman = kelompok.map((idx, j) => {
-      const total = Math.max(1, totalPose(sesi.frames[idx])), asli = slotMap.slice();
-      const urut = foto.map((_, i) => i).sort(() => Math.random() - .5);
-      const varian = Array.from({ length: total }, (_, k) => {
-        slotMap = Array.from({ length: totalPose(sesi.frames[idx]) }, (_, s) => urut[(k + s) % urut.length]);
-        const penuh = document.createElement('canvas');
-        gambarCanvas(penuh, idx, bingkai[j], true, slotMap);
-        const sk = Math.min(1, 1280 / penuh.height), v = document.createElement('canvas');
-        v.width = Math.round(penuh.width * sk / 2) * 2; v.height = Math.round(penuh.height * sk / 2) * 2;
-        v.getContext('2d').drawImage(penuh, 0, 0, v.width, v.height);
-        return v;
-      });
-      slotMap = asli;
-      return varian;
+  const daftar = target.flatMap((idx, i) => filterSimpan().map(f => ({ idx, f, nama: `video_${labelFilter(f)}_${i + 1}` })));
+  const urut = foto.map((_, i) => i).sort(() => Math.random() - .5);
+  return perTiga(daftar, async ({ idx, f, nama }) => {
+    const bingkai = await muatGambarFrame(idx);
+    const slot = totalPose(sesi.frames[idx]);
+    const varian = Array.from({ length: Math.min(20, urut.length) }, (_, k) => {   // 10 dtk / 0,5 dtk = 20
+      const peta = Array.from({ length: slot }, (_, p) => urut[(k + p) % urut.length]);
+      const penuh = document.createElement('canvas');
+      denganFilter(f, () => gambarCanvas(penuh, idx, bingkai, true, peta));
+      const sk = Math.min(1, 1280 / penuh.height), v = document.createElement('canvas');
+      v.width = Math.round(penuh.width * sk / 2) * 2; v.height = Math.round(penuh.height * sk / 2) * 2;
+      v.getContext('2d').drawImage(penuh, 0, 0, v.width, v.height);
+      return v;
     });
-    hasil.push(...await Promise.all(rekaman.map(async varian => {
-      const total = varian.length, c = document.createElement('canvas');
-      c.width = varian[0].width; c.height = varian[0].height;
-      const g = c.getContext('2d'), t0 = performance.now();
-      // potong langsung tanpa pudar: 10 detik dibagi rata sebanyak slot
-      const lukis = () => g.drawImage(varian[Math.min(total - 1, Math.floor((performance.now() - t0) / 10000 * total))], 0, 0);
-      lukis();
-      const rec = new MediaRecorder(c.captureStream(30), { mimeType: mime, videoBitsPerSecond: 3500000 });
-      const data = [], timer = setInterval(lukis, 33);
-      rec.ondataavailable = e => data.push(e.data);
-      const selesai = new Promise(r => rec.onstop = r);
-      rec.start();
-      await tunggu(10000);
-      rec.stop(); await selesai; clearInterval(timer);
-      return new Blob(data, { type: mime });
-    })));
-  }
+    const c = document.createElement('canvas');
+    c.width = varian[0].width; c.height = varian[0].height;
+    const g = c.getContext('2d');
+    const lukis = t => g.drawImage(varian[Math.floor(t / 500) % varian.length], 0, 0);
+    return { nama, blob: await rekamKanvas(c, lukis, 10000, mime, 3500000) };
+  });
+}
+
+// filter yang disimpan: original selalu ikut, ditambah semua yang dipilih
+const filterSimpan = () => [...new Set(['normal', ...filterDipilih])];
+const labelFilter = f => f === 'normal' ? 'original' : f;
+function denganFilter(f, aksi) {
+  const awal = filter;
+  filter = f;
+  try { aksi(); } finally { filter = awal; }
+}
+async function perTiga(daftar, kerja) {   // maks. 3 rekaman sekaligus
+  const hasil = [];
+  for (let i = 0; i < daftar.length; i += 3) hasil.push(...await Promise.all(daftar.slice(i, i + 3).map(kerja)));
   return hasil;
+}
+async function rekamKanvas(c, lukis, lama, mime, bitrate) {
+  lukis(0);
+  const rec = new MediaRecorder(c.captureStream(30), { mimeType: mime, videoBitsPerSecond: bitrate });
+  const data = [], t0 = performance.now(), timer = setInterval(() => lukis(Math.min(lama - 1, performance.now() - t0)), 33);
+  rec.ondataavailable = e => data.push(e.data);
+  const selesai = new Promise(r => { rec.onstop = r; });
+  rec.start();
+  await tunggu(lama);
+  rec.stop(); await selesai; clearInterval(timer);
+  return new Blob(data, { type: mime });
 }
 
 /* Bingkai gerak dibagi rata 3 dtk, bingkai terakhir ditahan 2 dtk */
@@ -1403,7 +1411,11 @@ async function simpan(paksa) {
     const janjiVideo = buatVideoSemuaFrame().catch(err => { console.warn('Video gagal:', err); return []; });
     const mulaiRekam = performance.now();
     const targetLive = (frameChecklist.length ? frameChecklist : [frameIdx]).slice(0, paketAktif?.qty_cetak || 1);
-    const janjiLive = Promise.all(targetLive.map(i => buatVideoLive(i).catch(err => { console.warn('Video foto live gagal:', err); return err; })));
+    const daftarLive = targetLive.flatMap((idx, i) => filterSimpan().map(f => ({ idx, f, nama: `video_foto_live_${labelFilter(f)}_${i + 1}` })));
+    const janjiLive = perTiga(daftarLive, async ({ idx, f, nama }) => {
+      try { return { nama, blob: await buatVideoLive(idx, f) }; }
+      catch (err) { console.warn('Video foto live gagal:', err); return { nama, err }; }
+    });
     const pantauUnggah = () => {
       const naik = foto.filter(f => terunggah.has('raw:' + idFoto.get(f))).length;
       layarProses.tahap(1, 30 + 40 * naik / foto.length);
@@ -1451,8 +1463,8 @@ async function simpan(paksa) {
     layar(4);
 
       const media = [], gagal = [];
-      let total = targetLive.length * 2, beres = 0;
-      const bar = barProses(() => 35 * Math.min(1, (performance.now() - mulaiRekam) / 12000) + 64 * beres / total);
+      let total = daftarLive.length * 2, beres = 0;
+      const bar = barProses(() => 35 * Math.min(1, (performance.now() - mulaiRekam) / (12000 * Math.ceil(daftarLive.length / 3))) + 64 * beres / total);
       const kirim = async (nama, blob) => {
         try {
           if (!blob?.size) throw new Error('rekaman kosong');
@@ -1473,16 +1485,14 @@ async function simpan(paksa) {
         } catch (err) { gagal.push(`GIF ${i + 1}: ${err.message}`); }
       });
       const video = await janjiVideo;
-      tugas.push(...video.map((v, i) => kirim(`video_${i + 1}`, v)));
-      tugas.push(...(await janjiLive).map((v, i) => v instanceof Blob
-        ? kirim(`video_foto_live_${i + 1}`, v)
-        : v && gagal.push(`video foto live ${i + 1}: ${v.message}`)));
-      // foto original & berfilter ikut masuk hasil_video_foto
-      // admin: foto asli sudah ikut di permintaan 'simpan', tidak perlu dikirim dua kali
-      const efek = [...(admin ? [] : ['none']), ...(filter === 'normal' ? [] : [FILTER[filter]])];
-      foto.forEach((f, i) => efek.forEach(e => {
+      tugas.push(...video.map(v => kirim(v.nama, v.blob)));
+      tugas.push(...(await janjiLive).map(v => v.blob ? kirim(v.nama, v.blob)
+        : v.err && gagal.push(`${v.nama}: ${v.err.message}`)));
+      // foto original dan semua filter terpilih ikut masuk hasil_video_foto
+      foto.forEach((f, i) => filterSimpan().forEach(e => {
         total++;
-        tugas.push(fotoJpeg(f.c, e).then(b => kirim(`foto_${e === 'none' ? 'original' : 'filter'}_${i + 1}`, b)));
+        const nama = e === 'normal' ? `foto_original_${i + 1}` : `foto_filter_${e}_${i + 1}`;
+        tugas.push(fotoJpeg(f.c, FILTER[e]).then(b => kirim(nama, b)));
       }));
       await Promise.all(tugas);
       tampilMedia(media);
@@ -2507,36 +2517,32 @@ tombolSelesaiEdit.addEventListener('click', () => { if (adaUbahan) simpanSnapsho
 const muatUrl = async url => { const im = new Image(); im.src = url; await im.decode(); return im; };
 
 // isi frame = foto live yang benar-benar terpasang di slot; filter & posisi sama dengan hasil cetak
-async function buatVideoLive(idx) {
-  const peta = idx === frameIdx ? slotMap : petaFrame[idx] ? keIndeks(petaFrame[idx]) : petaAwal(idx);
-  const dipakai = [...new Set(peta.slice(0, totalPose(sesi.frames[idx])))].map(i => foto[i]).filter(Boolean);
-  if (!window.MediaRecorder || !dipakai.length) return null;
+async function buatVideoLive(idx, f = 'normal') {
+  const awal = (idx === frameIdx ? slotMap : petaFrame[idx] ? keIndeks(petaFrame[idx]) : petaAwal(idx)).slice(0, totalPose(sesi.frames[idx]));
+  const jumlah = new Set(awal.filter(i => foto[i])).size;
+  if (!window.MediaRecorder || !jumlah) return null;
+  // 3 susunan foto; kalau fotonya pas sejumlah slot, posisinya digilir
+  const geser = foto.length > jumlah ? jumlah : 1;
+  const susunan = [0, 1, 2].map(k => awal.map(i => foto[i] ? (i + k * geser) % foto.length : -1));
+  const dipakai = [...new Set(susunan.flat())].map(i => foto[i]).filter(Boolean);
   const bingkai = await muatGambarFrame(idx);
-  const gerak = new Map(await Promise.all(dipakai.map(async f => [f, await Promise.all((f.hasilLive?.asli || []).map(muatUrl))])));
+  const gerak = new Map(await Promise.all(dipakai.map(async x => [x, await Promise.all((x.hasilLive?.asli || []).map(muatUrl))])));
 
   const penuh = document.createElement('canvas'), c = document.createElement('canvas'), g = c.getContext('2d');
   const lukis = t => {
-    const diam = dipakai.map(f => f.c), s = t % 5000;   // 2,6 dtk bergerak + 2,4 dtk foto diam, diulang 2x
-    dipakai.forEach(f => { const a = gerak.get(f); if (s < 2600 && a.length) f.c = a[Math.floor(s / 2600 * a.length)]; });
-    try { gambarCanvas(penuh, idx, bingkai, true); }
-    finally { dipakai.forEach((f, i) => { f.c = diam[i]; }); }
-    if (!c.width || c.dataset.siap !== '1') {
+    const diam = dipakai.map(x => x.c), k = Math.min(2, Math.floor(t / 4000)), d = t % 4000;
+    dipakai.forEach(x => { const a = gerak.get(x); if (d < 2000 && a.length) x.c = a[Math.min(a.length - 1, Math.floor(d / 2600 * a.length))]; });
+    try { denganFilter(f, () => gambarCanvas(penuh, idx, bingkai, true, susunan[k])); }
+    finally { dipakai.forEach((x, i) => { x.c = diam[i]; }); }
+    if (c.dataset.siap !== '1') {
       const sk = Math.min(1, 1280 / penuh.height);
       c.width = Math.round(penuh.width * sk / 2) * 2; c.height = Math.round(penuh.height * sk / 2) * 2;
       c.dataset.siap = '1';
     }
     g.drawImage(penuh, 0, 0, c.width, c.height);
   };
-  lukis(0);
   const mime = ['video/mp4', 'video/webm'].find(m => MediaRecorder.isTypeSupported(m));
-  const rec = new MediaRecorder(c.captureStream(30), { mimeType: mime, videoBitsPerSecond: 2500000 });
-  const data = [], t0 = performance.now(), timer = setInterval(() => lukis(performance.now() - t0), 66);
-  rec.ondataavailable = e => data.push(e.data);
-  const selesai = new Promise(r => { rec.onstop = r; });
-  rec.start();
-  await tunggu(10000);
-  rec.stop(); await selesai; clearInterval(timer);
-  return new Blob(data, { type: mime });
+  return rekamKanvas(c, lukis, 12000, mime, 2500000);
 }
 
 function fotoJpeg(sumber, efek) {
@@ -2605,11 +2611,11 @@ function barProses(hitung) {
     const cetak = [...document.querySelectorAll('#cetakWrap img')].map((im, i) => ({ url: im.src, nama: `Foto Strip ${i + 1}`, file: `foto_strip_${i + 1}.jpg`, cetak: true }));
     const asli = foto.map((f, i) => ({ url: f.c.toDataURL('image/jpeg', .9), nama: `Foto ${i + 1}`, file: `foto_${i + 1}.jpg` }));
     const gerak = media.filter(m => !m.nama.startsWith('foto_original')).map(({ nama, blob }) => {
-      const url = URL.createObjectURL(blob), ext = blob.type.split('/')[1].split(';')[0], n = nama.split('_').pop();
+      const url = URL.createObjectURL(blob), ext = blob.type.split('/')[1].split(';')[0], bagian = nama.split('_'), n = bagian.at(-1), ef = bagian.length > 2 ? ` (${bagian.at(-2)})` : '';
       urlMedia.push(url);
       return { url, video: blob.type.startsWith('video'), lencana: ext === 'gif' ? 'GIF' : blob.type.startsWith('video') ? 'Video' : '',
-        nama: nama.startsWith('live') ? `Live Foto ${n}` : nama.startsWith('foto_filter') ? `Foto Filter ${n}`
-          : nama.startsWith('video_foto_live') ? `Video Foto Live ${n}` : `Video Sesi #${n}`, file: `${nama}.${ext}` };
+        nama: nama.startsWith('live') ? `Live Foto ${n}` : nama.startsWith('foto_filter') ? `Foto Filter ${n}${ef}`
+          : nama.startsWith('video_foto_live') ? `Video Foto Live ${n}${ef}` : `Video Sesi #${n}${ef}`, file: `${nama}.${ext}` };
     });
     daftar = [...cetak, ...asli, ...gerak];
     $('#slJumlah').textContent = `Hasil Foto & Video (${daftar.length})`;
@@ -2733,3 +2739,18 @@ function barProses(hitung) {
   });
 })();
 ;
+/* tombol sembunyikan / tampilkan filter kamera */
+(() => {
+  const panggung = $('#s2 .stage-box');
+  if (!panggung) return;
+  const b = document.createElement('button');
+  b.type = 'button'; b.id = 'btnFilter';
+  const atur = sembunyi => {
+    panggung.classList.toggle('tanpa-filter', sembunyi);
+    b.textContent = sembunyi ? 'Tampilkan filter' : 'Sembunyikan filter';
+    b.setAttribute('aria-expanded', !sembunyi);
+  };
+  b.onclick = () => atur(!panggung.classList.contains('tanpa-filter'));
+  atur(false);
+  panggung.append(b);
+})();
