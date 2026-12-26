@@ -1,0 +1,333 @@
+*{box-sizing:border-box;margin:0;padding:0}
+  body{
+    max-width:460px;
+    margin:0 auto;
+    min-height:100dvh;
+    padding:20px 16px 28px;
+    background:#f4f7fc;
+    color:#0d2144;
+    font-family:'Plus Jakarta Sans',system-ui,-apple-system,sans-serif;
+    display:flex;
+    flex-direction:column;
+    gap:14px;
+  }
+
+  /* Header Tengah */
+  header{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    text-align:center;
+    gap:4px;
+  }
+  .brand{
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+  header img{
+    width:30px;
+    height:30px;
+    object-fit:contain;
+  }
+  h1{
+    font-size:21px;
+    font-weight:800;
+    letter-spacing:-0.02em;
+    color:#0d2144;
+  }
+  .subtitle{
+    font-size:13px;
+    color:#5d6f8a;
+    font-weight:500;
+  }
+
+  /* Loading Bar */
+  .muat{
+    width:min(240px,70%);
+    height:18px;
+    margin:36px auto;
+    border:2px solid #0d2144;
+    border-radius:99px;
+    background:repeating-linear-gradient(135deg,#0d2144 0 9px,#2563eb 9px 18px) 0 0/25.46px 100%;
+    animation:gerak .7s linear infinite;
+  }
+  #pesan{
+    font-size:13px;
+    color:#5d6f8a;
+    text-align:center;
+    line-height:1.5;
+  }
+  #pesan:empty{display:none}
+
+  /* Area Utama: Foto Besar + Overlay Kontrol */
+  .viewer-card{
+    position:relative;
+    width:100%;
+    aspect-ratio:3/4;
+    border-radius:20px;
+    overflow:hidden;
+    background:#fff;
+    border:1px solid #dbe6f6;
+    box-shadow:0 8px 24px rgba(13,33,68,0.08);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+  }
+  .viewer-media{
+    width:100%;
+    height:100%;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    background:#0d214408;
+    cursor:pointer;
+  }
+  .viewer-media img,
+  .viewer-media iframe{
+    width:100%;
+    height:100%;
+    border:0;
+    object-fit:contain;
+    display:block;
+    animation:muncul .25s ease-out;
+  }
+
+  /* Kontrol Melayang di Sudut Bawah Foto */
+  .overlay-controls{
+    position:absolute;
+    left:12px;
+    right:12px;
+    bottom:12px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    pointer-events:none;
+  }
+  .pill-nav,
+  .icon-circle{
+    pointer-events:auto;
+    background:rgba(255,255,255,0.88);
+    backdrop-filter:blur(8px);
+    -webkit-backdrop-filter:blur(8px);
+    border:1px solid rgba(13,33,68,0.12);
+    color:#0d2144;
+    box-shadow:0 4px 12px rgba(13,33,68,0.12);
+  }
+  .pill-nav{
+    display:flex;
+    align-items:center;
+    gap:4px;
+    padding:4px 6px;
+    border-radius:99px;
+    font-size:13px;
+    font-weight:700;
+  }
+  .pill-nav button{
+    background:transparent;
+    border:0;
+    width:26px;
+    height:26px;
+    border-radius:50%;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    color:#0d2144;
+    cursor:pointer;
+    transition:background .15s;
+  }
+  .pill-nav button:hover{background:rgba(13,33,68,0.08)}
+  .counter-text{
+    min-width:40px;
+    text-align:center;
+    font-variant-numeric:tabular-nums;
+  }
+  .overlay-right{
+    display:flex;
+    gap:6px;
+  }
+  .icon-circle{
+    width:36px;
+    height:36px;
+    border-radius:10px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    cursor:pointer;
+    transition:transform .15s,background .15s;
+  }
+  .icon-circle:hover{background:#fff;transform:translateY(-1px)}
+
+  /* Thumbnail Strip Horizontal */
+  .thumb-strip{
+    display:flex;
+    gap:8px;
+    overflow-x:auto;
+    padding:4px 2px 6px;
+    scrollbar-width:none;
+  }
+  .thumb-strip::-webkit-scrollbar{display:none}
+  .thumb-btn{
+    position:relative;
+    flex:0 0 60px;
+    height:68px;
+    padding:0;
+    border:2px solid transparent;
+    border-radius:12px;
+    overflow:hidden;
+    background:#fff;
+    cursor:pointer;
+    transition:border-color .15s,transform .15s;
+  }
+  .thumb-btn.active{
+    border-color:#0d2144;
+    transform:scale(1.03);
+  }
+  .thumb-btn img{
+    width:100%;
+    height:100%;
+    object-fit:cover;
+    display:block;
+  }
+  .thumb-btn span{
+    position:absolute;
+    left:4px;
+    bottom:4px;
+    padding:1px 5px;
+    border-radius:5px;
+    background:rgba(13,33,68,0.82);
+    color:#fff;
+    font-size:9px;
+    font-weight:700;
+  }
+
+  /* Tombol Aksi Utama */
+  .actions{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:10px;
+  }
+  .btn-primary,
+  .btn-secondary{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:7px;
+    width:100%;
+    padding:13px 14px;
+    border-radius:12px;
+    font:700 14px 'Plus Jakarta Sans',system-ui,sans-serif;
+    text-align:center;
+    text-decoration:none;
+    cursor:pointer;
+    transition:opacity .15s,transform .15s;
+  }
+  .btn-primary{
+    background:#0d2144;
+    color:#fff;
+    border:1.5px solid #0d2144;
+  }
+  .btn-secondary{
+    background:#eef4ff;
+    color:#0d2144;
+    border:1.5px solid #b9cde9;
+  }
+  .btn-primary:hover,.btn-secondary:hover{opacity:0.9}
+  .btn-primary:active,.btn-secondary:active{transform:scale(0.98)}
+
+  .note{
+    font-size:11.5px;
+    color:#5d6f8a;
+    text-align:center;
+    line-height:1.4;
+  }
+
+  /* Footer Media Sosial */
+  .socials{
+    display:flex;
+    justify-content:center;
+    gap:10px;
+    margin-top:4px;
+  }
+  .social-pill{
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+    padding:7px 14px;
+    border-radius:99px;
+    background:#fff;
+    border:1px solid #d5e1f2;
+    color:#0d2144;
+    text-decoration:none;
+    font-size:12.5px;
+    font-weight:700;
+    transition:background .15s;
+  }
+  .social-pill:hover{background:#eef4ff}
+
+  /* Tombol Muat Ulang */
+  #ulang{
+    margin-top:4px;
+  }
+
+  /* Dialog Modal (Zoom & QR) */
+  dialog{
+    width:min(640px,94vw);
+    border:0;
+    border-radius:18px;
+    padding:14px;
+    margin:auto;
+    background:#fff;
+    color:#0d2144;
+    box-shadow:0 20px 50px rgba(7,25,54,0.35);
+  }
+  dialog::backdrop{background:rgba(7,25,54,0.78)}
+  dialog img,dialog iframe{
+    display:block;
+    width:100%;
+    height:65dvh;
+    border:0;
+    border-radius:10px;
+    object-fit:contain;
+    background:#f4f7fc;
+  }
+  .dialog-qr{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:10px;
+    padding:16px 8px;
+    text-align:center;
+  }
+  .dialog-qr img{
+    width:200px;
+    height:200px;
+    background:#fff;
+    padding:8px;
+    border:1px solid #dbe6f6;
+  }
+  .dialog-actions{
+    display:grid;
+    gap:8px;
+    margin-top:12px;
+  }
+
+  [hidden]{display:none!important}
+  @keyframes gerak{to{background-position:25.46px 0}}
+  @keyframes muncul{from{opacity:.25;scale:.98}}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important}}
+
+  /* Tambahan */
+  body{position:relative}
+  #ulang{position:absolute;top:14px;right:14px;margin:0;width:32px;height:32px}
+  .viewer-media video{width:100%;height:100%;object-fit:contain;background:#000}
+  .overlay-controls{position:static;margin-top:10px}
+  .thumb-btn.dipilih{border-color:#2563eb}
+  .thumb-btn.dipilih::after{content:"✓";position:absolute;top:3px;right:3px;width:18px;height:18px;border-radius:50%;background:#2563eb;color:#fff;font-size:12px;line-height:18px}
+  button:disabled{opacity:.6;cursor:wait}
+  #scan{position:fixed;inset:0;z-index:20;background:#000;overflow:hidden;color:#fff;text-align:center}
+  #scanView{position:absolute;left:50%;top:50%;transform-origin:0 0}
+  #scanView video{display:block}
+  #scanView img{position:absolute;left:0;top:0;transform-origin:0 0;max-width:none}
+  #scanInfo{position:absolute;top:16px;left:16px;right:16px;text-shadow:0 1px 4px #000}
+  #tutupScan{position:absolute;bottom:24px;left:16px;width:calc(100% - 32px)}
