@@ -372,6 +372,8 @@ async function mulai(e) {
       $('#paketInfo').textContent = `Paket: ${paketAktif.nama_paket} (Qty: ${paketAktif.qty_cetak})`;
     }
 
+    if (!modeAdminTanpaTimer) buatFolder();   // langsung saat Mulai sesi
+
     const frames = Array.isArray(sesi?.frames) ? sesi.frames : [];
     frameChecklist = [];   // tidak ada yang dicentang otomatis
 
@@ -1342,28 +1344,26 @@ async function simpan(paksa) {
     $('#statusMedia').textContent = 'Foto sedang diunggah di latar belakang…';
     $('#video').srcObject?.getTracks().forEach(t => t.stop());
     layarProses.preview(cetakan);
-    let unggahan = tuntaskanUnggahan();
+    foto.forEach(antreFoto);
     const janjiVideo = buatVideoSemuaFrame().catch(err => { console.warn('Video gagal:', err); return []; });
     const pantauUnggah = () => {
       const naik = foto.filter(f => terunggah.has('raw:' + idFoto.get(f))).length;
       layarProses.tahap(1, 30 + 40 * naik / foto.length);
     };
     pantauUnggah();
-    await new Promise(ok => setTimeout(() => { ok(); }, 900));   // cetak lewat tombol di layar hasil
 
     const admin = modeAdminTanpaTimer;
-    let r, liveGagal;
+    let r;
     while (!r) {
       const denyutBar = setInterval(pantauUnggah, 300);
       try {
-        await unggahan;
+        await Promise.all(jalur.raw);
         clearInterval(denyutBar);
         layarProses.tahap(2, 80);
         const rawIds = admin ? [] : foto.map(f => idFoto.get(f));
         const rawFoto = admin ? foto.map(f => f.c.toDataURL('image/jpeg', .9))
           : foto.filter(f => !terunggah.has('raw:' + idFoto.get(f))).map(f => ({ id: idFoto.get(f), url: f.c.toDataURL('image/jpeg', .9) }));
-        liveGagal = admin ? 0 : [...fotoDiSlot()].filter(f => f.live && !terunggah.has('live:' + idFoto.get(f))).length;
-        r = await api('simpan', {
+                r = await api('simpan', {
           kode, paket: paketAktif?.nama_paket, qty_cetak: paketAktif?.qty_cetak,
           frames_terpilih: cetakan.map(c => c.frame), filter: filterDipilih.join(', '),
           retake: Math.max(0, foto.length - totalPose()), frame: sesi.frames[frameChecklist[0] ?? frameIdx].nama,
@@ -1377,7 +1377,7 @@ async function simpan(paksa) {
         layarProses.kiri.append(status, ulang);
         await new Promise(ok => ulang.onclick = ok);
         status.remove(); ulang.remove();
-        unggahan = tuntaskanUnggahan();
+        foto.forEach(antreFoto);
       }
     }
     fase = 'selesai';
@@ -1387,23 +1387,23 @@ async function simpan(paksa) {
     $('#statusMedia').textContent = 'Video sedang disiapkan, mohon tunggu…';
     await renderQR(r.link);
     layarProses.tahap(3, 100);
-    await tunggu(1200);                  // beri waktu melihat hasil
+    await tunggu(300);
     layarProses.tutup();
     layar(4);
 
-      const media = [], gagal = liveGagal ? [`${liveGagal} foto live belum terunggah`] : [];
+      const media = [], gagal = [];
       const kirim = async (nama, blob) => {
         if (!blob?.size) return gagal.push(`${nama}: rekaman kosong`);
         media.push({ nama, blob });
         try { await api('simpanMedia', { kode, nama, folder: nama.startsWith('video_') ? 'hasil_video_foto' : '', mime: blob.type, data: await keBase64(blob) }); }
         catch (err) { gagal.push(`${nama}: ${err.message}`); }
       };
-      const diSlot = fotoDiSlot();          // cadangan tidak dibuatkan foto live
+      if (!admin) await Promise.all(jalur.live);
       for (let i = 0; i < foto.length; i++) {
         try {
-          if (!diSlot.has(foto[i]) || !(await foto[i].live)) continue;
-          const gif = foto[i].gif ||= await buatGifLive(foto[i].hasilLive.bingkai);
-          if (admin) await kirim(`live_${i + 1}`, gif);
+          if (!(await foto[i].live)) continue;
+          const gif = await gifDari(foto[i]);
+          if (admin || !terunggah.has('live:' + idFoto.get(foto[i]))) await kirim(`live_${i + 1}`, gif);
           else media.push({ nama: `live_${i + 1}`, blob: gif }); // sudah ada di Drive
         } catch (err) { gagal.push(`GIF ${i + 1}: ${err.message}`); }
       }
