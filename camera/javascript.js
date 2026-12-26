@@ -1206,7 +1206,7 @@ async function buatVideoSemuaFrame() {
     const kelompok = target.slice(awal, awal + 3);
     const bingkai = await Promise.all(kelompok.map(muatGambarFrame));
     const rekaman = kelompok.map((idx, j) => {
-      const total = 8, asli = slotMap.slice();
+      const total = Math.max(1, totalPose(sesi.frames[idx])), asli = slotMap.slice();
       const urut = foto.map((_, i) => i).sort(() => Math.random() - .5);
       const varian = Array.from({ length: total }, (_, k) => {
         slotMap = Array.from({ length: totalPose(sesi.frames[idx]) }, (_, s) => urut[(k + s) % urut.length]);
@@ -1224,20 +1224,15 @@ async function buatVideoSemuaFrame() {
       const total = varian.length, c = document.createElement('canvas');
       c.width = varian[0].width; c.height = varian[0].height;
       const g = c.getContext('2d'), t0 = performance.now();
-      const lukis = () => {
-        const t = (performance.now() - t0) / 1000, k = Math.min(total - 1, Math.floor(t));
-        g.drawImage(varian[k], 0, 0);
-        g.globalAlpha = Math.max(0, Math.min(1, (t - k - .75) / .25));
-        g.drawImage(varian[Math.min(total - 1, k + 1)], 0, 0);
-        g.globalAlpha = 1;
-      };
+      // potong langsung tanpa pudar: 10 detik dibagi rata sebanyak slot
+      const lukis = () => g.drawImage(varian[Math.min(total - 1, Math.floor((performance.now() - t0) / 10000 * total))], 0, 0);
       lukis();
       const rec = new MediaRecorder(c.captureStream(30), { mimeType: mime, videoBitsPerSecond: 3500000 });
       const data = [], timer = setInterval(lukis, 33);
       rec.ondataavailable = e => data.push(e.data);
       const selesai = new Promise(r => rec.onstop = r);
       rec.start();
-      await tunggu(total * 1000);
+      await tunggu(10000);
       rec.stop(); await selesai; clearInterval(timer);
       return new Blob(data, { type: mime });
     })));
@@ -1350,6 +1345,7 @@ async function simpan(paksa) {
     $('#video').srcObject?.getTracks().forEach(t => t.stop());
     layarProses.preview(cetakan);
     let unggahan = tuntaskanUnggahan();
+    const janjiVideo = buatVideoSemuaFrame().catch(err => { console.warn('Video gagal:', err); return []; });
     const pantauUnggah = () => {
       const naik = foto.filter(f => terunggah.has('raw:' + idFoto.get(f))).length;
       layarProses.tahap(1, 30 + 40 * naik / foto.length);
@@ -1413,7 +1409,7 @@ async function simpan(paksa) {
         } catch (err) { gagal.push(`GIF ${i + 1}: ${err.message}`); }
       }
       try {
-        const video = await buatVideoSemuaFrame();
+        const video = await janjiVideo;
         await Promise.all(video.map((v, i) => kirim(`video_${i + 1}`, v)));
       } catch (err) { gagal.push(`video: ${err.message}`); }
       tampilMedia(media);
