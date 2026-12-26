@@ -1130,17 +1130,27 @@ function ambilGambar(f) {
 }
 
 /* Layar proses dengan bar */
+// bar loading oranye, dipakai semua layar loading
+const htmlBar = id => `<div class="bp"${id ? ` id="${id}"` : ''} role="progressbar" aria-valuemin="0" aria-valuemax="100">
+    <span class="bp-awan"></span><span class="bp-awan"></span><div class="bp-jalur"><i></i></div>
+    <span class="bp-balon"><img src="../img/logo_1.png" alt=""></span><b>0%</b></div>`;
+function isiBar(el, persen, label) {
+  el.classList.remove('gagal');
+  el.style.setProperty('--p', Math.round(persen));
+  el.setAttribute('aria-valuenow', Math.round(persen));
+  el.querySelector('b').textContent = label;
+}
+
 function muat(teks, persen) {
   let el = $('#proses');
   if (!el) {
-    document.body.insertAdjacentHTML('beforeend', '<div id="proses" role="status"><i class="putar"></i><b></b><div class="bar"><span></span></div><small></small></div>');
+    document.body.insertAdjacentHTML('beforeend', `<div id="proses" role="status"><p class="judul"></p>${htmlBar()}</div>`);
     el = $('#proses');
   }
   el.hidden = !teks;
   if (!teks) return;
-  el.querySelector('b').textContent = teks;
-  el.querySelector('span').style.width = `${persen}%`;
-  el.querySelector('small').textContent = `${Math.round(persen)}%`;
+  el.querySelector('.judul').textContent = teks;
+  isiBar(el.querySelector('.bp'), persen, `${Math.round(persen)}% Memuat`);
 }
 
 /* Carousel foto satu per satu */
@@ -1341,13 +1351,12 @@ async function tambahWaktu() {
 
 const TAHAP = ['Menyusun hasil cetak', 'Mengunggah foto', 'Menyimpan ke Drive', 'Selesai'];
 function layarSelesai() {
-  document.body.insertAdjacentHTML('beforeend', `<div id="selesai"><section class="proses-kiri" role="status"><i class="putar"></i><b></b><div class="bar"><span></span></div><small></small><ol>${TAHAP.map(t => `<li>${t}</li>`).join('')}</ol></section><section class="hasil-kanan" aria-label="Preview hasil"></section></div>`);
+  document.body.insertAdjacentHTML('beforeend', `<div id="selesai"><section class="proses-kiri" role="status"><p class="judul"></p>${htmlBar()}<ol>${TAHAP.map(t => `<li>${t}</li>`).join('')}</ol></section><section class="hasil-kanan" aria-label="Preview hasil"></section></div>`);
   const el = $('#selesai'), q = x => el.querySelector(x);
   return {
     tahap(n, persen) {
-      q('b').textContent = n === 3 ? 'Foto kamu sudah siap' : `${TAHAP[n]}…`;
-      q('.bar span').style.width = `${persen}%`;
-      q('small').textContent = `${Math.round(persen)}%`;
+      q('.judul').textContent = n === 3 ? 'Foto kamu sudah siap' : `${TAHAP[n]}…`;
+      isiBar(q('.bp'), persen, n === 3 ? '✓ 100% Selesai' : `${Math.round(persen)}% Menyimpan`);
       el.querySelectorAll('li').forEach((li, i) => { li.className = i < n || n === 3 ? 'beres' : i === n ? 'kini' : ''; });
     },
     preview(cetakan) {
@@ -1410,7 +1419,7 @@ async function simpan(paksa) {
         clearInterval(denyutBar);
         layarProses.tahap(2, 80);
         const rawIds = admin ? [] : foto.map(f => idFoto.get(f));
-        const rawFoto = admin ? foto.map(f => f.c.toDataURL('image/jpeg', .9))
+        const rawFoto = admin ? foto.map(f => f.c.toDataURL('image/jpeg', .82))   // admin: kiriman lebih kecil
           : foto.filter(f => !terunggah.has('raw:' + idFoto.get(f))).map(f => ({ id: idFoto.get(f), url: f.c.toDataURL('image/jpeg', .9) }));
                 r = await api('simpan', {
           kode, paket: paketAktif?.nama_paket, qty_cetak: paketAktif?.qty_cetak,
@@ -1424,6 +1433,7 @@ async function simpan(paksa) {
         const ulang = document.createElement('button');
         ulang.type = 'button'; ulang.className = 'ay-btn-primary'; ulang.textContent = 'Kirim lagi';
         layarProses.kiri.append(status, ulang);
+        layarProses.kiri.querySelector('.bp').classList.add('gagal');
         await new Promise(ok => ulang.onclick = ok);
         status.remove(); ulang.remove();
         foto.forEach(antreFoto);
@@ -1436,7 +1446,7 @@ async function simpan(paksa) {
     $('#statusMedia').textContent = 'Video sedang disiapkan, mohon tunggu…';
     await renderQR(r.link);
     layarProses.tahap(3, 100);
-    await tunggu(300);
+    if (!admin) await tunggu(300);
     layarProses.tutup();
     layar(4);
 
@@ -1468,7 +1478,8 @@ async function simpan(paksa) {
         ? kirim(`video_foto_live_${i + 1}`, v)
         : v && gagal.push(`video foto live ${i + 1}: ${v.message}`)));
       // foto original & berfilter ikut masuk hasil_video_foto
-      const efek = filter === 'normal' ? ['none'] : ['none', FILTER[filter]];
+      // admin: foto asli sudah ikut di permintaan 'simpan', tidak perlu dikirim dua kali
+      const efek = [...(admin ? [] : ['none']), ...(filter === 'normal' ? [] : [FILTER[filter]])];
       foto.forEach((f, i) => efek.forEach(e => {
         total++;
         tugas.push(fotoJpeg(f.c, e).then(b => kirim(`foto_${e === 'none' ? 'original' : 'filter'}_${i + 1}`, b)));
@@ -2540,9 +2551,7 @@ function fotoJpeg(sumber, efek) {
 // bar persen di layar selesai
 function barProses(hitung) {
   $('#barProses')?.remove();
-  $('#statusMedia').insertAdjacentHTML('afterend', `<div id="barProses" role="progressbar" aria-valuemin="0" aria-valuemax="100">
-    <span class="bp-awan"></span><span class="bp-awan"></span><div class="bp-jalur"><i></i></div>
-    <span class="bp-balon"><img src="../img/logo_1.png" alt=""></span><b>0%</b></div>`);
+  $('#statusMedia').insertAdjacentHTML('afterend', htmlBar('barProses'));
   const el = $('#barProses');
   let persen = 0;
   const set = n => {
