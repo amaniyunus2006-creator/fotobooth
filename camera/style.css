@@ -1085,3 +1085,26 @@ body.habis .btn-retake-modal{display:none}
 .panah-frame.kiri{left:10px}.panah-frame.kanan{right:10px}
 .nama-frame{position:absolute;top:8px;left:50%;transform:translateX(-50%);background:#fff;border-radius:99px;padding:3px 12px;font-size:12px;font-weight:700;white-space:nowrap}
 #dlgCetak footer [data-a="utama"]{background:var(--ac);color:#fff;display:inline-flex;gap:8px;align-items:center}
+
+/* ===== Popup preview: ikon, cadangan, zoom ===== */
+#previewModal .tb-ik{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:8px 13px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);font-family:inherit;font-size:12px;font-weight:700;cursor:pointer;transition:background .2s,transform .1s}
+#previewModal .tb-ik:hover{background:var(--soft)}
+#previewModal .tb-ik:active{transform:scale(.96)}
+#previewModal .btn-retake-modal,#previewModal [onclick="tambahKotakTeks()"]{background:var(--ac);border-color:var(--ac);color:#fff}
+#previewModal [onclick="hapusKotakTeksAktif()"]{color:#d92d20;border-color:#f5b5b0}
+.ik{width:15px;height:15px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#previewModal .text-pill{padding:6px 12px;border-radius:99px;border:1px solid var(--line);background:#fff;color:var(--ink);font-weight:700;cursor:pointer}
+#previewModal .text-pill.on{background:var(--ac);color:#fff}
+.geser-slot>div,.cadangan>div{min-width:0;overflow-x:auto;cursor:grab}
+.geser-slot img,.geser-slot i{width:52px;height:36px}
+.cadangan{display:flex;align-items:center;gap:8px;flex-shrink:0;min-width:0;font-size:11px}
+.cadangan>div{flex:1;display:flex;gap:6px}
+.cadangan button{flex:none;padding:3px;border:2px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);font-size:10px;cursor:pointer}
+.cadangan button.bebas{border:2px dashed var(--ac)}
+.cadangan img{display:block;width:52px;height:36px;object-fit:cover;border-radius:5px}
+.petunjuk{display:none}
+#previewModal .modal-left{min-width:0}
+.lihat{position:absolute;inset:0;display:flex;overflow:auto;padding:8px}
+.lihat #modalCanvas{margin:auto;flex:none}
+.zoom-lihat{position:absolute;right:10px;bottom:10px;display:flex;align-items:center;gap:6px;padding:4px;border-radius:99px;background:#fff;box-shadow:0 4px 14px #0a142d33;font-size:12px;font-weight:700;z-index:3}
+.zoom-lihat button{width:32px;height:32px;border:0;border-radius:50%;background:var(--soft);color:var(--ac);font-size:20px;cursor:pointer}
