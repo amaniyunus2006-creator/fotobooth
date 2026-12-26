@@ -1256,7 +1256,9 @@ jepret = async () => {
   const live = rekamLive(Math.max(0, detik * 1000 - 1350), hasil).catch(err => { console.error('Foto live gagal:', err); return null; });
   await jepretAsli();
   const baru = foto.find(f => !lama.has(f));
-  if (baru) { hasil.foto = baru; baru.live = live; baru.hasilLive = hasil; }
+  if (baru) { hasil.foto = baru; baru.live = live; baru.hasilLive = hasil; hasil.efek = filter;
+    if (filter !== 'normal' && !modeAdminTanpaTimer) live.then(b => b && versiGif(baru, 'normal')).catch(console.warn);
+  }
 };
 
 /* Video: foto berganti acak DI DALAM frame, satu video per frame terpilih */
@@ -1294,13 +1296,14 @@ const susunDaftar = (awalan, target) => filterSimpan().flatMap((f, k) => target.
   idx, f, nama: `${awalan}_${k * target.length + i + 1}`,
   label: `${awalan === 'video' ? 'Video Sesi' : 'Video Foto Live'} ${i + 1} (${labelFilter(f)})`
 })));
+const versiGif = (x, f) => (x.versi ||= {})[f] ||= gifVersi(x, f).catch(err => { delete x.versi[f]; throw err; });
 // GIF foto live dengan filter tertentu, dibuat dari bingkai asli (tanpa filter)
 async function gifVersi(x, f) {
   const asli = x.hasilLive?.asli || [];
   if (!asli.length) return gifDari(x);
   const gerak = await Promise.all(asli.map(muatUrl));
   const c = document.createElement('canvas');
-  c.width = 560; c.height = Math.round(560 * x.c.height / x.c.width);
+  c.width = 480; c.height = Math.round(480 * x.c.height / x.c.width);
   const g = c.getContext('2d');
   g.filter = FILTER[f];
   const potret = () => c.toDataURL('image/jpeg', .9);
@@ -1351,7 +1354,7 @@ function aturDurasiGif(b) {
 }
 
 /* GIF foto live; otomatis diperkecil bila melewati batas server */
-async function buatGifLive(bingkai, lebar = 560) {
+async function buatGifLive(bingkai, lebar = 480) {
   if (!window.gifshot) throw new Error('gifshot belum dimuat');
   const uji = new Image(); uji.src = bingkai[0]; await uji.decode();
   const url = await new Promise((ok, no) => gifshot.createGIF(
@@ -1445,11 +1448,11 @@ async function simpan(paksa) {
     const mulaiRekam = performance.now();
     const targetLive = (frameChecklist.length ? frameChecklist : [frameIdx]).slice(0, paketAktif?.qty_cetak || 1);
     const daftarLive = susunDaftar('video_foto_live', targetLive);
-    // direkam setelah video foto selesai, supaya perekam tidak kewalahan
-    const janjiLive = janjiVideo.then(() => perDua(daftarLive, async ({ idx, f, nama, label }) => {
+    // direkam bersamaan dengan video foto (rekaman kosong otomatis diulang)
+    const janjiLive = perDua(daftarLive, async ({ idx, f, nama, label }) => {
       try { return { nama, label, blob: await buatVideoLive(idx, f) }; }
       catch (err) { console.warn('Video foto live gagal:', err); return { nama, err }; }
-    }));
+    });
     const pantauUnggah = () => {
       const naik = foto.filter(f => terunggah.has('raw:' + idFoto.get(f))).length;
       layarProses.tahap(1, 30 + 40 * naik / foto.length);
@@ -1510,7 +1513,7 @@ async function simpan(paksa) {
 
       const media = [], gagal = [...gagalLive];
       let total = daftarLive.length * 2, beres = 0;
-      const bar = barProses(() => 35 * Math.min(1, (performance.now() - mulaiRekam) / (22000 * Math.ceil(daftarLive.length / 2))) + 64 * beres / total);
+      const bar = barProses(() => 35 * Math.min(1, (performance.now() - mulaiRekam) / (12000 * Math.ceil(daftarLive.length / 2))) + 64 * beres / total);
       const kirim = async (nama, blob, label) => {
         try {
           if (!blob?.size) throw new Error('rekaman kosong');
@@ -1523,23 +1526,28 @@ async function simpan(paksa) {
       const tugas = video.map(v => kirim(v.nama, v.blob, v.label));
       tugas.push(...(await janjiLive).map(v => v.blob ? kirim(v.nama, v.blob, v.label)
         : v.err && gagal.push(`${v.nama}: ${v.err.message}`)));
-      // foto live (GIF): original + filter terpilih, dibuat satu per satu
-      for (const [k, e] of filterSimpan().entries()) {
-        for (const [i, f] of foto.entries()) {
-          try {
-            if (!(await f.live)) continue;
-            total++;
-            const gif = await gifVersi(f, e);
-            tugas.push(kirim(`live_${k * foto.length + i + 1}`, gif, `Live Foto ${i + 1} (${labelFilter(e)})`));
-          } catch (err) { beres++; gagal.push(`GIF ${i + 1}: ${err.message}`); }
-        }
-      }
       // foto original dan semua filter terpilih ikut masuk hasil_video_foto
       foto.forEach((f, i) => filterSimpan().forEach(e => {
         total++;
         const nama = e === 'normal' ? `foto_original_${i + 1}` : `foto_filter_${i + 1}`;
         tugas.push(fotoJpeg(f.c, FILTER[e]).then(b => kirim(nama, b)));
       }));
+      // foto live: versi yang sudah terunggah saat sesi dipakai ulang, sisanya saja yang dikirim
+      for (const [i, f] of foto.entries()) {
+        try {
+          if (!(await f.live)) continue;
+          for (const [k, e] of filterSimpan().entries()) {
+            const nama = `live_${k * foto.length + i + 1}`, label = `Live Foto ${i + 1} (${labelFilter(e)})`;
+            if (!admin && f.hasilLive.efek === e && terunggah.has('live:' + idFoto.get(f))) {
+              media.push({ nama, label, blob: await gifDari(f) });
+              continue;
+            }
+            const gif = await versiGif(f, e);
+            total++;
+            tugas.push(kirim(nama, gif, label));
+          }
+        } catch (err) { gagal.push(`GIF ${i + 1}: ${err.message}`); }
+      }
       await Promise.all(tugas);
       tampilMedia(media);
       $('#statusMedia').textContent = gagal.length ? `Gagal ke Drive → ${gagal.join(' | ')}` : 'Semua file sudah tersimpan.';
@@ -1711,7 +1719,7 @@ function simpanSnapshot() {
     }
     if (f.live && !liveTersimpan.has(f)) {
       liveTersimpan.add(f);
-      f.live.then(blob => blob && taruh('live:' + idFoto.get(f), { blob, bingkai: f.hasilLive.bingkai, asli: f.hasilLive.asli })).catch(gagal);
+      f.live.then(blob => blob && taruh('live:' + idFoto.get(f), { blob, bingkai: f.hasilLive.bingkai, asli: f.hasilLive.asli, efek: f.hasilLive.efek })).catch(gagal);
     }
   });
   foto.forEach(antreFoto);
@@ -1735,7 +1743,7 @@ async function pulihkanFoto() {
     const f = { c, thumb: rec.thumb, ...s.atur[i] };
     idFoto.set(f, s.ids[i]);
     const live = await ambil('live:' + s.ids[i]);
-    if (live) { f.live = Promise.resolve(live.blob); f.hasilLive = { bingkai: live.bingkai, asli: live.asli, foto: f }; liveTersimpan.add(f); }
+    if (live) { f.live = Promise.resolve(live.blob); f.hasilLive = { bingkai: live.bingkai, asli: live.asli, efek: live.efek, foto: f }; liveTersimpan.add(f); }
     posisiLama.set(i, hasil.push(f) - 1);
   }
   foto = hasil;
@@ -2670,6 +2678,7 @@ function barProses(hitung) {
     galeri.replaceChildren(...daftar.map((x, i) => {
       const b = document.createElement('button');
       b.type = 'button';
+      b.classList.toggle('strip', x.nama.startsWith('Foto Strip'));
       b.append(elemen(x), Object.assign(document.createElement('span'), { textContent: x.nama }));
       if (x.lencana) b.append(Object.assign(document.createElement('em'), { textContent: x.lencana }));
       b.onclick = () => { tampil(i); lihat.showModal(); };
