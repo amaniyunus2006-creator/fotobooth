@@ -487,3 +487,22 @@ document.querySelectorAll('[onclick="bukaCariFrame()"]').forEach(b => {
 });
 dlgFrame.tabIndex = -1;
 dlgFrame.setAttribute('autofocus', '');
+
+/* ---------- Selesai tanpa frame terpilih → buka "Cari frame" dulu ---------- */
+let lanjutSetelahPilih = false;
+$('#lanjut').onclick = () => {
+  if (sibuk || dijeda || fase !== 'berjalan' || !foto.length) return;
+  if (!habis() && !frameChecklist.length && sesi?.frames?.length) {
+    lanjutSetelahPilih = true;
+    return bukaCariFrame();
+  }
+  bukaPilihCetak();
+};
+const tutupCariDasar = tombolTutup.onclick;
+tombolTutup.onclick = async () => {
+  const lanjutkan = lanjutSetelahPilih && frameChecklist.length;
+  lanjutSetelahPilih = false;
+  await tutupCariDasar();
+  if (lanjutkan) bukaPilihCetak();
+};
+dlgFrame.addEventListener('cancel', () => { lanjutSetelahPilih = false; }); // ditutup pakai Esc
