@@ -506,3 +506,59 @@ tombolTutup.onclick = async () => {
   if (lanjutkan) bukaPilihCetak();
 };
 dlgFrame.addEventListener('cancel', () => { lanjutSetelahPilih = false; }); // ditutup pakai Esc
+
+
+/* ---------- popup preview: Pilih Frame, Tutup/Simpan, nama frame di judul ---------- */
+const namaFrame = popup.querySelector('.nama-frame');
+$('#modalSlotInfo').after(namaFrame);
+labelFrame = () => {
+  const d = daftarGeser(), p = d.indexOf(frameIdx);
+  namaFrame.textContent = `${sesi.frames[frameIdx].nama}${p >= 0 ? ` • ${p + 1}/${d.length}` : ''}`;
+  panggung.querySelectorAll('.panah-frame').forEach(b => { b.hidden = d.length < 2 && p >= 0; });
+};
+
+const tombolFrame = popup.querySelector('[onclick^="bukaSlotPhotoModal"]');
+tombolFrame.removeAttribute('onclick');
+tombolFrame.innerHTML = svg('M3 3h8v8H3zM13 3h8v8h-8zM3 13h8v8H3zM13 13h8v8h-8z') + 'Pilih Frame';
+tombolFrame.onclick = () => bukaCariFrame();
+
+dlgFrame.querySelector('header').insertAdjacentHTML('beforeend', '<button type="button" class="tutup-atas">✕ Tutup</button>');
+dlgFrame.querySelector('.tutup-atas').onclick = () => { lanjutSetelahPilih = false; dlgFrame.close(); };
+dlgFrame.addEventListener('close', () => {
+  if (popup.hidden) return;
+  updateInfoSlot(); syncKotakTeksUIFromBox(); gambar(); isiRel(); labelFrame();
+});
+
+// isi semua frame + centang, untuk tahu ada yang diubah atau tidak
+const sidikEdit = () => JSON.stringify([frameChecklist, sesi.frames.map((f, i) => {
+  const aktif = i === frameIdx;
+  const peta = aktif ? slotMap : petaFrame[i] ? keIndeks(petaFrame[i]) : petaAwal(i);
+  return [
+    Array.from({ length: totalPose(f) }, (_, p) => peta[p] ?? -1),
+    foto.map(x => aktif ? posisiDari(x) : geserFrame[i]?.get(x) || netral),
+    getTextBoxes(i)
+  ];
+})]);
+const tombolSelesaiEdit = popup.querySelector('[onclick="tutupPopupPreview()"]');
+let sidikAwal = null, adaUbahan = false;
+function cekUbahan() {
+  if (popup.hidden) { sidikAwal = null; return; }
+  if (sidikAwal === null) return;
+  labelFrame();
+  const ubah = sidikEdit() !== sidikAwal;
+  if (ubah === adaUbahan) return;
+  adaUbahan = ubah;
+  tombolSelesaiEdit.innerHTML = ubah ? svg('M5 13l4 4L19 7') + 'Simpan' : svg('M6 6l12 12M18 6L6 18') + 'Tutup';
+  tombolSelesaiEdit.classList.toggle('simpan', ubah);
+}
+setInterval(cekUbahan, 250);
+const bukaSebelumSidik = bukaPopupPreview;
+bukaPopupPreview = async () => {
+  const baruDibuka = popup.hidden;
+  if (baruDibuka) sidikAwal = null;
+  await bukaSebelumSidik();
+  if (!baruDibuka || popup.hidden) return;
+  sidikAwal = sidikEdit();
+  adaUbahan = true; cekUbahan();   // setel ulang tulisan tombol
+};
+tombolSelesaiEdit.addEventListener('click', () => { if (adaUbahan) simpanSnapshot(); });
