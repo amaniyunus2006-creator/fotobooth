@@ -256,3 +256,107 @@ bangunAntreanCetak = async (...a) => {
   await Promise.all(Object.values(textBoxesByFrame).flat().map(b => muatFontFrame(b.fontFamily)));
   return cetakDasar(...a);
 };
+
+/* ---------- ikon tombol popup ---------- */
+const svg = d => `<svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+const popup = $('#previewModal');
+[['[onclick^="bukaSlotPhotoModal"]', 'M3 3h8v8H3zM13 3h8v8h-8zM3 13h8v8H3zM13 13h8v8h-8z', 'Kolase'],
+ ['.btn-retake-modal', 'M3 8h4l2-3h6l2 3h4v12H3zM12 17a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7', 'Retake'],
+ ['[onclick="tutupPopupPreview()"]', 'M6 6l12 12M18 6L6 18', 'Tutup'],
+ ['[onclick="tambahKotakTeks()"]', 'M12 5v14M5 12h14', 'Tambah'],
+ ['[onclick="toggleBorderKotakTeks()"]', 'M4 4h4M10 4h4M16 4h4v4M20 10v4M20 16v4h-4M14 20h-4M8 20H4v-4M4 14v-4M4 8V4', 'Garis Kotak'],
+ ['[onclick="hapusKotakTeksAktif()"]', 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5', 'Hapus Kotak'],
+ ['[onclick="stepZoom(-0.2)"]', 'M5 12h14', 'Foto'],
+ ['[onclick="stepZoom(0.2)"]', 'M12 5v14M5 12h14', 'Foto'],
+ ['[onclick="resetPosisiSlot()"]', 'M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5', 'Reset Foto']
+].forEach(([sel, d, teks]) => popup.querySelectorAll(sel).forEach(b => { b.innerHTML = svg(d) + teks; b.classList.add('tb-ik'); }));
+
+/* ---------- daftar slot bisa digeser + foto cadangan ---------- */
+document.querySelector('.geser-slot').insertAdjacentHTML('afterend', '<div class="cadangan"><b>Foto &amp; cadangan</b><div></div></div>');
+const stok = document.querySelector('.cadangan > div');
+function isiStok() {
+  const pakaiDi = i => slotMap.slice(0, totalPose()).indexOf(i);
+  stok.innerHTML = foto.map((f, i) => ({ f, i, s: pakaiDi(i) })).sort((a, b) => (a.s >= 0) - (b.s >= 0))
+    .map(({ f, i, s }) => `<button type="button" draggable="true" data-f="${i}" class="${s < 0 ? 'bebas' : ''}"><img src="${f.thumb}" alt="Foto ${i + 1}" draggable="false">${s < 0 ? 'Cadangan' : `Slot ${s + 1}`}</button>`).join('');
+}
+function pakaiFoto(i, s) {
+  const lain = slotMap.indexOf(i);
+  if (lain >= 0 && lain !== s) slotMap[lain] = slotMap[s] ?? -1;
+  slotMap[s] = i;
+  pilihan = s; pilihSlot(s); gambar(); isiRel();
+}
+const isiRelDasar = isiRel;
+isiRel = () => { isiRelDasar(); isiStok(); };
+stok.onclick = e => { const b = e.target.closest('button'); if (b) pakaiFoto(Number(b.dataset.f), pilihSlotIdx); };
+stok.ondragstart = e => e.dataTransfer.setData('text/plain', e.target.closest('button').dataset.f);
+kanvas.ondragover = e => e.preventDefault();
+const titik = e => { const r = kanvas.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height }; };
+const slotDi = p => daftarSlot().find(k => p.x >= k.x && p.x <= k.x + k.w && p.y >= k.y && p.y <= k.y + k.h)?.pose;
+kanvas.ondrop = e => {
+  e.preventDefault();
+  const s = slotDi(titik(e)), i = parseInt(e.dataTransfer.getData('text/plain'), 10);
+  if (s !== undefined && foto[i]) pakaiFoto(i, s);
+};
+
+// geser daftar dengan mouse / roda (layar sentuh sudah bisa diusap)
+for (const el of [rel, stok]) {
+  let x = null, gerak = false;
+  el.addEventListener('pointerdown', e => { gerak = false; if (e.pointerType === 'mouse' && el === rel) x = e.clientX; });
+  window.addEventListener('pointerup', () => { x = null; });
+  el.addEventListener('pointermove', e => {
+    if (x === null || (!gerak && Math.abs(e.clientX - x) < 5)) return;
+    gerak = true; el.scrollLeft -= e.clientX - x; x = e.clientX;
+  });
+  el.addEventListener('click', e => { if (gerak) e.stopPropagation(); }, true);
+  el.addEventListener('wheel', e => { e.preventDefault(); el.scrollLeft += e.deltaY || e.deltaX; }, { passive: false });
+}
+
+/* ---------- zoom tampilan preview ---------- */
+const lihat = document.createElement('div');
+lihat.className = 'lihat';
+kanvas.replaceWith(lihat); lihat.append(kanvas);
+panggung.insertAdjacentHTML('beforeend', '<div class="zoom-lihat"><button type="button" aria-label="Perkecil tampilan">−</button><span>100%</span><button type="button" aria-label="Perbesar tampilan">+</button></div>');
+const [kecil, besar] = panggung.querySelectorAll('.zoom-lihat button');
+let skala = 1, dasar = 0;
+function aturSkala(z) {
+  z = Math.max(1, Math.min(4, z));
+  if (skala === 1) dasar = kanvas.getBoundingClientRect().height;
+  skala = z;
+  Object.assign(kanvas.style, z === 1 ? { height: '', maxHeight: '', maxWidth: '' } : { height: `${dasar * z}px`, maxHeight: 'none', maxWidth: 'none' });
+  panggung.querySelector('.zoom-lihat span').textContent = `${Math.round(z * 100)}%`;
+}
+kecil.onclick = () => aturSkala(skala - .5);
+besar.onclick = () => aturSkala(skala + .5);
+lihat.addEventListener('wheel', e => { e.preventDefault(); aturSkala(skala + (e.deltaY < 0 ? .25 : -.25)); }, { passive: false });
+let cubit = 0;
+lihat.addEventListener('touchmove', e => {
+  if (e.touches.length !== 2) return;
+  e.preventDefault();
+  const j = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+  if (cubit) aturSkala(skala * j / cubit);
+  cubit = j;
+}, { passive: false });
+lihat.addEventListener('touchend', () => { cubit = 0; });
+
+// saat diperbesar: seret di luar slot aktif = menggeser tampilan
+const tekan = kanvas.onpointerdown, pindah = kanvas.onpointermove, lepas = kanvas.onpointerup;
+let jelajah = null;
+kanvas.onpointerdown = e => {
+  const s = slotDi(titik(e));
+  if (skala > 1 && (s === undefined || s !== pilihan) && pilihan !== 'teks') {
+    jelajah = { x: e.clientX, y: e.clientY, kiri: lihat.scrollLeft, atas: lihat.scrollTop, s };
+    kanvas.setPointerCapture(e.pointerId);
+  } else tekan(e);
+};
+kanvas.onpointermove = e => {
+  if (!jelajah) return pindah(e);
+  lihat.scrollLeft = jelajah.kiri - (e.clientX - jelajah.x);
+  lihat.scrollTop = jelajah.atas - (e.clientY - jelajah.y);
+};
+kanvas.onpointerup = kanvas.onpointercancel = e => {
+  if (!jelajah) return lepas(e);
+  if (jelajah.s !== undefined && Math.hypot(e.clientX - jelajah.x, e.clientY - jelajah.y) < 6) ketukSlot(jelajah.s);
+  jelajah = null;
+};
+const bukaZoomDasar = bukaPopupPreview;
+bukaPopupPreview = async () => { aturSkala(1); await bukaZoomDasar(); };
