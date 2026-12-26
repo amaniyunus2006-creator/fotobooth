@@ -495,7 +495,7 @@
       document.getElementById('iconCompress').toggleAttribute('hidden', !on);
       try{
         if(on) await document.documentElement.requestFullscreen();
-        else if(document.fullscreenElement) await document.exitFullscreen();
+        else if(document.fullscreenElement && !window.layarPenuhWeb) await document.exitFullscreen();
       }catch(_e){}
     };
 
@@ -639,5 +639,6 @@
   })();
 </script>
   <script src="fitur.js"></script>
+  <script src="layar-penuh.js"></script>
 </body>
 </html>
