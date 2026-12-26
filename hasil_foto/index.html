@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hasil Foto — Ay Studio</title>
+<style>
+  *{box-sizing:border-box;margin:0}
+  body{max-width:960px;margin:auto;padding:14px;background:#f4f7fc;color:#10254d;font-family:'Plus Jakarta Sans',system-ui,sans-serif}
+  header{display:flex;align-items:center;gap:12px}
+  header img{width:44px;height:44px;object-fit:contain}
+  h1{font-size:19px} p{font-size:13px;color:#526079;line-height:1.5}
+  h2{font-size:16px;margin:22px 0 10px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+  .grid button{position:relative;padding:0;border:1px solid #dbe6f6;border-radius:12px;overflow:hidden;background:#fff;aspect-ratio:4/5;cursor:pointer;animation:muncul .4s backwards}
+  .grid img{width:100%;height:100%;object-fit:cover;display:block}
+  .strip img{object-fit:contain}
+  .grid span{position:absolute;left:6px;bottom:6px;padding:3px 8px;border-radius:6px;background:#10254dcc;color:#fff;font:700 11px sans-serif}
+  .muat{width:min(240px,70%);height:22px;margin:40px auto;border:3px solid #ef5a14;border-radius:99px;background:repeating-linear-gradient(135deg,#ef5a14 0 9px,#ff8a3d 9px 18px) 0 0/25.46px 100%;animation:gerak .7s linear infinite}
+  .btn,dialog button{display:block;width:100%;margin-top:14px;padding:13px;border:0;border-radius:12px;background:linear-gradient(100deg,#2563eb,#7c3aed);color:#fff;font:700 14px inherit;text-align:center;text-decoration:none;cursor:pointer}
+  dialog{width:min(640px,94vw);border:0;border-radius:16px;padding:12px;margin:auto}
+  dialog::backdrop{background:#071936d9}
+  dialog img,dialog iframe{display:block;width:100%;height:65dvh;border:0;object-fit:contain}
+  dialog .btn{margin-top:10px}
+  dialog button{background:#eef3fc;color:#10254d;margin-top:8px}
+  [hidden]{display:none!important}
+  @keyframes gerak{to{background-position:25.46px 0}}
+  @keyframes muncul{from{opacity:0;scale:.9}}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+  <header>
+    <img src="../img/logo_1.png" alt="Logo Ay Studio">
+    <div><h1>Hasil fotomu</h1><p>Ketuk untuk melihat dan mengunduh. Berlaku 24 jam.</p></div>
+  </header>
+  <div class="muat" role="status" aria-label="Memuat hasil foto"></div>
+  <p id="pesan" role="alert"></p>
+  <main></main>
+  <button type="button" class="btn" id="ulang" hidden>Muat ulang</button>
+  <a class="btn" id="drive" target="_blank" rel="noopener" hidden>Buka di Google Drive</a>
+  <dialog><div></div><a class="btn" id="unduh" target="_blank" rel="noopener">Unduh</a><button type="button">Tutup</button></dialog>
+<script src="../config.js"></script>
+<script>
+  const $ = s => document.querySelector(s), id = new URLSearchParams(location.search).get('id') || '';
+  const dlg = $('dialog'), isi = dlg.querySelector('div');
+  const KELOMPOK = [
+    ['Foto strip', /^hasil_/], ['Foto', /^foto_/], ['Foto live', /^live_/], ['Video', /^video_/]
+  ];
+  const kecil = (f, lebar) => `https://drive.google.com/thumbnail?id=${f.id}&sz=w${lebar}`;
+  let sidik = '', sisaCek = 12;
+
+  function buka(f) {
+    const gerak = /^(live|video)_/.test(f.nama);   // GIF & video diputar lewat pemutar Drive
+    const el = document.createElement(gerak ? 'iframe' : 'img');
+    el.src = gerak ? `https://drive.google.com/file/d/${f.id}/preview` : kecil(f, 2000);
+    if (gerak) el.allow = 'autoplay; fullscreen'; else el.alt = f.nama;
+    isi.replaceChildren(el);
+    $('#unduh').href = `https://drive.google.com/uc?export=download&id=${f.id}`;
+    dlg.showModal();
+  }
+  dlg.querySelector('button').onclick = () => dlg.close();
+  dlg.onclose = () => isi.replaceChildren();
+
+  function susun(daftar) {
+    // foto mentah hanya ditampilkan selama foto_original belum selesai terunggah
+    if (!daftar.some(f => f.nama.startsWith('foto_'))) daftar = daftar.map(f => f.nama.startsWith('raw_') ? { ...f, nama: 'foto_' + f.nama } : f);
+    $('main').replaceChildren(...KELOMPOK.flatMap(([judul, pola]) => {
+      const file = daftar.filter(f => pola.test(f.nama)).sort((a, b) => a.nama.localeCompare(b.nama, 'id', { numeric: true }));
+      if (!file.length) return [];
+      const h = document.createElement('h2'), grid = document.createElement('div');
+      h.textContent = `${judul} (${file.length})`;
+      grid.className = 'grid' + (judul === 'Foto strip' ? ' strip' : '');
+      grid.append(...file.map((f, i) => {
+        const b = document.createElement('button'), img = document.createElement('img'), label = document.createElement('span');
+        b.type = 'button'; b.onclick = () => buka(f);
+        img.src = kecil(f, 500); img.loading = 'lazy'; img.alt = `${judul} ${i + 1}`;
+        label.textContent = i + 1;
+        b.append(img, label);
+        return b;
+      }));
+      return [h, grid];
+    }));
+  }
+
+  async function muat() {
+    try {
+      const daftar = await api('galeri', { id });
+      const baru = daftar.map(f => f.id).join();
+      if (baru !== sidik) { sidik = baru; susun(daftar); }
+      $('#pesan').textContent = daftar.length ? '' : 'File masih diunggah, tunggu sebentar.';
+      $('#drive').href = 'https://drive.google.com/drive/folders/' + encodeURIComponent(id);
+      $('#drive').hidden = false;
+      if (--sisaCek > 0) setTimeout(muat, 15000);   // file menyusul muncul otomatis
+    } catch (err) {
+      $('#pesan').textContent = `Gagal memuat: ${err.message}`;
+    }
+    $('.muat').hidden = true;
+    $('#ulang').hidden = false;
+  }
+  $('#ulang').onclick = () => location.reload();
+  muat();
+</script>
+</body>
+</html>
