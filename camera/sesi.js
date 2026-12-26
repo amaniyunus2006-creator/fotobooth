@@ -58,7 +58,8 @@ function antreFoto(f) {
     if (!foto.includes(f)) return false; // sudah di-retake / dihapus
     await api('unggah', { kode: k, jenis: 'raw', id, mime: 'image/jpeg', data: f.c.toDataURL('image/jpeg', .9).split(',')[1] });
   });
-  if (f.live) antre('live:' + id, async () => {
+  // foto live baru dikirim saat selesai, hanya untuk foto yang terpasang di slot
+  if (f.live && fase === 'menyimpan' && fotoDiSlot().has(f)) antre('live:' + id, async () => {
     if (!foto.includes(f) || !(await f.live)) return false;
     f.gif ||= await buatGifLive(f.hasilLive.bingkai);
     await api('unggah', { kode: k, jenis: 'live', id, mime: f.gif.type.split(';')[0], data: await keBase64(f.gif) });
