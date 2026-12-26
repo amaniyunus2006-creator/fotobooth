@@ -5,330 +5,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Hasil Foto — Ay Studio</title>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<style>
-  *{box-sizing:border-box;margin:0;padding:0}
-  body{
-    max-width:460px;
-    margin:0 auto;
-    min-height:100dvh;
-    padding:20px 16px 28px;
-    background:#f4f7fc;
-    color:#0d2144;
-    font-family:'Plus Jakarta Sans',system-ui,-apple-system,sans-serif;
-    display:flex;
-    flex-direction:column;
-    gap:14px;
-  }
-
-  /* Header Tengah */
-  header{
-    display:flex;
-    flex-direction:column;
-    align-items:center;
-    text-align:center;
-    gap:4px;
-  }
-  .brand{
-    display:flex;
-    align-items:center;
-    gap:8px;
-  }
-  header img{
-    width:30px;
-    height:30px;
-    object-fit:contain;
-  }
-  h1{
-    font-size:21px;
-    font-weight:800;
-    letter-spacing:-0.02em;
-    color:#0d2144;
-  }
-  .subtitle{
-    font-size:13px;
-    color:#5d6f8a;
-    font-weight:500;
-  }
-
-  /* Loading Bar */
-  .muat{
-    width:min(240px,70%);
-    height:18px;
-    margin:36px auto;
-    border:2px solid #0d2144;
-    border-radius:99px;
-    background:repeating-linear-gradient(135deg,#0d2144 0 9px,#2563eb 9px 18px) 0 0/25.46px 100%;
-    animation:gerak .7s linear infinite;
-  }
-  #pesan{
-    font-size:13px;
-    color:#5d6f8a;
-    text-align:center;
-    line-height:1.5;
-  }
-  #pesan:empty{display:none}
-
-  /* Area Utama: Foto Besar + Overlay Kontrol */
-  .viewer-card{
-    position:relative;
-    width:100%;
-    aspect-ratio:3/4;
-    border-radius:20px;
-    overflow:hidden;
-    background:#fff;
-    border:1px solid #dbe6f6;
-    box-shadow:0 8px 24px rgba(13,33,68,0.08);
-    display:flex;
-    align-items:center;
-    justify-content:center;
-  }
-  .viewer-media{
-    width:100%;
-    height:100%;
-    display:flex;
-    align-items:center;
-    justify-content:center;
-    background:#0d214408;
-    cursor:pointer;
-  }
-  .viewer-media img,
-  .viewer-media iframe{
-    width:100%;
-    height:100%;
-    border:0;
-    object-fit:contain;
-    display:block;
-    animation:muncul .25s ease-out;
-  }
-
-  /* Kontrol Melayang di Sudut Bawah Foto */
-  .overlay-controls{
-    position:absolute;
-    left:12px;
-    right:12px;
-    bottom:12px;
-    display:flex;
-    align-items:center;
-    justify-content:space-between;
-    pointer-events:none;
-  }
-  .pill-nav,
-  .icon-circle{
-    pointer-events:auto;
-    background:rgba(255,255,255,0.88);
-    backdrop-filter:blur(8px);
-    -webkit-backdrop-filter:blur(8px);
-    border:1px solid rgba(13,33,68,0.12);
-    color:#0d2144;
-    box-shadow:0 4px 12px rgba(13,33,68,0.12);
-  }
-  .pill-nav{
-    display:flex;
-    align-items:center;
-    gap:4px;
-    padding:4px 6px;
-    border-radius:99px;
-    font-size:13px;
-    font-weight:700;
-  }
-  .pill-nav button{
-    background:transparent;
-    border:0;
-    width:26px;
-    height:26px;
-    border-radius:50%;
-    display:flex;
-    align-items:center;
-    justify-content:center;
-    color:#0d2144;
-    cursor:pointer;
-    transition:background .15s;
-  }
-  .pill-nav button:hover{background:rgba(13,33,68,0.08)}
-  .counter-text{
-    min-width:40px;
-    text-align:center;
-    font-variant-numeric:tabular-nums;
-  }
-  .overlay-right{
-    display:flex;
-    gap:6px;
-  }
-  .icon-circle{
-    width:36px;
-    height:36px;
-    border-radius:10px;
-    display:flex;
-    align-items:center;
-    justify-content:center;
-    cursor:pointer;
-    transition:transform .15s,background .15s;
-  }
-  .icon-circle:hover{background:#fff;transform:translateY(-1px)}
-
-  /* Thumbnail Strip Horizontal */
-  .thumb-strip{
-    display:flex;
-    gap:8px;
-    overflow-x:auto;
-    padding:4px 2px 6px;
-    scrollbar-width:none;
-  }
-  .thumb-strip::-webkit-scrollbar{display:none}
-  .thumb-btn{
-    position:relative;
-    flex:0 0 60px;
-    height:68px;
-    padding:0;
-    border:2px solid transparent;
-    border-radius:12px;
-    overflow:hidden;
-    background:#fff;
-    cursor:pointer;
-    transition:border-color .15s,transform .15s;
-  }
-  .thumb-btn.active{
-    border-color:#0d2144;
-    transform:scale(1.03);
-  }
-  .thumb-btn img{
-    width:100%;
-    height:100%;
-    object-fit:cover;
-    display:block;
-  }
-  .thumb-btn span{
-    position:absolute;
-    left:4px;
-    bottom:4px;
-    padding:1px 5px;
-    border-radius:5px;
-    background:rgba(13,33,68,0.82);
-    color:#fff;
-    font-size:9px;
-    font-weight:700;
-  }
-
-  /* Tombol Aksi Utama */
-  .actions{
-    display:grid;
-    grid-template-columns:1fr 1fr;
-    gap:10px;
-  }
-  .btn-primary,
-  .btn-secondary{
-    display:flex;
-    align-items:center;
-    justify-content:center;
-    gap:7px;
-    width:100%;
-    padding:13px 14px;
-    border-radius:12px;
-    font:700 14px 'Plus Jakarta Sans',system-ui,sans-serif;
-    text-align:center;
-    text-decoration:none;
-    cursor:pointer;
-    transition:opacity .15s,transform .15s;
-  }
-  .btn-primary{
-    background:#0d2144;
-    color:#fff;
-    border:1.5px solid #0d2144;
-  }
-  .btn-secondary{
-    background:#eef4ff;
-    color:#0d2144;
-    border:1.5px solid #b9cde9;
-  }
-  .btn-primary:hover,.btn-secondary:hover{opacity:0.9}
-  .btn-primary:active,.btn-secondary:active{transform:scale(0.98)}
-
-  .note{
-    font-size:11.5px;
-    color:#5d6f8a;
-    text-align:center;
-    line-height:1.4;
-  }
-
-  /* Footer Media Sosial */
-  .socials{
-    display:flex;
-    justify-content:center;
-    gap:10px;
-    margin-top:4px;
-  }
-  .social-pill{
-    display:inline-flex;
-    align-items:center;
-    gap:6px;
-    padding:7px 14px;
-    border-radius:99px;
-    background:#fff;
-    border:1px solid #d5e1f2;
-    color:#0d2144;
-    text-decoration:none;
-    font-size:12.5px;
-    font-weight:700;
-    transition:background .15s;
-  }
-  .social-pill:hover{background:#eef4ff}
-
-  /* Tombol Muat Ulang */
-  #ulang{
-    margin-top:4px;
-  }
-
-  /* Dialog Modal (Zoom & QR) */
-  dialog{
-    width:min(640px,94vw);
-    border:0;
-    border-radius:18px;
-    padding:14px;
-    margin:auto;
-    background:#fff;
-    color:#0d2144;
-    box-shadow:0 20px 50px rgba(7,25,54,0.35);
-  }
-  dialog::backdrop{background:rgba(7,25,54,0.78)}
-  dialog img,dialog iframe{
-    display:block;
-    width:100%;
-    height:65dvh;
-    border:0;
-    border-radius:10px;
-    object-fit:contain;
-    background:#f4f7fc;
-  }
-  .dialog-qr{
-    display:flex;
-    flex-direction:column;
-    align-items:center;
-    gap:10px;
-    padding:16px 8px;
-    text-align:center;
-  }
-  .dialog-qr img{
-    width:200px;
-    height:200px;
-    background:#fff;
-    padding:8px;
-    border:1px solid #dbe6f6;
-  }
-  .dialog-actions{
-    display:grid;
-    gap:8px;
-    margin-top:12px;
-  }
-
-  [hidden]{display:none!important}
-  @keyframes gerak{to{background-position:25.46px 0}}
-  @keyframes muncul{from{opacity:.25;scale:.98}}
-  @media (prefers-reduced-motion:reduce){*{animation:none!important}}
-</style>
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
 
   <!-- Header -->
+  <button type="button" class="icon-circle" id="ulang" aria-label="Muat ulang"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-2.6-6.4M21 3v6h-6"/></svg></button>
   <header>
     <div class="brand">
       <img src="../img/logo_1.png" alt="Logo Ay Studio">
@@ -345,6 +27,7 @@
   <main id="galeri" hidden>
     <div class="viewer-card">
       <div class="viewer-media" id="viewerMedia" title="Ketuk untuk memperbesar"></div>
+    </div>
       <div class="overlay-controls">
         <div class="pill-nav">
           <button type="button" id="prevBtn" aria-label="Sebelumnya">
@@ -356,37 +39,28 @@
           </button>
         </div>
         <div class="overlay-right">
-          <button type="button" class="icon-circle" id="qrBtn" aria-label="QR Code">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M20 20v.01M17 20h.01M14 20h.01"/></svg>
-          </button>
+          <button type="button" class="icon-circle" id="scanBtn" aria-label="Scan foto cetak"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3M7 12h10"/></svg></button>
           <button type="button" class="icon-circle" id="shareBtn" aria-label="Bagikan">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
           </button>
         </div>
       </div>
-    </div>
 
     <!-- Thumbnail Strip -->
     <div class="thumb-strip" id="thumbStrip" style="margin-top:12px;"></div>
 
+    <button type="button" class="btn-secondary" id="pilihBtn" style="margin-top:8px">Pilih beberapa foto</button>
+
     <!-- Tombol Save Photo & Save All -->
     <div class="actions" style="margin-top:12px;">
-      <a class="btn-primary" id="saveOne" target="_blank" rel="noopener">
-        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-        Save Photo
-      </a>
-      <a class="btn-secondary" id="drive" target="_blank" rel="noopener">
-        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-        Save All
-      </a>
+      <button type="button" class="btn-primary" id="saveOne">Save Photo</button>
+      <button type="button" class="btn-secondary" id="saveAll">Save All (ZIP)</button>
     </div>
 
     <p class="note" style="margin-top:10px;">
       Berlaku 24 jam • Ketuk foto untuk memperbesar atau tahan untuk menyimpan.
     </p>
   </main>
-
-  <button type="button" class="btn-secondary" id="ulang" hidden>Muat ulang</button>
 
   <!-- Footer Media Sosial -->
   <footer class="socials">
@@ -401,6 +75,8 @@
   </footer>
 
   <!-- Dialog Preview & QR -->
+  <div id="scan" hidden><div id="scanView"><video id="kamera" playsinline muted></video></div><p id="scanInfo" role="status"></p><button type="button" class="btn-secondary" id="tutupScan">Tutup kamera</button></div>
+
   <dialog id="dlgPreview">
     <div id="dlgIsi"></div>
     <div class="dialog-actions">
@@ -410,149 +86,7 @@
   </dialog>
 
 <script src="../config.js"></script>
-<script>
-  const $ = s => document.querySelector(s), id = new URLSearchParams(location.search).get('id') || '';
-  const dlg = $('#dlgPreview'), isi = $('#dlgIsi');
-  const KELOMPOK = [
-    ['Foto strip', /^hasil_/], ['Foto', /^foto_/], ['Foto live', /^live_/], ['Video', /^video_/]
-  ];
-  const kecil = (f, lebar) => `https://drive.google.com/thumbnail?id=${f.id}&sz=w${lebar}`;
-  const isGerak = f => /^(live|video)_/.test(f.nama);
-  let sidik = '', sisaCek = 12, semuaFile = [], indeksAktif = 0;
-
-  // Menampilkan tanggal hari ini pada subtitle
-  try {
-    $('#tanggal').textContent = new Intl.DateTimeFormat('en-GB', {
-      weekday: 'long', day: 'numeric', month: 'short', year: 'numeric'
-    }).format(new Date());
-  } catch (_) {}
-
-  function tampilkanAktif() {
-    if (!semuaFile.length) return;
-    const f = semuaFile[indeksAktif];
-    const gerak = isGerak(f);
-    const el = document.createElement(gerak ? 'iframe' : 'img');
-    el.src = gerak ? `https://drive.google.com/file/d/${f.id}/preview` : kecil(f, 1200);
-    if (gerak) el.allow = 'autoplay; fullscreen';
-    else el.alt = f.nama;
-    $('#viewerMedia').replaceChildren(el);
-
-    $('#counter').textContent = `${indeksAktif + 1}/${semuaFile.length}`;
-    $('#saveOne').href = `https://drive.google.com/uc?export=download&id=${f.id}`;
-
-    document.querySelectorAll('.thumb-btn').forEach((btn, i) => {
-      btn.classList.toggle('active', i === indeksAktif);
-      if (i === indeksAktif) btn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
-    });
-  }
-
-  function buka(f) {
-    const gerak = isGerak(f); // GIF & video diputar lewat pemutar Drive
-    const el = document.createElement(gerak ? 'iframe' : 'img');
-    el.src = gerak ? `https://drive.google.com/file/d/${f.id}/preview` : kecil(f, 2000);
-    if (gerak) el.allow = 'autoplay; fullscreen'; else el.alt = f.nama;
-    isi.replaceChildren(el);
-    $('#unduh').href = `https://drive.google.com/uc?export=download&id=${f.id}`;
-    $('#unduh').hidden = false;
-    dlg.showModal();
-  }
-
-  function bukaQR() {
-    const wrap = document.createElement('div');
-    wrap.className = 'dialog-qr';
-    const img = document.createElement('img');
-    img.src = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(location.href)}`;
-    img.alt = 'QR Code Galeri';
-    const teks = document.createElement('p');
-    teks.style.fontSize = '13px';
-    teks.textContent = 'Pindai QR ini untuk membuka galeri AY Studio di perangkat lain.';
-    wrap.append(img, teks);
-    isi.replaceChildren(wrap);
-    $('#unduh').hidden = true;
-    dlg.showModal();
-  }
-
-  $('#tutupDlg').onclick = () => dlg.close();
-  dlg.onclose = () => isi.replaceChildren();
-  $('#viewerMedia').onclick = () => { if (semuaFile[indeksAktif]) buka(semuaFile[indeksAktif]); };
-  $('#prevBtn').onclick = () => {
-    if (!semuaFile.length) return;
-    indeksAktif = (indeksAktif - 1 + semuaFile.length) % semuaFile.length;
-    tampilkanAktif();
-  };
-  $('#nextBtn').onclick = () => {
-    if (!semuaFile.length) return;
-    indeksAktif = (indeksAktif + 1) % semuaFile.length;
-    tampilkanAktif();
-  };
-  $('#qrBtn').onclick = bukaQR;
-  $('#shareBtn').onclick = async () => {
-    if (navigator.share) {
-      try { await navigator.share({ title: 'Hasil Foto — AY Studio', url: location.href }); } catch (_) {}
-    } else if (navigator.clipboard) {
-      await navigator.clipboard.writeText(location.href);
-      $('#pesan').textContent = 'Link galeri berhasil disalin.';
-      setTimeout(() => { if (semuaFile.length) $('#pesan').textContent = ''; }, 2000);
-    }
-  };
-
-  function susun(daftar) {
-    // foto mentah hanya ditampilkan selama foto_original belum selesai terunggah
-    if (!daftar.some(f => f.nama.startsWith('foto_'))) {
-      daftar = daftar.map(f => f.nama.startsWith('raw_') ? { ...f, nama: 'foto_' + f.nama } : f);
-    }
-
-    semuaFile = KELOMPOK.flatMap(([judul, pola]) => {
-      return daftar
-        .filter(f => pola.test(f.nama))
-        .sort((a, b) => a.nama.localeCompare(b.nama, 'id', { numeric: true }))
-        .map((f, i) => ({ ...f, _judul: judul, _label: judul === 'Foto live' ? 'GIF' : (judul === 'Video' ? 'MP4' : String(i + 1)) }));
-    });
-
-    if (!semuaFile.length) {
-      $('#galeri').hidden = true;
-      return;
-    }
-
-    if (indeksAktif >= semuaFile.length) indeksAktif = 0;
-
-    $('#thumbStrip').replaceChildren(...semuaFile.map((f, i) => {
-      const b = document.createElement('button');
-      const img = document.createElement('img');
-      const label = document.createElement('span');
-      b.type = 'button';
-      b.className = 'thumb-btn' + (i === indeksAktif ? ' active' : '');
-      b.onclick = () => { indeksAktif = i; tampilkanAktif(); };
-      img.src = kecil(f, 300);
-      img.loading = 'lazy';
-      img.alt = `${f._judul} ${i + 1}`;
-      label.textContent = f._label;
-      b.append(img, label);
-      return b;
-    }));
-
-    $('#galeri').hidden = false;
-    tampilkanAktif();
-  }
-
-  async function muat() {
-    try {
-      const daftar = await api('galeri', { id });
-      const baru = daftar.map(f => f.id).join();
-      if (baru !== sidik) { sidik = baru; susun(daftar); }
-      $('#pesan').textContent = daftar.length ? '' : 'File masih diunggah, tunggu sebentar.';
-      $('#drive').href = 'https://drive.google.com/drive/folders/' + encodeURIComponent(id);
-      $('#drive').hidden = false;
-      if (--sisaCek > 0) setTimeout(muat, 15000); // file menyusul muncul otomatis
-    } catch (err) {
-      $('#pesan').textContent = `Gagal memuat: ${err.message}`;
-    }
-    $('.muat').hidden = true;
-    $('#ulang').hidden = false;
-  }
-
-  $('#ulang').onclick = () => location.reload();
-  muat();
-</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="javascript.js"></script>
 </body>
 </html>
