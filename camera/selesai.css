@@ -74,7 +74,8 @@
 @media screen and (max-width:700px){#slCarousel{flex:none;aspect-ratio:4/3}}
 
 /* ===== rapikan layar selesai: pas satu layar di tab/desktop ===== */
-#slGaleri img,#slGaleri video{aspect-ratio:4/5;object-fit:contain}
+#slGaleri img,#slGaleri video{aspect-ratio:4/5;object-fit:cover}
+#slGaleri .strip img{object-fit:contain}
 #s4 #qrCanvas,#s4 #qrFallback{width:min(220px,30dvh)!important}
 .sl-qr>div{width:auto;max-width:none}
 @media screen and (min-width:701px){
