@@ -68,6 +68,30 @@
 
   $('#sesiBaru').onclick = async () => { if (await tanya('Lanjut sesi baru?')) location.reload(); };
 
+  // carousel: ../img/gambar_1 sampai gambar_5 (jpg, jpeg, png, atau webp)
+  const rel = $('#slCarousel .sl-rel'), titik = $('#slCarousel .sl-titik'), AKHIRAN = ['jpg', 'jpeg', 'png', 'webp'];
+  let urutan = 0;
+  const geser = n => {
+    const jumlah = rel.children.length;
+    if (!jumlah) return;
+    urutan = n % jumlah;
+    rel.style.transform = `translateX(-${urutan * 100}%)`;
+    titik.replaceChildren(...[...rel.children].map((_, i) => Object.assign(document.createElement('i'), { className: i === urutan ? 'on' : '' })));
+  };
+  for (let i = 1; i <= 5; i++) {
+    const im = document.createElement('img');
+    let coba = 0;
+    im.alt = `Contoh foto ${i}`;
+    im.onload = () => geser(urutan);
+    im.onerror = () => { // coba akhiran berikutnya; kalau tidak ada, lewati
+      if (++coba < AKHIRAN.length) im.src = `../img/gambar_${i}.${AKHIRAN[coba]}`;
+      else { im.remove(); geser(urutan); }
+    };
+    im.src = `../img/gambar_${i}.${AKHIRAN[0]}`;
+    rel.append(im);
+  }
+  setInterval(() => { if (!$('#s4').hidden) geser(urutan + 1); }, 3000);
+
   // foto tampil begitu layar selesai dibuka, GIF & video menyusul
   const s4 = $('#s4');
   new MutationObserver(() => { if (!s4.hidden) susun(); }).observe(s4, { attributes: true, attributeFilter: ['hidden'] });
