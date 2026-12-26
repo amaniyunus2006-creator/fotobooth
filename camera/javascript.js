@@ -2540,15 +2540,16 @@ function fotoJpeg(sumber, efek) {
 // bar persen di layar selesai
 function barProses(hitung) {
   $('#barProses')?.remove();
-  $('#statusMedia').insertAdjacentHTML('afterend', '<div id="barProses" role="progressbar" aria-valuemin="0" aria-valuemax="100"><div><i></i></div><b>0%</b></div>');
+  $('#statusMedia').insertAdjacentHTML('afterend', `<div id="barProses" role="progressbar" aria-valuemin="0" aria-valuemax="100">
+    <span class="bp-awan"></span><span class="bp-awan"></span><div class="bp-jalur"><i></i></div>
+    <span class="bp-balon"><img src="../img/logo_1.png" alt=""></span><b>0%</b></div>`);
   const el = $('#barProses');
   let persen = 0;
   const set = n => {
     persen = Math.max(persen, Math.floor(n));
-    el.querySelector('i').style.width = `${persen}%`;
+    el.style.setProperty('--p', persen);
     el.querySelector('b').textContent = `${persen}%`;
     el.setAttribute('aria-valuenow', persen);
-    $('#slPersen').textContent = `${persen}%`;
   };
   $('#statusMedia').textContent = 'Video sedang disiapkan dan disimpan…';
   const jam = setInterval(() => set(hitung()), 200);
@@ -2556,7 +2557,6 @@ function barProses(hitung) {
     clearInterval(jam);
     set(100);
     el.classList.add(ok ? 'beres' : 'gagal');
-    setTimeout(() => { $('#slPersen').textContent = ok ? '100%' : '!'; });
   } };
 }
 
@@ -2663,15 +2663,6 @@ function barProses(hitung) {
   new MutationObserver(() => { if (!s4.hidden) susun(); }).observe(s4, { attributes: true, attributeFilter: ['hidden'] });
   tampilMedia = susun;
 
-  // lingkaran mengikuti status unggahan yang sebenarnya
-  const status = $('#statusMedia');
-  new MutationObserver(() => {
-    const t = status.textContent, beres = t.startsWith('Semua'), gagal = t.startsWith('Gagal');
-    $('#slPersen').textContent = beres ? '100%' : gagal ? '!' : '…';
-    $('#slKet').textContent = beres ? 'Tersimpan' : gagal ? 'Ada gagal' : 'Menyimpan';
-    $('#slPesan').textContent = beres ? 'Sesi selesai, semua file aman tersimpan. Siap untuk sesi berikutnya!'
-      : gagal ? 'Sebagian file gagal dikirim. Hubungi operator.' : 'Mohon tunggu, file masih disimpan…';
-  }).observe(status, { childList: true, characterData: true, subtree: true });
 })();
 ;
 
