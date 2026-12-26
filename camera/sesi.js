@@ -31,15 +31,26 @@ const ambil = k => idb('readonly', s => s.get(k));
 
 // ---------- unggah bertahap: satu per satu di latar belakang ----------
 // dua jalur: foto asli tidak perlu antre di belakang pembuatan GIF
-const jalur = { raw: Promise.resolve(), live: Promise.resolve() };
-const semuaJalur = () => Promise.all(Object.values(jalur));
+// tiap jenis punya 2 jalur paralel
+const jalur = { raw: [Promise.resolve(), Promise.resolve()], live: [Promise.resolve(), Promise.resolve()] };
+const giliran = { raw: 0, live: 0 };
+const semuaJalur = () => Promise.all(Object.values(jalur).flat());
+
+// folder Drive dibuat sekali, secepatnya; unggahan menunggu folder ini agar tidak ganda
+let folderSiap = null;
+function buatFolder() {
+  folderSiap ||= api('siapkanFolder', { kode }).catch(err => { folderSiap = null; console.warn('Folder dibuat nanti:', err.message); });
+  return folderSiap;
+}
+const gifDari = f => f.gifJanji ||= buatGifLive(f.hasilLive.bingkai).then(g => (f.gif = g)).catch(err => { f.gifJanji = null; throw err; });
 const diantre = new Set(), terunggah = new Set();
 
 function antre(kunci, kirim) {
   if (diantre.has(kunci)) return;
   diantre.add(kunci);
-  const j = kunci.split(':')[0];
-  jalur[j] = jalur[j].then(async () => {
+  const j = kunci.split(':')[0], n = giliran[j]++ % 2;
+  jalur[j][n] = jalur[j][n].then(async () => {
+    await buatFolder();
     if (!(await ambil('up:' + kunci).catch(() => false))) {
       if (await kirim() === false) return;
       await taruh('up:' + kunci, true).catch(() => {});
@@ -52,16 +63,19 @@ function antre(kunci, kirim) {
 }
 
 function antreFoto(f) {
-  if (modeAdminTanpaTimer) return; // mode admin belum punya folder transaksi
+  if (modeAdminTanpaTimer) {       // belum punya folder: siapkan GIF dulu supaya cepat saat selesai
+    f.live?.then(b => b && gifDari(f)).catch(console.warn);
+    return;
+  }
   const id = idFoto.get(f), k = kode;
   antre('raw:' + id, async () => {
     if (!foto.includes(f)) return false; // sudah di-retake / dihapus
     await api('unggah', { kode: k, jenis: 'raw', id, mime: 'image/jpeg', data: f.c.toDataURL('image/jpeg', .9).split(',')[1] });
   });
-  // foto live baru dikirim saat selesai, hanya untuk foto yang terpasang di slot
-  if (f.live && fase === 'menyimpan' && fotoDiSlot().has(f)) antre('live:' + id, async () => {
+  // semua foto live langsung dikirim
+  if (f.live) antre('live:' + id, async () => {
     if (!foto.includes(f) || !(await f.live)) return false;
-    f.gif ||= await buatGifLive(f.hasilLive.bingkai);
+    await gifDari(f);
     await api('unggah', { kode: k, jenis: 'live', id, mime: f.gif.type.split(';')[0], data: await keBase64(f.gif) });
   });
 }
@@ -133,7 +147,7 @@ async function bersihkanSesi() {
   clearInterval(jamDenyut);
   localStorage.removeItem(KUNCI_SESI);
   sidikState = '';
-  diantre.clear(); terunggah.clear();
+  diantre.clear();   // 'terunggah' dipertahankan untuk kiriman yang masih jalan
   await idb('readwrite', s => s.clear()).catch(console.warn);
 }
 
@@ -143,8 +157,7 @@ function mulaiSinkron() {
   simpanSisa();
   clearInterval(jamDenyut);
   if (modeAdminTanpaTimer) return;
-  // folder Drive dibuat di latar belakang, sengaja tanpa await
-  api('siapkanFolder', { kode }).catch(err => console.warn('Folder dibuat nanti saat menyimpan:', err.message));
+  buatFolder();   // tanpa await
   jamDenyut = setInterval(denyut, 10000);
   denyut();
 }
