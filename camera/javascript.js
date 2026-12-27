@@ -1546,16 +1546,14 @@ async function simpan(paksa) {
       for (const [i, f] of foto.entries()) {
         try {
           if (!(await f.live)) continue;
-          for (const [k, e] of filterSimpan().entries()) {
-            const nama = `live_${k * foto.length + i + 1}`, label = `Live Foto ${i + 1} (${labelFilter(e)})`;
-            if (!admin && f.hasilLive.efek === e && terunggah.has('live:' + idFoto.get(f))) {
-              media.push({ nama, label, blob: await gifDari(f) });
-              continue;
-            }
-            const gif = await versiGif(f, e);
-            total++;
-            tugas.push(kirim(nama, gif, label));
+          const nama = `live_${i + 1}`, label = `Live Foto ${i + 1} (original)`;
+          const gif = await versiGif(f, 'normal');
+          if (!admin && terunggah.has('live:' + idFoto.get(f))) {
+            media.push({ nama, label, blob: gif });
+            continue;
           }
+          total++;
+          tugas.push(kirim(nama, gif, label));
         } catch (err) { gagal.push(`GIF ${i + 1}: ${err.message}`); }
       }
       await Promise.all(tugas);
@@ -1706,8 +1704,8 @@ function antreFoto(f) {
 }
 
 async function unggahLive(f, id, k) {
-  await gifDari(f);
-  await api('unggah', { kode: k, jenis: 'live', id, mime: f.gif.type.split(';')[0], data: await keBase64(f.gif) });
+  const gif = await versiGif(f, 'normal');   // Live Foto disimpan original saja
+  await api('unggah', { kode: k, jenis: 'live', id, mime: gif.type.split(';')[0], data: await keBase64(gif) });
 }
 
 // Tunggu antrean selesai, lalu coba sekali lagi yang gagal
@@ -2104,35 +2102,38 @@ hapusFotoTerpilih = (...a) => habis() ? undefined : hapusDasar(...a);
 setInterval(() => $('#s2').classList.toggle('habis', habis()), 500);
 
 /* ---------- pilih frame cetak: saat Selesai atau waktu habis ---------- */
-document.body.insertAdjacentHTML('beforeend', `<dialog id="dlgCetak" class="dlg-frame"><header><h3>Pilih frame yang dicetak</h3><small></small></header>
+document.head.insertAdjacentHTML('beforeend', '<style>#dlgCetak.konfirmasi .kartu-grid input{display:none}#dlgCetak.konfirmasi .kartu-grid>*{pointer-events:none}</style>');
+document.body.insertAdjacentHTML('beforeend', `<dialog id="dlgCetak" class="dlg-frame"><header><h3>Lanjut cetak frame ini?</h3><small></small></header>
   <div class="kartu-grid"></div><footer><button type="button" data-a="kembali">Kembali</button><button type="button" data-a="atur">Atur isi frame</button>
   <button type="button" data-a="utama"></button></footer></dialog>`);
 const dlgCetak = $('#dlgCetak'), tb = a => dlgCetak.querySelector(`[data-a="${a}"]`);
-let tersimpan = '', bukaLagi = false, sudahDitawarkan = false;
+let tersimpan = '', modePilih = false, bukaLagi = false, sudahDitawarkan = false;
 const butuh = () => Math.min(paketAktif?.qty_cetak || 1, sesi.frames.length);
 const ikon = d => `<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="${d}"/></svg>`;
 
 function isiPilihCetak() {
   const wadah = dlgCetak.querySelector('.kartu-grid'), y = wadah.scrollTop, n = frameChecklist.length;
-  wadah.innerHTML = sesi.frames.map((f, i) => kartuFrame(f, i).replace(/onclick="pilihFrame\(\d+\)"/, `onclick="tandaiCetak(${i})"`)).join('');
+  // hanya frame terpilih; semua ditampilkan hanya bila waktu habis dan belum ada pilihan
+  dlgCetak.classList.toggle('konfirmasi', !modePilih);
+  wadah.innerHTML = sesi.frames.map((f, i) => !modePilih && !frameChecklist.includes(i) ? ''
+    : kartuFrame(f, i).replace(/onclick="pilihFrame\(\d+\)"/, modePilih ? `onclick="tandaiCetak(${i})"` : '')).join('');
   wadah.scrollTop = y;
-  const sama = tersimpan === String(frameChecklist);
-  dlgCetak.querySelector('small').textContent = `Dipilih ${n} (maks. ${butuh()})${sama ? ' • tersimpan ✓' : ''}`;
+  dlgCetak.querySelector('small').textContent = `Dipilih ${n} (maks. ${butuh()})`;
   tb('utama').disabled = n < 1 || n > butuh();
-  tb('utama').innerHTML = sama && n ? `Lanjut ${ikon('M5 12h14M13 6l6 6-6 6')}` : `${ikon('M5 3h11l3 3v15H5zM8 3v5h7M8 21v-7h8v7')} Simpan`;
+  tb('utama').textContent = 'Ya, Lanjut';
   tb('kembali').hidden = habis();
 }
 async function tandaiCetak(i) { toggleCeklisFrame(i, !frameChecklist.includes(i)); await pakai(i); renderDaftarFrame(); }
 function bukaPilihCetak() {
   if (sibuk || dijeda || fase !== 'berjalan' || !foto.length) return;
+  if (!dlgCetak.open) modePilih = habis() && !frameChecklist.length;
   isiPilihCetak();
   if (!dlgCetak.open) dlgCetak.showModal();
 }
 dlgCetak.addEventListener('cancel', e => { if (habis()) e.preventDefault(); });
 tb('kembali').onclick = () => dlgCetak.close();
 tb('utama').onclick = () => {
-  if (tersimpan === String(frameChecklist)) return simpan(true);
-  tersimpan = String(frameChecklist); simpanSnapshot(); isiPilihCetak();
+  tersimpan = String(frameChecklist); simpanSnapshot(); simpan(true);
 };
 tb('atur').onclick = async () => {
   dlgCetak.close(); bukaLagi = true;
@@ -2149,7 +2150,9 @@ const renderFrameDasar = renderDaftarFrame;
 renderDaftarFrame = () => { renderFrameDasar(); if (dlgCetak.open) isiPilihCetak(); };
 setInterval(() => {
   document.body.classList.toggle('habis', habis());
-  if (dlgCetak.open) dlgCetak.querySelector('h3').textContent = habis() ? $('#paketInfo').textContent : 'Pilih frame yang dicetak';
+  const teks = frameChecklist.length ? 'Selesai' : 'Pilih Frame', simpul = $('#lanjut').lastChild;
+  if (simpul.textContent.trim() !== teks) simpul.textContent = teks;
+  if (dlgCetak.open) dlgCetak.querySelector('h3').textContent = habis() ? $('#paketInfo').textContent : 'Lanjut cetak frame ini?';
   if (!habis()) sudahDitawarkan = false;
   else if (!sudahDitawarkan && !sibuk && foto.length) { sudahDitawarkan = true; bukaPilihCetak(); }
 }, 500);
@@ -2586,18 +2589,17 @@ async function buatVideoLive(idx, f = 'normal') {
   const awal = (idx === frameIdx ? slotMap : petaFrame[idx] ? keIndeks(petaFrame[idx]) : petaAwal(idx)).slice(0, totalPose(sesi.frames[idx]));
   const jumlah = new Set(awal.filter(i => foto[i])).size;
   if (!window.MediaRecorder || !jumlah) return null;
-  // 3 susunan foto; kalau fotonya pas sejumlah slot, posisinya digilir
-  const geser = foto.length > jumlah ? jumlah : 1;
-  const susunan = [0, 1, 2].map(k => awal.map(i => foto[i] ? (i + k * geser) % foto.length : -1));
-  const dipakai = [...new Set(susunan.flat())].map(i => foto[i]).filter(Boolean);
+  // posisi foto persis seperti slot pada hasil cetak (tidak digilir)
+  const susunan = awal.map(i => foto[i] ? i : -1);
+  const dipakai = [...new Set(susunan)].map(i => foto[i]).filter(Boolean);
   const bingkai = await muatGambarFrame(idx);
   const gerak = new Map(await Promise.all(dipakai.map(async x => [x, await Promise.all((x.hasilLive?.asli || []).map(muatUrl))])));
 
   const penuh = document.createElement('canvas'), c = document.createElement('canvas'), g = c.getContext('2d');
   const lukis = t => {
-    const diam = dipakai.map(x => x.c), k = Math.min(2, Math.floor(t / 4000)), d = t % 4000;
-    dipakai.forEach(x => { const a = gerak.get(x); if (d < 2000 && a.length) x.c = a[Math.min(a.length - 1, Math.floor(d / 2600 * a.length))]; });
-    try { denganFilter(f, () => gambarCanvas(penuh, idx, bingkai, true, susunan[k])); }
+    const diam = dipakai.map(x => x.c);
+    dipakai.forEach(x => { const a = gerak.get(x); if (t < 3000 && a.length) x.c = a[Math.floor(t / 3000 * a.length)]; });
+    try { denganFilter(f, () => gambarCanvas(penuh, idx, bingkai, true, susunan)); }
     finally { dipakai.forEach((x, i) => { x.c = diam[i]; }); }
     if (c.dataset.siap !== '1') {
       const sk = Math.min(1, 1280 / penuh.height);
@@ -2607,7 +2609,7 @@ async function buatVideoLive(idx, f = 'normal') {
     g.drawImage(penuh, 0, 0, c.width, c.height);
   };
   const mime = ['video/mp4', 'video/webm'].find(m => MediaRecorder.isTypeSupported(m));
-  return rekamKanvas(c, lukis, 12000, mime, 2500000);
+  return rekamKanvas(c, lukis, 5000, mime, 2500000);   // 3 dtk gerak + 2 dtk diam
 }
 
 function fotoJpeg(sumber, efek) {
