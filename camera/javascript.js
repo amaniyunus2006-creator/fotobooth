@@ -1280,29 +1280,20 @@ async function buatVideoSemuaFrame() {
   return perDua(daftar, async ({ idx, f, nama, label }) => {
     const bingkai = await muatGambarFrame(idx);
     const slot = totalPose(sesi.frames[idx]);
-    const N = 24, SUSUNAN = 3;   // 24 gambar per 2 detik, 3 susunan foto
-    const siap = await susunDulu(async () => {
-      const gerak = new Map(await Promise.all(foto.map(async x => {
-        const asli = x.hasilLive?.asli || [];
-        if (!asli.length) return [x, [saring(x.c, f)]];
-        const pilih = await Promise.all(Array.from({ length: N }, (_, k) => muatUrl(asli[Math.floor(k / N * asli.length)])));
-        return [x, f === 'normal' ? pilih : pilih.map(im => saring(im, f))];
-      })));
-      const daftarGambar = [];
-      for (let j = 0; j < SUSUNAN; j++) {
-        const peta = Array.from({ length: slot }, (_, p) => urut[(j * slot + p) % urut.length]);
-        for (let k = 0; k < N; k++) {
-          const ganti = new Map(foto.map(x => [x, gerak.get(x)[k % gerak.get(x).length]]));
-          daftarGambar.push(susunFrame(idx, bingkai, peta, ganti, 960));
-          await tunggu(0);
-        }
+    // foto diam di dalam frame, berganti acak tiap 0,4 detik (tanpa gerakan foto live)
+    const varian = await susunDulu(async () => {
+      const ganti = new Map(foto.map(x => [x, saring(x.c, f)])), daftarGambar = [];
+      for (let k = 0; k < Math.min(25, urut.length); k++) {
+        const peta = Array.from({ length: slot }, (_, p) => urut[(k + p) % urut.length]);
+        daftarGambar.push(susunFrame(idx, bingkai, peta, ganti));
+        await tunggu(0);
       }
       return daftarGambar;
     });
     const c = document.createElement('canvas');
-    c.width = siap[0].width; c.height = siap[0].height;
+    c.width = varian[0].width; c.height = varian[0].height;
     const g = c.getContext('2d');
-    const lukis = t => g.drawImage(siap[(Math.floor(t / 2000) % SUSUNAN) * N + Math.floor(t % 2000 / 2000 * N)], 0, 0);
+    const lukis = t => g.drawImage(varian[Math.floor(t / 400) % varian.length], 0, 0);
     return { nama, label, blob: await rekamKanvas(c, lukis, 10000, mime, 3500000) };
   });
 }
