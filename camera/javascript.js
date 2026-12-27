@@ -2230,6 +2230,7 @@ let daftarHasil = [], posHasil = 0, zoomHasil = 1;
 function aturZoomHasil(z) {
   zoomHasil = Math.max(1, Math.min(3, z));
   elHasil('.panggung').style.setProperty('--zoom', zoomHasil);
+  elHasil('.panggung').classList.toggle('diperbesar', zoomHasil > 1);
   elHasil('.skala').textContent = `${Math.round(zoomHasil * 100)}%`;
 }
 // Frame "2 strip" = slot fotonya ada di kiri dan kanan garis tengah
