@@ -1280,14 +1280,14 @@ async function buatVideoSemuaFrame() {
   return perDua(daftar, async ({ idx, f, nama, label }) => {
     const bingkai = await muatGambarFrame(idx);
     const slot = totalPose(sesi.frames[idx]);
-    const varian = Array.from({ length: Math.min(25, urut.length) }, (_, k) => {   // 10 dtk / 0,4 dtk = 25
-      const peta = Array.from({ length: slot }, (_, p) => urut[(k + p) % urut.length]);
-      const penuh = document.createElement('canvas');
-      denganFilter(f, () => gambarCanvas(penuh, idx, bingkai, true, peta));
-      const sk = Math.min(1, 1280 / penuh.height), v = document.createElement('canvas');
-      v.width = Math.round(penuh.width * sk / 2) * 2; v.height = Math.round(penuh.height * sk / 2) * 2;
-      v.getContext('2d').drawImage(penuh, 0, 0, v.width, v.height);
-      return v;
+    const varian = await susunDulu(async () => {
+      const ganti = new Map(foto.map(x => [x, saring(x.c, f)])), daftarGambar = [];
+      for (let k = 0; k < Math.min(25, urut.length); k++) {   // 10 dtk / 0,4 dtk = 25
+        const peta = Array.from({ length: slot }, (_, p) => urut[(k + p) % urut.length]);
+        daftarGambar.push(susunFrame(idx, bingkai, peta, ganti));
+        await tunggu(0);
+      }
+      return daftarGambar;
     });
     const c = document.createElement('canvas');
     c.width = varian[0].width; c.height = varian[0].height;
@@ -1336,15 +1336,49 @@ async function perDua(daftar, kerja) {   // maks. 2 rekaman sekaligus agar tidak
   for (let i = 0; i < daftar.length; i += 2) hasil.push(...await Promise.all(daftar.slice(i, i + 2).map(kerja)));
   return hasil;
 }
+// penyusunan gambar tidak boleh berjalan bersamaan dengan perekaman (penyebab video macet)
+let rekamAktif = 0, antreSusun = Promise.resolve();
+function susunDulu(kerja) {
+  const p = antreSusun.then(async () => { while (rekamAktif) await tunggu(100); return kerja(); });
+  antreSusun = p.catch(() => {});
+  return p;
+}
+// filter diterapkan sekali per foto, bukan di setiap bingkai video
+function saring(sumber, f) {
+  const c = document.createElement('canvas');
+  c.width = sumber.width; c.height = sumber.height;
+  const g = c.getContext('2d');
+  g.filter = FILTER[f];
+  g.drawImage(sumber, 0, 0);
+  return c;
+}
+// gambar satu susunan frame memakai sumber foto pengganti, lalu dikecilkan
+function susunFrame(idx, bingkai, peta, ganti) {
+  const asal = new Map([...ganti.keys()].map(x => [x, x.c])), penuh = document.createElement('canvas');
+  ganti.forEach((gbr, x) => { x.c = gbr; });
+  try { denganFilter('normal', () => gambarCanvas(penuh, idx, bingkai, true, peta)); }
+  finally { asal.forEach((gbr, x) => { x.c = gbr; }); }
+  const sk = Math.min(1, 1280 / penuh.height), v = document.createElement('canvas');
+  v.width = Math.round(penuh.width * sk / 2) * 2; v.height = Math.round(penuh.height * sk / 2) * 2;
+  v.getContext('2d').drawImage(penuh, 0, 0, v.width, v.height);
+  return v;
+}
 async function rekamKanvas(c, lukis, lama, mime, bitrate, ulang = true) {
-  lukis(0);
-  const rec = new MediaRecorder(c.captureStream(30), { mimeType: mime, videoBitsPerSecond: bitrate });
-  const data = [], t0 = performance.now(), timer = setInterval(() => lukis(Math.min(lama - 1, performance.now() - t0)), 33);
-  rec.ondataavailable = e => data.push(e.data);
-  const selesai = new Promise(r => { rec.onstop = r; });
-  rec.start();
-  await tunggu(lama);
-  rec.stop(); await selesai; clearInterval(timer);
+  let q;
+  do { q = antreSusun; await q; } while (q !== antreSusun);
+  rekamAktif++;
+  const data = [];
+  try {
+    lukis(0);
+    const rec = new MediaRecorder(c.captureStream(30), { mimeType: mime, videoBitsPerSecond: bitrate });
+    rec.ondataavailable = e => data.push(e.data);
+    const mulai = new Promise(r => { rec.onstart = r; }), selesai = new Promise(r => { rec.onstop = r; });
+    rec.start();
+    await mulai;   // waktu dihitung setelah perekam benar-benar jalan
+    const t0 = performance.now(), timer = setInterval(() => lukis(Math.min(lama - 1, performance.now() - t0)), 33);
+    await tunggu(lama);
+    rec.stop(); await selesai; clearInterval(timer);
+  } finally { rekamAktif--; }
   const blob = new Blob(data, { type: mime });
   return !blob.size && ulang ? rekamKanvas(c, lukis, lama, mime, bitrate, false) : blob;
 }
@@ -1523,7 +1557,7 @@ async function simpan(paksa) {
 
       const media = [], gagal = [...gagalLive];
       let total = daftarLive.length * 2, beres = 0;
-      const bar = barProses(() => 35 * Math.min(1, (performance.now() - mulaiRekam) / (12000 * Math.ceil(daftarLive.length / 2))) + 64 * beres / total);
+      const bar = barProses(() => 35 * Math.min(1, (performance.now() - mulaiRekam) / (8000 * Math.ceil(daftarLive.length / 2))) + 64 * beres / total);
       const kirim = async (nama, blob, label) => {
         try {
           if (!blob?.size) throw new Error('rekaman kosong');
@@ -2104,7 +2138,7 @@ setInterval(() => $('#s2').classList.toggle('habis', habis()), 500);
 /* ---------- pilih frame cetak: saat Selesai atau waktu habis ---------- */
 document.head.insertAdjacentHTML('beforeend', '<style>#dlgCetak.konfirmasi .kartu-grid input{display:none}#dlgCetak.konfirmasi .kartu-grid>*{pointer-events:none}</style>');
 document.body.insertAdjacentHTML('beforeend', `<dialog id="dlgCetak" class="dlg-frame"><header><h3>Lanjut cetak frame ini?</h3><small></small></header>
-  <div class="kartu-grid"></div><footer><button type="button" data-a="kembali">Kembali</button><button type="button" data-a="atur">Atur isi frame</button>
+  <div class="kartu-grid"></div><footer><button type="button" data-a="kembali">Kembali</button><button type="button" data-a="atur">Pilih Frame</button>
   <button type="button" data-a="utama"></button></footer></dialog>`);
 const dlgCetak = $('#dlgCetak'), tb = a => dlgCetak.querySelector(`[data-a="${a}"]`);
 let tersimpan = '', modePilih = false, bukaLagi = false, sudahDitawarkan = false;
@@ -2132,18 +2166,70 @@ function bukaPilihCetak() {
 }
 dlgCetak.addEventListener('cancel', e => { if (habis()) e.preventDefault(); });
 tb('kembali').onclick = () => dlgCetak.close();
-tb('utama').onclick = () => {
-  tersimpan = String(frameChecklist); simpanSnapshot(); simpan(true);
-};
-tb('atur').onclick = async () => {
-  dlgCetak.close(); bukaLagi = true;
-  if (frameChecklist.length && !frameChecklist.includes(frameIdx)) await pakai(frameChecklist[0]);
-  bukaPopupPreview();
+tb('utama').onclick = () => { dlgCetak.close(); bukaHasil(); };
+tb('atur').onclick = () => { dlgCetak.close(); lanjutSetelahPilih = true; bukaCariFrame(); };
+
+/* ---------- preview hasil: carousel frame terpilih, edit, upload ---------- */
+document.head.insertAdjacentHTML('beforeend', `<style>
+  #dlgHasil{width:min(520px,94vw);max-height:96dvh;border:0;border-radius:18px;padding:14px;background:#fff;color:#10254d;text-align:center}
+  #dlgHasil::backdrop{background:rgba(7,25,54,.75)}
+  #dlgHasil .geser{display:flex;align-items:center;gap:8px;margin:10px 0}
+  #dlgHasil .geser div{flex:1;min-width:0;height:58dvh;background:#eef3fc;border-radius:12px;padding:8px;touch-action:pan-y}
+  #dlgHasil img{width:100%;height:100%;object-fit:contain}
+  #dlgHasil button{border:1px solid #dbe6f6;border-radius:10px;background:#fff;color:#10254d;padding:11px 14px;font:700 14px 'Plus Jakarta Sans',sans-serif;cursor:pointer}
+  #dlgHasil footer{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  #dlgHasil [data-a="edit"]{grid-column:1/-1}
+  #dlgHasil [data-a="upload"]{background:#1d5fe0;border-color:#1d5fe0;color:#fff}
+</style>`);
+document.body.insertAdjacentHTML('beforeend', `<dialog id="dlgHasil" aria-label="Preview hasil frame"><b></b>
+  <div class="geser"><button type="button" data-a="-1" aria-label="Sebelumnya">‹</button><div><img alt="Hasil frame"></div><button type="button" data-a="1" aria-label="Berikutnya">›</button></div>
+  <footer><button type="button" data-a="edit">✎ Edit Frame</button><button type="button" data-a="kembali">Kembali</button><button type="button" data-a="upload">Upload</button></footer></dialog>`);
+const dlgHasil = $('#dlgHasil');
+let daftarHasil = [], posHasil = 0;
+function tampilHasil(i) {
+  const n = daftarHasil.length;
+  posHasil = (i + n) % n;
+  const x = daftarHasil[posHasil];
+  dlgHasil.querySelector('b').textContent = `${sesi.frames[x.idx].nama} • ${posHasil + 1}/${n}`;
+  dlgHasil.querySelector('img').src = x.url;
+  dlgHasil.querySelectorAll('.geser button').forEach(b => { b.hidden = n < 2; });
+}
+async function bukaHasil() {
+  if (sibuk || dijeda || fase !== 'berjalan' || !foto.length || !frameChecklist.length) return;
+  const hasil = [];
+  for (const idx of frameChecklist.slice(0, butuh())) {
+    const gbr = await muatGambarFrame(idx), c = document.createElement('canvas');
+    gambarCanvas(c, idx, gbr, true);
+    hasil.push({ idx, url: c.toDataURL('image/jpeg', .9) });
+  }
+  if (sibuk || fase !== 'berjalan') return;
+  daftarHasil = hasil;
+  tampilHasil(Math.max(0, hasil.findIndex(x => x.idx === frameIdx)));
+  if (!dlgHasil.open) dlgHasil.showModal();
+}
+const tutupHasil = () => { dlgHasil.close(); bukaPilihCetak(); };
+dlgHasil.addEventListener('cancel', e => { e.preventDefault(); tutupHasil(); });
+let sentuhX = null;
+dlgHasil.addEventListener('pointerdown', e => { sentuhX = e.target.closest('.geser div') ? e.clientX : null; });
+dlgHasil.addEventListener('pointerup', e => {
+  if (sentuhX !== null && Math.abs(e.clientX - sentuhX) > 40) tampilHasil(posHasil + (e.clientX < sentuhX ? 1 : -1));
+  sentuhX = null;
+});
+dlgHasil.onclick = async e => {
+  const a = e.target.closest('[data-a]')?.dataset.a;
+  if (a === '1' || a === '-1') tampilHasil(posHasil + Number(a));
+  else if (a === 'kembali') tutupHasil();
+  else if (a === 'upload') { tersimpan = String(frameChecklist); simpanSnapshot(); simpan(true); }
+  else if (a === 'edit') {
+    const { idx } = daftarHasil[posHasil];
+    dlgHasil.close(); bukaLagi = true;
+    await bukaEdit(idx);
+  }
 };
 $('#lanjut').onclick = bukaPilihCetak;
 const simpanAsli = simpan;
 simpan = paksa => {
-  if (paksa) { if (!frameChecklist.length) frameChecklist = [frameIdx]; bukaLagi = false; dlgCetak.close(); $('#previewModal').hidden = true; }
+  if (paksa) { if (!frameChecklist.length) frameChecklist = [frameIdx]; bukaLagi = false; dlgCetak.close(); dlgHasil.close(); $('#previewModal').hidden = true; }
   return simpanAsli(paksa);
 };
 const renderFrameDasar = renderDaftarFrame;
@@ -2241,7 +2327,7 @@ panggung.querySelector('.kanan').onclick = () => geserFrameCetak(1);
 bukaPopupPreview = async () => { pilihan = null; await bukaPreviewDasar(); isiRel(); labelFrame(); };
 tutupPopupPreview = () => {
   tutupPreviewDasar(); pilihan = null; gambar();
-  if (bukaLagi) { bukaLagi = false; bukaPilihCetak(); }
+  if (bukaLagi) { bukaLagi = false; bukaHasil(); }
 };
 
 const FONT_PILIHAN = ['Plus Jakarta Sans', 'Fraunces', 'Playfair Display', 'Poppins', 'Bebas Neue', 'Dancing Script', 'Pacifico', 'Caveat', 'Lobster', 'Georgia', 'Courier New'];
@@ -2595,19 +2681,23 @@ async function buatVideoLive(idx, f = 'normal') {
   const bingkai = await muatGambarFrame(idx);
   const gerak = new Map(await Promise.all(dipakai.map(async x => [x, await Promise.all((x.hasilLive?.asli || []).map(muatUrl))])));
 
-  const penuh = document.createElement('canvas'), c = document.createElement('canvas'), g = c.getContext('2d');
-  const lukis = t => {
-    const diam = dipakai.map(x => x.c);
-    dipakai.forEach(x => { const a = gerak.get(x); if (t < 3000 && a.length) x.c = a[Math.floor(t / 3000 * a.length)]; });
-    try { denganFilter(f, () => gambarCanvas(penuh, idx, bingkai, true, susunan)); }
-    finally { dipakai.forEach((x, i) => { x.c = diam[i]; }); }
-    if (c.dataset.siap !== '1') {
-      const sk = Math.min(1, 1280 / penuh.height);
-      c.width = Math.round(penuh.width * sk / 2) * 2; c.height = Math.round(penuh.height * sk / 2) * 2;
-      c.dataset.siap = '1';
+  const N = 36;   // 36 gambar gerak untuk 3 detik, ditambah 1 gambar diam
+  const siap = await susunDulu(async () => {
+    const saringan = new Map(dipakai.map(x => [x, (gerak.get(x) || []).map(im => saring(im, f))]));
+    const diam = new Map(dipakai.map(x => [x, saring(x.c, f)])), daftarGambar = [];
+    for (let k = 0; k <= N; k++) {
+      const ganti = new Map(dipakai.map(x => {
+        const a = saringan.get(x);
+        return [x, k < N && a.length ? a[Math.floor(k / N * a.length)] : diam.get(x)];
+      }));
+      daftarGambar.push(susunFrame(idx, bingkai, susunan, ganti));
+      await tunggu(0);
     }
-    g.drawImage(penuh, 0, 0, c.width, c.height);
-  };
+    return daftarGambar;
+  });
+  const c = document.createElement('canvas'), g = c.getContext('2d');
+  c.width = siap[0].width; c.height = siap[0].height;
+  const lukis = t => g.drawImage(siap[t < 3000 ? Math.floor(t / 3000 * N) : N], 0, 0);
   const mime = ['video/mp4', 'video/webm'].find(m => MediaRecorder.isTypeSupported(m));
   return rekamKanvas(c, lukis, 5000, mime, 2500000);   // 3 dtk gerak + 2 dtk diam
 }
