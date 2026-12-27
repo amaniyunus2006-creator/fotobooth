@@ -1066,8 +1066,18 @@ function setFilter(f) {
 
 /* Versi yang dicetak per frame: 'asli' atau 'filter' (bawaan: filter, bila ada) */
 let versiCetak = {};
+let potongFrame = {};   // idx frame -> true bila minta dipotong tengah
+/* Intensitas filter 0-200%. Isi FILTER diubah langsung agar cetakan, video, dan GIF ikut */
+const FILTER_DASAR = { ...FILTER }, NETRAL = { grayscale: 0, sepia: 0, saturate: 1, 'hue-rotate': 0, brightness: 1, contrast: 1 };
+let intensitas = 100;
+function aturIntensitas(persen) {
+  intensitas = persen;
+  for (const nama in FILTER_DASAR) FILTER[nama] = FILTER_DASAR[nama].replace(/([\w-]+)\((-?[\d.]+)(deg)?\)/g,
+    (_, fn, v, deg = '') => `${fn}(${+(NETRAL[fn] + (v - NETRAL[fn]) * persen / 100).toFixed(3)}${deg})`);
+  foto.forEach(f => { delete f.versi; });   // GIF lama dibuat ulang
+}
 const filterCetak = idx => versiCetak[idx] === 'asli' ? 'normal' : filter;
-const namaVersi = f => f === 'normal' ? 'original' : `filter ${f}`;
+const namaVersi = f => f === 'normal' ? 'original' : `filter ${f}${intensitas === 100 ? '' : ` ${intensitas}%`}`;
 
 let stripAsli = [];   // versi yang TIDAK dicetak, tetap disimpan
 async function bangunAntreanCetak() {
@@ -1084,7 +1094,10 @@ async function bangunAntreanCetak() {
       return c.toDataURL('image/jpeg', .92);
     };
     const url = buat(dipilih);
-    items.push({ key: `hasil${items.length + 1}`, nama, versi: namaVersi(dipilih), frame: `${nama} (${namaVersi(dipilih)}) [CETAK]`, url });
+    const potong = !!potongFrame[idx];
+    items.push({ key: `hasil${items.length + 1}`, nama, url,
+      versi: namaVersi(dipilih) + (potong ? ', POTONG TENGAH' : ''),
+      frame: `${nama} (${namaVersi(dipilih)}) [CETAK]${potong ? ' [POTONG TENGAH]' : ''}` });
     const im = document.createElement('img'); im.src = url; wrap.appendChild(im);
     if (awal !== 'normal') {
       const lain = dipilih === 'normal' ? awal : 'normal';
@@ -1771,7 +1784,7 @@ function simpanSnapshot() {
   });
   foto.forEach(antreFoto);
   const state = { kode, ids: foto.map(f => idFoto.get(f)), atur: foto.map(f => ({ z: f.z, x: f.x, y: f.y })),
-    slotMap, frameIdx, frameChecklist, filter, filterDipilih, versiCetak, textBoxesByFrame, aktifTextIdByFrame, per: ringkasAtur() };
+    slotMap, frameIdx, frameChecklist, filter, filterDipilih, versiCetak, potongFrame, intensitas, textBoxesByFrame, aktifTextIdByFrame, per: ringkasAtur() };
   const sidik = JSON.stringify(state);
   if (sidik !== sidikState) { sidikState = sidik; taruh('state', JSON.parse(sidik)).catch(err => { sidikState = ''; gagal(err); }); }
 }
@@ -1796,6 +1809,8 @@ async function pulihkanFoto() {
   foto = hasil;
   textBoxesByFrame = s.textBoxesByFrame; aktifTextIdByFrame = s.aktifTextIdByFrame;
   versiCetak = s.versiCetak || {};
+  potongFrame = s.potongFrame || {};
+  aturIntensitas(s.intensitas ?? 100);
   if (s.filterDipilih?.length) {
     filter = s.filter; filterDipilih = [filter];
     $('#video').style.filter = FILTER[filter];
@@ -2176,42 +2191,75 @@ tb('utama').onclick = () => { dlgCetak.close(); bukaHasil(); };
 tb('atur').onclick = () => { dlgCetak.close(); lanjutSetelahPilih = true; bukaCariFrame(); };
 
 /* ---------- preview hasil: carousel frame terpilih, edit, upload ---------- */
-document.head.insertAdjacentHTML('beforeend', `<style>
-  #dlgHasil{width:min(520px,94vw);max-height:96dvh;border:0;border-radius:18px;padding:14px;background:#fff;color:#10254d;text-align:center}
-  #dlgHasil::backdrop{background:rgba(7,25,54,.75)}
-  #dlgHasil .geser{display:flex;align-items:center;gap:8px;margin:10px 0}
-  #dlgHasil .geser div{flex:1;min-width:0;height:44dvh;background:#eef3fc;border-radius:12px;padding:8px;touch-action:pan-y}
-  #dlgHasil img{width:100%;height:100%;object-fit:contain}
-  #dlgHasil button{border:1px solid #dbe6f6;border-radius:10px;background:#fff;color:#10254d;padding:11px 14px;font:700 14px 'Plus Jakarta Sans',sans-serif;cursor:pointer}
-  #dlgHasil footer{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-  #dlgHasil [data-a="edit"]{grid-column:1/-1}
-  #dlgHasil [data-a="upload"]{background:#1d5fe0;border-color:#1d5fe0;color:#fff}
-  #dlgHasil .pil-filter{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 8px}
-  #dlgHasil .pil-filter button{flex:none;padding:8px 14px;text-transform:capitalize}
-  #dlgHasil fieldset{border:0;margin:0 0 10px;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:8px}
-  #dlgHasil legend{padding:0;margin-bottom:6px;font:700 13px 'Plus Jakarta Sans',sans-serif}
-  #dlgHasil :is(.pil-filter button,fieldset button)[aria-pressed="true"]{background:#e8f0ff;border-color:#1d5fe0;box-shadow:inset 0 0 0 1px #1d5fe0;color:#1d5fe0}
-  #dlgHasil button:disabled{opacity:.45;cursor:not-allowed}
-</style>`);
-document.body.insertAdjacentHTML('beforeend', `<dialog id="dlgHasil" aria-label="Preview hasil frame"><b></b>
-  <div class="geser"><button type="button" data-a="-1" aria-label="Sebelumnya">‹</button><div><img alt="Hasil frame"></div><button type="button" data-a="1" aria-label="Berikutnya">›</button></div>
-  <div class="pil-filter" role="group" aria-label="Pilih filter"></div>
-  <fieldset><legend></legend><button type="button" data-versi="asli">Original</button><button type="button" data-versi="filter"></button></fieldset>
-  <footer><button type="button" data-a="edit">✎ Edit Frame</button><button type="button" data-a="kembali">Kembali</button><button type="button" data-a="upload">Upload</button></footer></dialog>`);
-const dlgHasil = $('#dlgHasil');
-let daftarHasil = [], posHasil = 0;
+const ikonHasil = d => `<svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+const IK = {
+  gunting: 'M6 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM20 4L8.1 15.9M14.5 14.5L20 20M8.1 8.1L12 12',
+  pena: 'M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3',
+  palet: 'M12 3a9 9 0 1 0 0 18c3 0 0-4 3-4h3c2 0 3-1 3-3 0-6-4-11-9-11zM7.5 11h.01M10 7.5h.01M15 7.5h.01',
+  kembali: 'M19 12H5M11 6l-6 6 6 6',
+  unggah: 'M12 16V4M7 9l5-5 5 5M4 16v4h16v-4'
+};
+document.body.insertAdjacentHTML('beforeend', `<dialog id="dlgHasil" aria-label="Preview hasil frame">
+  <header><h3 tabindex="-1" autofocus></h3><span class="lencana"></span>
+    <button type="button" data-a="kembali">${ikonHasil(IK.kembali)}Kembali</button><button type="button" class="bulat" data-a="bantuan" aria-label="Bantuan">?</button></header>
+  <div class="isi">
+    <section class="pratinjau">
+      <p class="judul-pratinjau"></p>
+      <div class="geser"><button type="button" data-a="-1" aria-label="Frame sebelumnya">‹</button>
+        <div class="panggung"><div class="kertas">
+          <div class="belah"><img alt="Hasil frame, sisi kiri"></div><div class="belah"><img alt="Hasil frame, sisi kanan"></div>
+          <i class="garis"></i><i class="pisau">${ikonHasil(IK.gunting)}</i><span class="tag">${ikonHasil(IK.gunting)}Garis Potong (Bagi 2)</span>
+        </div></div>
+        <button type="button" data-a="1" aria-label="Frame berikutnya">›</button></div>
+      <div class="alat"><span><button type="button" data-a="zoom-" aria-label="Perkecil">−</button><output class="skala">100%</output><button type="button" data-a="zoom+" aria-label="Perbesar">+</button></span><output class="nomor"></output></div>
+    </section>
+    <aside>
+      <h4>${ikonHasil(IK.pena)}Edit Frame &amp; Filter</h4><p class="status"></p>
+      <button type="button" data-a="edit">${ikonHasil(IK.pena)}Edit Frame</button>
+      <button type="button" class="potong" data-a="potong" aria-pressed="false">${ikonHasil(IK.gunting)}<span><b>Potong Tengah (Bagi 2)</b><small></small></span></button>
+      <h5>${ikonHasil(IK.palet)}Pilih Filter</h5>
+      <div class="pil-filter" role="group" aria-label="Pilih filter"></div>
+      <label class="intensitas"><span>Intensitas Filter<output></output></span><input type="range" min="0" max="200" step="5"></label>
+      <fieldset><legend></legend><button type="button" data-versi="asli">Original</button><button type="button" data-versi="filter"></button></fieldset>
+      <p class="info"></p>
+      <footer><button type="button" data-a="kembali">${ikonHasil(IK.kembali)}Kembali</button><button type="button" data-a="upload">${ikonHasil(IK.unggah)}Upload &amp; Cetak</button></footer>
+    </aside>
+  </div></dialog>`);
+const dlgHasil = $('#dlgHasil'), elHasil = q => dlgHasil.querySelector(q);
+let daftarHasil = [], posHasil = 0, zoomHasil = 1;
+function aturZoomHasil(z) {
+  zoomHasil = Math.max(1, Math.min(3, z));
+  elHasil('.panggung').style.setProperty('--zoom', zoomHasil);
+  elHasil('.skala').textContent = `${Math.round(zoomHasil * 100)}%`;
+}
+// Frame "2 strip" = slot fotonya ada di kiri dan kanan garis tengah
+const duaStrip = fr => { const s = daftarSlot(fr); return s.some(k => k.x + k.w <= .5) && s.some(k => k.x >= .5); };
 function tampilHasil(i) {
   const n = daftarHasil.length;
   posHasil = (i + n) % n;
-  const x = daftarHasil[posHasil];
-  dlgHasil.querySelector('b').textContent = `${sesi.frames[x.idx].nama} • ${posHasil + 1}/${n}`;
-  dlgHasil.querySelector('img').src = x.url;
-  dlgHasil.querySelectorAll('.geser button').forEach(b => { b.hidden = n < 2; });
-  const rel = dlgHasil.querySelector('.pil-filter'), geserRel = rel.scrollLeft;
-  rel.innerHTML = Object.keys(FILTER).map(f => `<button type="button" data-filter="${f}" aria-pressed="${f === filter}">${f === 'normal' ? 'Tanpa filter' : f}</button>`).join('');
+  const x = daftarHasil[posHasil], fr = sesi.frames[x.idx], dua = duaStrip(fr), potong = !!potongFrame[x.idx];
+  elHasil('header h3').textContent = `${fr.nama}${dua ? ' • 2 Sisi' : ''} (${posHasil + 1}/${n})`;
+  elHasil('.lencana').textContent = `✨ Pratinjau Cetak${dua ? ' (2 Strip)' : ''}`;
+  elHasil('.judul-pratinjau').textContent = `Pratinjau Hasil Cetak${dua ? ' (2 Strip)' : ''}`;
+  const kertas = elHasil('.kertas'), gambar2 = kertas.querySelectorAll('img');
+  gambar2[0].onload = () => kertas.style.setProperty('--rasio', gambar2[0].naturalWidth / gambar2[0].naturalHeight);
+  gambar2.forEach(im => { im.src = x.url; });
+  kertas.classList.toggle('dipotong', potong);
+  dlgHasil.querySelectorAll('.geser > button').forEach(b => { b.style.visibility = n < 2 ? 'hidden' : ''; });
+  elHasil('.nomor').textContent = `${posHasil + 1} / ${n}`;
+  elHasil('.status').textContent = `Sedang mengedit frame ${posHasil + 1}`;
+  elHasil('.potong').setAttribute('aria-pressed', potong);
+  elHasil('.potong small').textContent = potong ? 'Aktif: admin diberi tahu untuk memotong. Ketuk lagi untuk batal.' : 'Potong bagian tengah menjadi 2 strip terpisah';
+  elHasil('.info').textContent = potong ? 'Frame ini akan dipotong tengah menjadi 2 bagian terpisah.' : 'Aktifkan “Potong Tengah” bila cetakan ingin dibagi menjadi 2 bagian terpisah.';
+
+  const rel = elHasil('.pil-filter'), geserRel = rel.scrollLeft, contoh = foto[0]?.thumb || '';
+  rel.innerHTML = Object.keys(FILTER).map(f => `<button type="button" data-filter="${f}" aria-pressed="${f === filter}"><img src="${contoh}" alt="" style="filter:${FILTER[f]}">${f}</button>`).join('');
   rel.scrollLeft = geserRel;
+  elHasil('.intensitas input').value = intensitas;
+  elHasil('.intensitas input').disabled = filter === 'normal';
+  elHasil('.intensitas output').textContent = `${intensitas}%`;
   const pakaiFilter = filterCetak(x.idx) !== 'normal';
-  dlgHasil.querySelector('legend').textContent = n > 1 ? `Versi yang dicetak untuk frame ${posHasil + 1}` : 'Versi yang dicetak';
+  elHasil('legend').textContent = n > 1 ? `Versi yang dicetak untuk frame ${posHasil + 1}` : 'Versi yang dicetak';
   const [asli, pakai_] = dlgHasil.querySelectorAll('[data-versi]');
   asli.setAttribute('aria-pressed', !pakaiFilter);
   pakai_.setAttribute('aria-pressed', pakaiFilter);
@@ -2228,6 +2276,8 @@ async function perbaruiHasil() {
   tampilHasil(posHasil);
   simpanSnapshot();
 }
+elHasil('.intensitas input').oninput = e => { elHasil('.intensitas output').textContent = `${e.target.value}%`; };
+elHasil('.intensitas input').onchange = e => { aturIntensitas(Number(e.target.value)); $('#video').style.filter = FILTER[filter]; perbaruiHasil(); };
 async function bukaHasil() {
   if (sibuk || dijeda || fase !== 'berjalan' || !foto.length || !frameChecklist.length) return;
   const hasil = [];
@@ -2236,13 +2286,14 @@ async function bukaHasil() {
   }
   if (sibuk || fase !== 'berjalan') return;
   daftarHasil = hasil;
+  aturZoomHasil(1);
   tampilHasil(Math.max(0, hasil.findIndex(x => x.idx === frameIdx)));
   if (!dlgHasil.open) dlgHasil.showModal();
 }
 const tutupHasil = () => { dlgHasil.close(); bukaPilihCetak(); };
 dlgHasil.addEventListener('cancel', e => { e.preventDefault(); tutupHasil(); });
 let sentuhX = null;
-dlgHasil.addEventListener('pointerdown', e => { sentuhX = e.target.closest('.geser div') ? e.clientX : null; });
+dlgHasil.addEventListener('pointerdown', e => { sentuhX = zoomHasil === 1 && e.target.closest('.panggung') ? e.clientX : null; });
 dlgHasil.addEventListener('pointerup', e => {
   if (sentuhX !== null && Math.abs(e.clientX - sentuhX) > 40) tampilHasil(posHasil + (e.clientX < sentuhX ? 1 : -1));
   sentuhX = null;
@@ -2253,6 +2304,14 @@ dlgHasil.onclick = async e => {
   if (v) { versiCetak[daftarHasil[posHasil].idx] = v; return perbaruiHasil(); }
   const a = e.target.closest('[data-a]')?.dataset.a;
   if (a === '1' || a === '-1') tampilHasil(posHasil + Number(a));
+  else if (a === 'zoom+' || a === 'zoom-') aturZoomHasil(zoomHasil + (a === 'zoom+' ? .25 : -.25));
+  else if (a === 'potong') {
+    const { idx } = daftarHasil[posHasil];
+    potongFrame[idx] = !potongFrame[idx];
+    aturZoomHasil(1); tampilHasil(posHasil); simpanSnapshot();
+    elHasil('.pratinjau').scrollIntoView({ block: 'nearest', behavior: 'smooth' });   // di ponsel animasinya ada di atas
+  }
+  else if (a === 'bantuan') alert('Geser frame dengan tombol ‹ ›.\nPilih filter dan atur intensitasnya.\nPotong Tengah: cetakan dibagi 2.\nTekan Upload & Cetak bila sudah sesuai.');
   else if (a === 'kembali') tutupHasil();
   else if (a === 'upload') { tersimpan = String(frameChecklist); simpanSnapshot(); simpan(true); }
   else if (a === 'edit') {
