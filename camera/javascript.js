@@ -1280,10 +1280,9 @@ async function buatVideoSemuaFrame() {
   return perDua(daftar, async ({ idx, f, nama, label }) => {
     const bingkai = await muatGambarFrame(idx);
     const slot = totalPose(sesi.frames[idx]);
-    // foto diam di dalam frame, berganti acak tiap 0,4 detik (tanpa gerakan foto live)
     const varian = await susunDulu(async () => {
       const ganti = new Map(foto.map(x => [x, saring(x.c, f)])), daftarGambar = [];
-      for (let k = 0; k < Math.min(25, urut.length); k++) {
+      for (let k = 0; k < Math.min(25, urut.length); k++) {   // 10 dtk / 0,4 dtk = 25
         const peta = Array.from({ length: slot }, (_, p) => urut[(k + p) % urut.length]);
         daftarGambar.push(susunFrame(idx, bingkai, peta, ganti));
         await tunggu(0);
@@ -1354,47 +1353,17 @@ function saring(sumber, f) {
   return c;
 }
 // gambar satu susunan frame memakai sumber foto pengganti, lalu dikecilkan
-function susunFrame(idx, bingkai, peta, ganti, tinggi = 1280) {
+function susunFrame(idx, bingkai, peta, ganti) {
   const asal = new Map([...ganti.keys()].map(x => [x, x.c])), penuh = document.createElement('canvas');
   ganti.forEach((gbr, x) => { x.c = gbr; });
   try { denganFilter('normal', () => gambarCanvas(penuh, idx, bingkai, true, peta)); }
   finally { asal.forEach((gbr, x) => { x.c = gbr; }); }
-  const sk = Math.min(1, tinggi / penuh.height), v = document.createElement('canvas');
+  const sk = Math.min(1, 1280 / penuh.height), v = document.createElement('canvas');
   v.width = Math.round(penuh.width * sk / 2) * 2; v.height = Math.round(penuh.height * sk / 2) * 2;
   v.getContext('2d').drawImage(penuh, 0, 0, v.width, v.height);
   return v;
 }
-// pustaka pembungkus MP4 untuk penyusunan video per bingkai
-document.head.append(Object.assign(document.createElement('script'), { src: 'https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.3/build/mp4-muxer.js' }));
-
-// video disusun bingkai demi bingkai (30 fps, waktu pasti) sehingga tidak bisa patah walau perangkat sibuk
-async function susunMp4(c, lukis, lama, bitrate) {
-  if (!window.VideoEncoder || !window.Mp4Muxer) return null;
-  const set = { codec: 'avc1.42002a', width: c.width, height: c.height, bitrate, framerate: 30 };
-  if (!(await VideoEncoder.isConfigSupported(set)).supported) return null;
-  const muxer = new Mp4Muxer.Muxer({ target: new Mp4Muxer.ArrayBufferTarget(), video: { codec: 'avc', width: c.width, height: c.height }, fastStart: 'in-memory' });
-  let gagal = null;
-  const enc = new VideoEncoder({ output: (potong, meta) => muxer.addVideoChunk(potong, meta), error: e => { gagal = e; } });
-  enc.configure(set);
-  for (let i = 0; i < Math.round(lama * .03); i++) {
-    if (gagal) throw gagal;
-    lukis(i * 1000 / 30);
-    const bingkai = new VideoFrame(c, { timestamp: Math.round(i * 1e6 / 30), duration: 33333 });
-    enc.encode(bingkai, { keyFrame: i % 30 === 0 });
-    bingkai.close();
-    while (enc.encodeQueueSize > 8) await tunggu(5);
-  }
-  await enc.flush();
-  enc.close();
-  muxer.finalize();
-  return new Blob([muxer.target.buffer], { type: 'video/mp4' });
-}
-
 async function rekamKanvas(c, lukis, lama, mime, bitrate, ulang = true) {
-  try {
-    const hasil = await susunMp4(c, lukis, lama, bitrate);
-    if (hasil) return hasil;
-  } catch (err) { console.warn('Penyusun MP4 gagal, pakai perekam biasa:', err); }
   let q;
   do { q = antreSusun; await q; } while (q !== antreSusun);
   rekamAktif++;
