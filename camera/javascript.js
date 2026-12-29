@@ -591,12 +591,17 @@ async function jepret() {
     const c = document.createElement('canvas');
     c.width = v.videoWidth;
     c.height = v.videoHeight;
-    const g = c.getContext('2d', { willReadFrequently: true });
+    const g = c.getContext('2d');
     g.translate(c.width, 0);
     g.scale(-1, 1);
     g.drawImage(v, 0, 0);
 
-    const dataBaru = { c, jpg: c.toDataURL('image/jpeg', .92), thumb: c.toDataURL('image/jpeg', .35), z: 1, x: 0, y: 0 };
+    // thumbnail hanya untuk kotak kecil di layar, jadi cukup lebar 360px
+    const t = document.createElement('canvas');
+    t.width = 360;
+    t.height = Math.round(360 * c.height / c.width);
+    t.getContext('2d').drawImage(c, 0, 0, t.width, t.height);
+    const dataBaru = { c, jpg: c.toDataURL('image/jpeg', .92), thumb: t.toDataURL('image/jpeg', .7), z: 1, x: 0, y: 0 };
 
     if (retakeTarget && foto[retakeTarget.fotoIdx]) {
       const targetIdx = retakeTarget.fotoIdx;
@@ -726,7 +731,7 @@ function klikSlot(s) {
 
 function fotoUrlSlot(s) {
   const f = foto[slotMap[s]];
-  return f ? f.c.toDataURL('image/jpeg', .92) : '';
+  return f ? f.jpg || f.c.toDataURL('image/jpeg', .92) : '';
 }
 
 function pilihFoto(i) {
@@ -1152,6 +1157,15 @@ bindCanvasPointer(kolase, () => seretKolase, v => seretKolase = v);
 const gambarAsli = gambar;
 gambar = () => { gambarAsli(); if (!$('#slotPhotoModal').hidden && !kolase.hidden) gambarCanvas(kolase); };
 
+/* Saat foto digeser / di-zoom, gambar ulang cukup sekali per frame layar */
+const gambarLangsung = gambar;
+let gambarDijadwalkan = false;
+gambar = () => {
+  if (gambarDijadwalkan) return;
+  gambarDijadwalkan = true;
+  requestAnimationFrame(() => { gambarDijadwalkan = false; gambarLangsung(); });
+};
+
 /* Bingkai: diambil sekali, lalu disimpan di browser */
 function ambilGambar(f) {
   if (f.gambar) return Promise.resolve(f.gambar);
@@ -1238,7 +1252,7 @@ function bukaCarousel(s) {
 function geser(d) {
   posisi = (posisi + d + foto.length) % foto.length;
   const el = $('#carousel'), img = el.querySelector('img');
-  img.src = foto[posisi].c.toDataURL('image/jpeg', .92);
+  img.src = foto[posisi].jpg || foto[posisi].c.toDataURL('image/jpeg', .92);
   img.style.filter = FILTER[filter];
   el.querySelector('small').textContent = `Foto ${posisi + 1} / ${foto.length}`;
 }
@@ -1568,7 +1582,7 @@ async function simpan(paksa) {
         layarProses.tahap(2, 60);
         const rawIds = admin ? [] : foto.map(f => idFoto.get(f));
         const rawFoto = admin ? foto.map(f => f.c.toDataURL('image/jpeg', .82))   // admin: kiriman lebih kecil
-          : foto.filter(f => !terunggah.has('raw:' + idFoto.get(f))).map(f => ({ id: idFoto.get(f), url: f.c.toDataURL('image/jpeg', .9) }));
+          : foto.filter(f => !terunggah.has('raw:' + idFoto.get(f))).map(f => ({ id: idFoto.get(f), url: f.jpg || f.c.toDataURL('image/jpeg', .92) }));
                 r = await api('simpan', {
           kode, paket: paketAktif?.nama_paket, qty_cetak: paketAktif?.qty_cetak,
           frames_terpilih: [...cetakan, ...stripAsli].map(c => c.frame), filter: filterDipilih.join(', '),
@@ -1648,16 +1662,23 @@ async function simpanSemuaMedia({ admin, janjiVideo, janjiLive, daftarLive, mula
     } catch (err) { gagal.push(`${nama}: ${err.message}`); }
     finally { beres++; }
   };
-  const video = await janjiVideo;
-  const tugas = video.map(v => kirim(v.nama, v.blob, v.label));
-  tugas.push(...(await janjiLive).map(v => v.blob ? kirim(v.nama, v.blob, v.label)
-    : v.err && gagal.push(`${v.nama}: ${v.err.message}`)));
-  // foto original dan semua filter terpilih ikut masuk hasil_video_foto
-  foto.forEach((f, i) => filterSimpan().forEach(e => {
+  // Foto satuan: ORIGINAL saja (filter hanya ada di hasil frame).
+  // Dikirim paling dulu, tanpa menunggu video dan tanpa dikompres ulang.
+  const tugas = foto.map((f, i) => {
     total++;
-    const nama = e === 'normal' ? `foto_original_${i + 1}` : `foto_filter_${i + 1}`;
-    tugas.push((f.jpg ? muatUrl(f.jpg) : Promise.resolve(f.c)).then(im => fotoJpeg(im, FILTER[e])).then(b => kirim(nama, b)));
-  }));
+    const nama = `foto_original_${i + 1}`;
+    return (f.jpg ? fetch(f.jpg).then(r => r.blob()) : fotoJpeg(f.c, 'none'))
+      .then(b => kirim(nama, b))
+      .catch(err => { gagal.push(`${nama}: ${err.message}`); beres++; });
+  });
+  // video frame & video foto live: masing-masing dikirim begitu kelompoknya selesai
+  await Promise.all([
+    janjiVideo.then(video => { tugas.push(...video.map(v => kirim(v.nama, v.blob, v.label))); }),
+    janjiLive.then(live => {
+      tugas.push(...live.map(v => v.blob ? kirim(v.nama, v.blob, v.label)
+        : v.err && gagal.push(`${v.nama}: ${v.err.message}`)));
+    })
+  ]);
   // foto live: yang sudah terunggah saat sesi dipakai ulang, sisanya saja yang dikirim
   for (const [i, f] of foto.entries()) {
     try {
@@ -1674,6 +1695,9 @@ async function simpanSemuaMedia({ admin, janjiVideo, janjiLive, daftarLive, mula
     } catch (err) { gagal.push(`GIF ${i + 1}: ${err.message}`); }
   }
   await Promise.all(tugas);
+  // urutan galeri tetap: video sesi, video foto live, lalu GIF
+  const urutan = n => n.startsWith('video_foto_live') ? 1 : n.startsWith('video') ? 0 : 2;
+  media.sort((a, b) => urutan(a.nama) - urutan(b.nama) || a.nama.localeCompare(b.nama, undefined, { numeric: true }));
   tampilMedia(media);
   $('#statusMedia').textContent = gagal.length ? `Gagal ke Drive → ${gagal.join(' | ')}. Muat ulang halaman untuk mencoba lagi.` : 'Semua file sudah tersimpan.';
   // catatan baru dihapus saat "Sesi Baru", agar reload tetap di halaman QR
@@ -1814,7 +1838,7 @@ function antreFoto(f) {
   const id = idFoto.get(f), k = kode;
   antre('raw:' + id, async () => {
     if (!foto.includes(f)) return false; // sudah di-retake / dihapus
-    await api('unggah', { kode: k, jenis: 'raw', id, mime: 'image/jpeg', data: f.c.toDataURL('image/jpeg', .9).split(',')[1] });
+    await api('unggah', { kode: k, jenis: 'raw', id, mime: 'image/jpeg', data: (f.jpg || f.c.toDataURL('image/jpeg', .92)).split(',')[1] });
   });
   // semua foto live langsung dikirim
   if (f.live) antre('live:' + id, async () => {
@@ -1843,7 +1867,7 @@ function simpanSnapshot() {
     if (!idFoto.has(f)) {
       const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
       idFoto.set(f, id);
-      taruh('foto:' + id, { img: f.c.toDataURL('image/jpeg', .92), thumb: f.thumb }).catch(gagal);
+      taruh('foto:' + id, { img: f.jpg || f.c.toDataURL('image/jpeg', .92), thumb: f.thumb }).catch(gagal);
     }
     if (f.live && !liveTersimpan.has(f)) {
       liveTersimpan.add(f);
@@ -1867,7 +1891,7 @@ async function pulihkanFoto() {
     if (!rec) continue;
     const im = new Image(); im.src = rec.img; await im.decode();
     const c = document.createElement('canvas'); c.width = im.width; c.height = im.height;
-    c.getContext('2d', { willReadFrequently: true }).drawImage(im, 0, 0);
+    c.getContext('2d').drawImage(im, 0, 0);
     const f = { c, jpg: rec.img, thumb: rec.thumb, ...s.atur[i] };
     idFoto.set(f, s.ids[i]);
     const live = await ambil('live:' + s.ids[i]);
@@ -2115,7 +2139,9 @@ window.addEventListener('pagehide', () => { simpanSisa(); simpanSnapshot(); });
     const vid = document.getElementById('video');
     if(flBar && vid){
       const syncThumbs = () => {
-        if(vid.readyState < 2) return;
+        // jangan membebani perangkat bila daftar filter tidak terlihat atau sedang memotret
+        if(vid.readyState < 2 || sibuk || document.getElementById('s2').hidden ||
+           document.querySelector('#s2 .stage-box')?.classList.contains('tanpa-filter')) return;
         flBar.querySelectorAll('button').forEach((btn) => {
           let c = btn.querySelector('canvas.flt-thumb');
           if(!c){
