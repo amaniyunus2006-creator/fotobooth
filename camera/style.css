@@ -1406,3 +1406,20 @@ html body #dlgFrame .kanan{background:#f1f3f9}
 html body #dlgFrame .layar button{border:0}
 html body #dlgFrame .tutup{border:2px solid var(--or);box-shadow:none}
 html body #dlgFrame .tutup::before{content:"";display:inline-block;flex:none;width:22px;height:22px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M3%208h4l2-3h6l2%203h4v12H3z%22/%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2213.5%22%20r%3D%223.5%22/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M3%208h4l2-3h6l2%203h4v12H3z%22/%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2213.5%22%20r%3D%223.5%22/%3E%3C/svg%3E") center/contain no-repeat}
+/* ===== Responsif HP ===== */
+#slGaleri img{background:#eef3fb;object-fit:cover}
+#slGaleri .strip img{object-fit:contain}
+#slLihat .sl-panggung img,#slLihat .sl-panggung video{max-width:100%;max-height:70dvh;object-fit:contain}
+@media (max-width:600px){
+  body{overflow-x:hidden}
+  #s4.ay-dashboard{width:100%;max-width:100%;padding-left:0;padding-right:0}
+  #s4 .ay-grid{grid-template-columns:minmax(0,1fr);padding:10px;gap:10px}
+  #s4 .ay-card{min-width:0;padding:14px}
+  #s4 .ay-hero-card{margin:10px 10px 0;flex-direction:column;align-items:stretch}
+  #s4 .ay-hero-card .bp{width:100%;min-width:0}
+  #s4 .ay-qr-box img,#s4 #qrCanvas{max-width:100%;height:auto!important;aspect-ratio:1}
+  #slGaleri{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px}
+  #slLihat{width:100vw;max-width:100vw;box-sizing:border-box;padding:10px}
+  #slLihat footer{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+  #selesai .hasil-kanan img{max-width:100%}
+}
