@@ -2401,9 +2401,7 @@ const renderFrameDasar = renderDaftarFrame;
 renderDaftarFrame = () => { renderFrameDasar(); if (dlgCetak.open) isiPilihCetak(); };
 setInterval(() => {
   document.body.classList.toggle('habis', habis());
-  const teks = 'Selesai', simpul = $('#lanjut').lastChild;
-  if (simpul.textContent.trim() !== teks) simpul.textContent = teks;
-  if (dlgCetak.open) dlgCetak.querySelector('h3').textContent = habis() ? $('#paketInfo').textContent : 'Lanjut cetak frame ini?';
+    if (dlgCetak.open) dlgCetak.querySelector('h3').textContent = habis() ? $('#paketInfo').textContent : 'Lanjut cetak frame ini?';
   if (!habis()) sudahDitawarkan = false;
   else if (!sudahDitawarkan && !sibuk && foto.length) { sudahDitawarkan = true; bukaPilihCetak(); }
 }, 500);
@@ -3185,7 +3183,15 @@ function pilihFrameAwal() {
 }
 dlgFrame.querySelector('.ket-frame').hidden = true;
 
-$('#lanjut').insertAdjacentHTML('beforebegin', `<button id="ubahFrame" type="button" class="btn-save">${svg('M3 3h8v8H3zM13 3h8v8h-8zM3 13h8v8H3zM13 13h8v8h-8z')}Ubah Frame</button>`);
-$('#ubahFrame').onclick = () => { if (!sibuk && !dijeda) bukaCariFrame(); };
-// "Selesai" baru muncul setelah ada foto
-document.head.insertAdjacentHTML('beforeend', '<style>body #s2 #lanjut:disabled{display:none!important}</style>');
+// satu tombol: sebelum ada foto = ubah frame; sesudahnya = ubah frame atau selesai
+const lanjutDenganFoto = $('#lanjut').onclick;
+$('#lanjut').onclick = () => {
+  if (sibuk || dijeda || fase !== 'berjalan') return;
+  return foto.length ? lanjutDenganFoto() : bukaCariFrame();
+};
+setInterval(() => {
+  const tombol = $('#lanjut'), simpul = tombol.lastChild;
+  const teks = foto.length ? 'Ubah Frame / Selesai' : 'Ubah Frame';
+  if (simpul.textContent.trim() !== teks) simpul.textContent = teks;
+  tombol.disabled = sibuk || dijeda || fase !== 'berjalan';
+}, 200);
