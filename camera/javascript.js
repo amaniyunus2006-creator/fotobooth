@@ -591,12 +591,12 @@ async function jepret() {
     const c = document.createElement('canvas');
     c.width = v.videoWidth;
     c.height = v.videoHeight;
-    const g = c.getContext('2d');
+    const g = c.getContext('2d', { willReadFrequently: true });
     g.translate(c.width, 0);
     g.scale(-1, 1);
     g.drawImage(v, 0, 0);
 
-    const dataBaru = { c, thumb: c.toDataURL('image/jpeg', .35), z: 1, x: 0, y: 0 };
+    const dataBaru = { c, jpg: c.toDataURL('image/jpeg', .92), thumb: c.toDataURL('image/jpeg', .35), z: 1, x: 0, y: 0 };
 
     if (retakeTarget && foto[retakeTarget.fotoIdx]) {
       const targetIdx = retakeTarget.fotoIdx;
@@ -1343,7 +1343,7 @@ const labelFilter = f => f === 'normal' ? 'original' : f;
 // original dapat nomor 1..n, versi filter melanjutkan nomornya (server hanya menerima nama_nomor)
 const susunDaftar = (awalan, target) => filterSimpan().flatMap((f, k) => target.map((idx, i) => ({
   idx, f, nama: `${awalan}_${k * target.length + i + 1}`,
-  label: `${awalan === 'video' ? 'Video Sesi' : 'Video Foto Live'} ${i + 1} (${labelFilter(f)})`
+  label: `${awalan === 'video' ? 'Video Sesi' : 'GIF Foto Live'} ${i + 1} (${labelFilter(f)})`
 })));
 const versiGif = (x, f) => (x.versi ||= {})[f] ||= gifVersi(x, f).catch(err => { delete x.versi[f]; throw err; });
 // GIF foto live dengan filter tertentu, dibuat dari bingkai asli (tanpa filter)
@@ -1648,7 +1648,7 @@ async function simpanSemuaMedia({ admin, janjiVideo, janjiLive, daftarLive, mula
   foto.forEach((f, i) => filterSimpan().forEach(e => {
     total++;
     const nama = e === 'normal' ? `foto_original_${i + 1}` : `foto_filter_${i + 1}`;
-    tugas.push(fotoJpeg(f.c, FILTER[e]).then(b => kirim(nama, b)));
+    tugas.push((f.jpg ? muatUrl(f.jpg) : Promise.resolve(f.c)).then(im => fotoJpeg(im, FILTER[e])).then(b => kirim(nama, b)));
   }));
   // foto live: yang sudah terunggah saat sesi dipakai ulang, sisanya saja yang dikirim
   for (const [i, f] of foto.entries()) {
@@ -1859,8 +1859,8 @@ async function pulihkanFoto() {
     if (!rec) continue;
     const im = new Image(); im.src = rec.img; await im.decode();
     const c = document.createElement('canvas'); c.width = im.width; c.height = im.height;
-    c.getContext('2d').drawImage(im, 0, 0);
-    const f = { c, thumb: rec.thumb, ...s.atur[i] };
+    c.getContext('2d', { willReadFrequently: true }).drawImage(im, 0, 0);
+    const f = { c, jpg: rec.img, thumb: rec.thumb, ...s.atur[i] };
     idFoto.set(f, s.ids[i]);
     const live = await ambil('live:' + s.ids[i]);
     if (live) { f.live = Promise.resolve(live.blob); f.hasilLive = { bingkai: live.bingkai, asli: live.asli, efek: live.efek, foto: f }; liveTersimpan.add(f); }
@@ -2837,15 +2837,16 @@ const muatUrl = async url => { const im = new Image(); im.src = url; await im.de
 async function buatVideoLive(idx, f = 'normal') {
   const awal = (idx === frameIdx ? slotMap : petaFrame[idx] ? keIndeks(petaFrame[idx]) : petaAwal(idx)).slice(0, totalPose(sesi.frames[idx]));
   const jumlah = new Set(awal.filter(i => foto[i])).size;
-  if (!window.MediaRecorder || !jumlah) return null;
+  if (!jumlah) return null;
   // posisi foto persis seperti slot pada hasil cetak (tidak digilir)
   const susunan = awal.map(i => foto[i] ? i : -1);
   const dipakai = [...new Set(susunan)].map(i => foto[i]).filter(Boolean);
   const bingkai = await muatGambarFrame(idx);
   const gerak = new Map(await Promise.all(dipakai.map(async x => [x, await Promise.all((x.hasilLive?.asli || []).map(muatUrl))])));
 
-  const N = 36;   // 36 gambar gerak untuk 3 detik, ditambah 1 gambar diam
-  const siap = await susunDulu(async () => {
+  const N = 24;   // 3 detik gerak (8 gambar/detik) + 1 gambar diam 2 detik
+  // disusun & di-encode saat tidak ada video yang direkam, agar video tidak tersendat
+  return susunDulu(async () => {
     const saringan = new Map(dipakai.map(x => [x, (gerak.get(x) || []).map(im => saring(im, f))]));
     const diam = new Map(dipakai.map(x => [x, saring(x.c, f)])), daftarGambar = [];
     for (let k = 0; k <= N; k++) {
@@ -2853,16 +2854,11 @@ async function buatVideoLive(idx, f = 'normal') {
         const a = saringan.get(x);
         return [x, k < N && a.length ? a[Math.floor(k / N * a.length)] : diam.get(x)];
       }));
-      daftarGambar.push(susunFrame(idx, bingkai, susunan, ganti));
+      daftarGambar.push(susunFrame(idx, bingkai, susunan, ganti).toDataURL('image/jpeg', .9));
       await tunggu(0);
     }
-    return daftarGambar;
+    return buatGifLive(daftarGambar);   // durasi diatur aturDurasiGif: 3 + 2 detik
   });
-  const c = document.createElement('canvas'), g = c.getContext('2d');
-  c.width = siap[0].width; c.height = siap[0].height;
-  const lukis = t => g.drawImage(siap[t < 3000 ? Math.floor(t / 3000 * N) : N], 0, 0);
-  const mime = ['video/mp4', 'video/webm'].find(m => MediaRecorder.isTypeSupported(m));
-  return rekamKanvas(c, lukis, 5000, mime, 2500000);   // 3 dtk gerak + 2 dtk diam
 }
 
 function fotoJpeg(sumber, efek) {
@@ -2879,21 +2875,27 @@ function barProses(hitung) {
   $('#barProses')?.remove();
   $('#statusMedia').insertAdjacentHTML('afterend', htmlBar('barProses'));
   const el = $('#barProses');
-  let persen = 0;
+  let persen = 0, akhir = null;
   const set = n => {
-    persen = Math.max(persen, Math.floor(n));
-    el.style.setProperty('--p', persen);
-    el.querySelector('b').textContent = `${persen}% Menyimpan`;
-    el.setAttribute('aria-valuenow', persen);
+    persen = Math.min(100, n);
+    const p = Math.floor(persen);
+    el.style.setProperty('--p', p);
+    el.querySelector('b').textContent = `${p}% Menyimpan`;
+    el.setAttribute('aria-valuenow', p);
   };
+  set(0);
   $('#statusMedia').textContent = 'Video sedang disiapkan dan disimpan…';
-  const jam = setInterval(() => set(hitung()), 200);
-  return { selesai(ok) {
+  // naik bertahap dari 0; tidak pernah melompat ke angka target
+  const jam = setInterval(() => {
+    const target = akhir !== null ? 100 : Math.max(hitung(), Math.min(95, persen + .05));
+    const batas = akhir !== null ? 4 : 1;
+    if (target > persen) set(persen + Math.min(target - persen, batas, Math.max(.1, (target - persen) * .08)));
+    if (akhir === null || persen < 100) return;
     clearInterval(jam);
-    set(100);
-    el.classList.add(ok ? 'beres' : 'gagal');
-    el.querySelector('b').textContent = ok ? '✓ 100% Tersimpan' : '! Ada yang gagal';
-  } };
+    el.classList.add(akhir ? 'beres' : 'gagal');
+    el.querySelector('b').textContent = akhir ? '✓ 100% Tersimpan' : '! Ada yang gagal';
+  }, 100);
+  return { selesai(ok) { akhir = ok; } };
 }
 
 ;
@@ -2929,13 +2931,13 @@ function barProses(hitung) {
   function susun(media = []) {
     urlMedia.forEach(u => URL.revokeObjectURL(u)); urlMedia = [];
     const cetak = [...document.querySelectorAll('#cetakWrap img')].map((im, i) => ({ url: im.src, nama: `Foto Strip ${i + 1}`, file: `foto_strip_${i + 1}.jpg`, cetak: true }));
-    const asli = foto.map((f, i) => ({ url: f.c.toDataURL('image/jpeg', .9), nama: `Foto ${i + 1}`, file: `foto_${i + 1}.jpg` }));
+    const asli = foto.map((f, i) => ({ url: f.jpg || f.c.toDataURL('image/jpeg', .9), nama: `Foto ${i + 1}`, file: `foto_${i + 1}.jpg` }));
     const gerak = media.filter(m => !m.nama.startsWith('foto_original')).map(({ nama, blob, label }) => {
       const url = URL.createObjectURL(blob), ext = blob.type.split('/')[1].split(';')[0], n = nama.split('_').pop();
       urlMedia.push(url);
       return { url, video: blob.type.startsWith('video'), lencana: ext === 'gif' ? 'GIF' : blob.type.startsWith('video') ? 'Video' : '',
         nama: label ? label : nama.startsWith('live') ? `Live Foto ${n}` : nama.startsWith('foto_filter') ? `Foto Filter ${n}`
-          : nama.startsWith('video_foto_live') ? `Video Foto Live ${n}` : `Video Sesi #${n}`, file: `${nama}.${ext}` };
+          : nama.startsWith('video_foto_live') ? `GIF Foto Live ${n}` : `Video Sesi #${n}`, file: `${nama}.${ext}` };
     });
     const polos = stripAsli.map((x, i) => ({ url: x.url, nama: `Foto Strip ${i + 1} (${x.versi}, tidak dicetak)`, file: `foto_strip_simpan_${i + 1}.jpg` }));
     daftar = [...cetak, ...polos, ...asli, ...gerak];
