@@ -2365,11 +2365,13 @@ async function bukaHasil() {
   }
   if (sibuk || fase !== 'berjalan') return;
   daftarHasil = hasil;
+  dariEdit = false;
   aturZoomHasil(1);
   tampilHasil(Math.max(0, hasil.findIndex(x => x.idx === frameIdx)));
   if (!dlgHasil.open) dlgHasil.showModal();
 }
-const tutupHasil = () => { dlgHasil.close(); bukaPilihCetak(); };
+let dariEdit = false;   // true bila dibuka lewat tombol Edit Frame
+const tutupHasil = () => { dlgHasil.close(); if (!dariEdit) bukaPilihCetak(); };
 dlgHasil.addEventListener('cancel', e => { e.preventDefault(); tutupHasil(); });
 let sentuhX = null;
 dlgHasil.addEventListener('pointerdown', e => { sentuhX = zoomHasil === 1 && e.target.closest('.panggung') ? e.clientX : null; });
@@ -3233,6 +3235,7 @@ setInterval(() => {
         <button type="button" data-slot="${s}" aria-pressed="${s === slot}">${f ? `<img src="${f.thumb}" alt="">` : '<i>+</i>'}Slot ${s + 1}</button></li>`;
     }).join('');
     elHasil('.cadangan').innerHTML = foto.map((f, i) => `<button type="button" data-foto="${i}"><img src="${f.thumb}" alt="">Foto ${i + 1}</button>`).join('');
+    tandai();
   }
   async function pasang(s, i) {
     if (i >= 0) { const lain = slotMap.slice(0, totalPose()).indexOf(i); if (lain >= 0 && lain !== s) slotMap[lain] = slotMap[s] ?? -1; }
@@ -3252,6 +3255,16 @@ setInterval(() => {
   }
   tutupTeks();
   dlgHasil.addEventListener('close', tutupTeks);
+  bukaEdit = async i => {
+    if (sibuk || !sesi?.frames?.length) return;
+    if (!frameChecklist.length) return bukaCariFrame(true);
+    if (i !== frameIdx) await pakai(i);
+    const hasil = [];
+    for (const idx of frameChecklist.slice(0, butuh())) hasil.push({ idx, url: gambarHasil(idx, await muatGambarFrame(idx)) });
+    daftarHasil = hasil; dariEdit = true; slot = 0;
+    aturZoomHasil(1); tampilHasil(Math.max(0, hasil.findIndex(x => x.idx === i)));
+    if (!dlgHasil.open) dlgHasil.showModal();
+  };
   let jeda;
   ['input', 'change', 'click'].forEach(ev => wadah.addEventListener(ev, () => {
     clearTimeout(jeda); jeda = setTimeout(() => { if (dlgHasil.open) perbaruiHasil(); }, 200);
@@ -3265,8 +3278,8 @@ setInterval(() => {
 
   /* popup upload: pratinjau + potong tengah + versi cetak */
   document.body.insertAdjacentHTML('beforeend', `<dialog id="dlgUpload" aria-label="Konfirmasi upload dan cetak">
-    <div class="lihat"><div class="bingkai"><img alt="Pratinjau frame"><i></i></div><p><button type="button" data-u="-1">‹</button><output></output><button type="button" data-u="1">›</button></p></div>
-    <div class="opsi"><h3>Upload &amp; Cetak</h3>
+    <div class="du-lihat"><div class="du-bingkai"><img alt="Pratinjau frame"><i></i></div><p><button type="button" data-u="-1">‹</button><output></output><button type="button" data-u="1">›</button></p></div>
+    <div class="du-opsi"><h3>Upload &amp; Cetak</h3>
       <button type="button" data-u="potong">✂ Potong Tengah (Bagi 2)</button>
       <b>Versi yang dicetak</b><button type="button" data-u="asli">Original</button><button type="button" data-u="filter"></button>
       <button type="button" data-u="batal">← Kembali</button><button type="button" data-u="ya">Ya, Upload &amp; Cetak</button></div></dialog>`);
@@ -3274,7 +3287,7 @@ setInterval(() => {
   function isiUpload() {
     const idx = aktif(), pakaiFilter = filterCetak(idx) !== 'normal';
     q('img').src = daftarHasil[posHasil].url;
-    q('.bingkai').classList.toggle('potong', !!potongFrame[idx]);
+    q('.du-bingkai').classList.toggle('potong', !!potongFrame[idx]);
     q('output').textContent = `Frame ${posHasil + 1} / ${daftarHasil.length}`;
     q('[data-u="potong"]').setAttribute('aria-pressed', !!potongFrame[idx]);
     q('[data-u="asli"]').setAttribute('aria-pressed', !pakaiFilter);
@@ -3294,6 +3307,80 @@ setInterval(() => {
     isiUpload();
   };
 
+  /* geser foto & teks langsung di pratinjau; slot terpilih diberi border */
+  const kertas = elHasil('.kertas');
+  kertas.insertAdjacentHTML('beforeend', '<b class="sorot" hidden></b>');
+  elHasil('.alat').insertAdjacentHTML('afterend', `<div class="atur-foto"><label>Zoom foto <input type="range" min="0.4" max="3" step="0.05"></label>
+    <button type="button" data-a="tukar">⇄ Tukar</button><button type="button" data-a="reset">Reset</button><button type="button" data-a="hapus">Hapus</button></div>
+    <p class="petunjuk-geser">Ketuk foto lalu geser untuk mengatur posisinya di frame.</p>`);
+  const sorot = kertas.querySelector('.sorot'), zoomFoto = elHasil('.atur-foto input');
+  let seret = null, gbrFrame = null, antre = false, tukar = false;
+  const fotoSlot = () => foto[slotMap[slot]];
+  function tandai() {
+    const k = daftarSlot(sesi.frames[aktif()]).find(x => x.pose === slot);
+    sorot.hidden = !k;
+    if (k) Object.assign(sorot.style, { left: `${k.x * 100}%`, top: `${k.y * 100}%`, width: `${k.w * 100}%`, height: `${k.h * 100}%` });
+    elHasil('.atur-foto').classList.toggle('kosong', !fotoSlot());
+    zoomFoto.value = fotoSlot()?.z || 1;
+    elHasil('[data-a="tukar"]').setAttribute('aria-pressed', tukar);
+  }
+  function lukisCepat() {
+    if (antre || !gbrFrame) return;
+    antre = true;
+    requestAnimationFrame(() => {
+      antre = false;
+      const url = daftarHasil[posHasil].url = gambarHasil(aktif(), gbrFrame);
+      kertas.querySelectorAll('img').forEach(im => { im.src = url; });
+    });
+  }
+  const titik = e => { const r = kertas.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]; };
+  const kena = (k, [x, y]) => x >= k.x && x <= k.x + k.w && y >= k.y && y <= k.y + k.h;
+  kertas.addEventListener('dragstart', e => e.preventDefault());
+  kertas.addEventListener('pointerdown', async e => {
+    e.stopPropagation(); e.preventDefault();
+    kertas.setPointerCapture(e.pointerId);
+    const p = titik(e), teks = [...getTextBoxes(aktif())].reverse().find(b => kena(b, p));
+    if (teks) {
+      aktifTextIdByFrame[aktif()] = teks.id;
+      if (modeTeks) syncKotakTeksUIFromBox();
+      seret = { teks, p, x: teks.x, y: teks.y };
+    } else {
+      const hit = daftarSlot(sesi.frames[aktif()]).find(k => kena(k, p));
+      if (!hit) return;
+      if (tukar && hit.pose !== slot) {
+        const a = slotMap[slot] ?? -1;
+        slotMap[slot] = slotMap[hit.pose] ?? -1; slotMap[hit.pose] = a;
+        tukar = false; slot = hit.pose; gambar(); return perbaruiHasil();
+      }
+      slot = hit.pose; isiAlur();
+      if (fotoSlot()) seret = { f: fotoSlot(), x: e.clientX, y: e.clientY };
+    }
+    gbrFrame = await muatGambarFrame(aktif());
+  });
+  kertas.addEventListener('pointermove', e => {
+    if (!seret) return;
+    if (seret.teks) {
+      const [x, y] = titik(e), b = seret.teks;
+      b.x = Math.max(0, Math.min(1 - b.w, seret.x + x - seret.p[0]));
+      b.y = Math.max(0, Math.min(1 - b.h, seret.y + y - seret.p[1]));
+      if (modeTeks) syncKotakTeksUIFromBox();
+    } else {
+      seret.f.x = batas(seret.f.x + (e.clientX - seret.x) / 150);
+      seret.f.y = batas(seret.f.y + (e.clientY - seret.y) / 150);
+      seret.x = e.clientX; seret.y = e.clientY;
+    }
+    lukisCepat();
+  });
+  const lepas = e => { e.stopPropagation(); if (!seret) return; seret = null; gambar(); perbaruiHasil(); };
+  kertas.addEventListener('pointerup', lepas);
+  kertas.addEventListener('pointercancel', lepas);
+  zoomFoto.oninput = async () => {
+    const f = fotoSlot(); if (!f) return;
+    f.z = Number(zoomFoto.value);
+    gbrFrame = await muatGambarFrame(aktif()); lukisCepat();
+  };
+  zoomFoto.onchange = () => { gambar(); perbaruiHasil(); };
+
   const klikDasar = dlgHasil.onclick;
   dlgHasil.onclick = async e => {
     const t = e.target.closest('[data-a],[data-slot],[data-foto],[data-cek]');
@@ -3307,7 +3394,10 @@ setInterval(() => {
       return pasang(s, t.checked ? Math.max(0, bebas) : -1);
     }
     if (d.a === 'teks') return modeTeks ? (tutupTeks(), perbaruiHasil()) : bukaTeks();
-    if (d.a === 'selesai') { tutupTeks(); return perbaruiHasil(); }
+    if (d.a === 'selesai') { tutupTeks(); if (dariEdit) { dlgHasil.close(); return gambar(); } return perbaruiHasil(); }
+    if (d.a === 'tukar') { tukar = !tukar; return tandai(); }
+    if (d.a === 'hapus') return pasang(slot, -1);
+    if (d.a === 'reset') { const f = fotoSlot(); if (f) Object.assign(f, netral); gambar(); return perbaruiHasil(); }
     if (d.a === 'ubah') { dlgHasil.close(); return bukaPilihCetak(); }
     if (d.a === 'retake') {
       pilihSlotIdx = slot; if (slotMap[slot] >= 0) pilihFotoIdx = slotMap[slot];
