@@ -1577,10 +1577,11 @@ async function simpan(paksa) {
     if (!admin) await tunggu(200);
     layarProses.tutup();
     layar(4);
+    history.pushState(null, '', location.href);
     await simpanSemuaMedia({ admin, janjiVideo, janjiLive, daftarLive, mulaiRekam });
   } finally {
     layarProses.tutup();
-    window.onbeforeunload = null;
+    window.onbeforeunload = localStorage.getItem(KUNCI_AKHIR) && fase === 'selesai' ? tahanHalaman : null;
     if (sesiBaru) sesiBaru.disabled = false;
     sibuk = false;
   }
@@ -1643,9 +1644,16 @@ async function simpanSemuaMedia({ admin, janjiVideo, janjiLive, daftarLive, mula
   await Promise.all(tugas);
   tampilMedia(media);
   $('#statusMedia').textContent = gagal.length ? `Gagal ke Drive → ${gagal.join(' | ')}. Muat ulang halaman untuk mencoba lagi.` : 'Semua file sudah tersimpan.';
-  if (!gagal.length) await bersihkanSesi();   // sudah aman di Drive
+  // catatan baru dihapus saat "Sesi Baru", agar reload tetap di halaman QR
+  if (!gagal.length) await taruh('media', media).catch(err => console.warn('Galeri tidak tercadang:', err));
   bar.selesai(!gagal.length);
 }
+
+/* Tahan pelanggan di halaman QR sampai menekan "Sesi Baru" */
+const tahanHalaman = e => { e.preventDefault(); e.returnValue = ''; };
+addEventListener('popstate', () => {            // tombol kembali browser
+  if (localStorage.getItem(KUNCI_AKHIR)) history.pushState(null, '', location.href);
+});
 
 /* Foto live & video tampil di layar selesai, bisa diunduh */
 function tampilMedia(media) {
@@ -2940,7 +2948,7 @@ function barProses(hitung) {
     awalX = null;
   });
 
-  $('#sesiBaru').onclick = async () => { if (await tanya('Lanjut sesi baru?')) { await bersihkanSesi(); location.reload(); } };
+  $('#sesiBaru').onclick = async () => { if (await tanya('Lanjut sesi baru?')) { await bersihkanSesi(); window.onbeforeunload = null; location.reload(); } };
 
   // carousel: ../img/gambar_1 sampai gambar_5 (jpg, jpeg, png, atau webp)
   const rel = $('#slCarousel .sl-rel'), titik = $('#slCarousel .sl-titik'), AKHIRAN = ['jpg', 'jpeg', 'png', 'webp'];
@@ -3089,6 +3097,16 @@ function barProses(hitung) {
     await tampilTautan(linkPratinjau(hasil.link));
     muat();
     layar(4);
+    history.pushState(null, '', location.href);
+
+    const media = await ambil('media').catch(() => null);
+    if (media) {                          // sudah tersimpan semua, tidak perlu rekam ulang
+      await tunggu(50);                   // galeri foto disusun dulu
+      tampilMedia(media);
+      $('#statusMedia').textContent = 'Semua file sudah tersimpan.';
+      window.onbeforeunload = tahanHalaman;
+      return;
+    }
 
     sibuk = true;
     $('#sesiBaru').disabled = true;
@@ -3101,7 +3119,7 @@ function barProses(hitung) {
         janjiVideo: buatVideoSemuaFrame().catch(err => { console.warn('Video gagal:', err); return []; }),
         janjiLive: rekamSemuaLive(daftarLive) });
     } finally {
-      window.onbeforeunload = null;
+      window.onbeforeunload = tahanHalaman;
       $('#sesiBaru').disabled = false;
       sibuk = false;
     }
