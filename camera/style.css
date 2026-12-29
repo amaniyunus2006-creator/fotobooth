@@ -1291,3 +1291,52 @@ html body #dlgFrame .tutup::before{content:"";display:inline-block;flex:none;wid
   html body #dlgFrame .kartu-grid{height:30vh}
   html body #dlgFrame .layar{flex:none;height:28vh}
 }
+
+/* ==================== tampilan layar studio ==================== */
+html body.studio-mode #s2{--navy:#0d1b45;--or:#f7941d;--ac:#0d1b45;--ink:#0d1b45;--line:#dde2f0;--soft:#eef1fb;--muted:#4a567c;background:#f3f5fc;color:var(--navy)}
+html body.studio-mode #s2 .topbar{background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20120%2090%22%20%3E%3Cpath%20fill%3D%22%23f7941d%22%20d%3D%22M0%200H92C50%208%2014%2036%200%2090Z%22/%3E%3Cpath%20fill%3D%22%230d1b45%22%20d%3D%22M0%200H66C34%206%2010%2026%200%2058Z%22/%3E%3C/svg%3E") left top/104px 100% no-repeat,url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20120%2090%22%20%3E%3Cpath%20fill%3D%22%23f7941d%22%20d%3D%22M120%200H28C70%208%20106%2036%20120%2090Z%22/%3E%3Cpath%20fill%3D%22%230d1b45%22%20d%3D%22M120%200H54C86%206%20110%2026%20120%2058Z%22/%3E%3C/svg%3E") right top/104px 100% no-repeat,#fff;border:0;border-bottom:3px solid var(--or);padding:0 40px 0 46px}
+html body.studio-mode #s2 .brand-text strong{font-size:20px;font-weight:800}
+html body.studio-mode #s2 .top-status{border:1.5px solid var(--line);padding:5px 22px;box-shadow:0 3px 10px #0d1b4512}
+html body.studio-mode #s2 .timer{border:0;padding:2px 0;font-weight:800;color:var(--navy)}
+html body.studio-mode #s2 .timer.warn{color:#b91c1c}
+html body.studio-mode #s2 .top-actions button{border:1.5px solid var(--line);border-radius:99px;background:#fff;color:var(--navy);font-weight:700;box-shadow:0 3px 10px #0d1b4512}
+html body.studio-mode #s2 .studio-grid{gap:12px;padding:12px}
+html body.studio-mode #s2 .panel,html body.studio-mode #s2 .frame-preview-card,html body.studio-mode #s2 .frame-list-card{border:1.5px solid var(--line);border-radius:16px;box-shadow:0 4px 16px #0d1b450f}
+html body.studio-mode #s2 .right-panel-studio{border:0;box-shadow:none;gap:12px}
+html body.studio-mode #s2 .left-panel-studio{background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20120%2090%22%20%3E%3Cpath%20fill%3D%22%23f7941d%22%20d%3D%22M0%2090H92C50%2082%2014%2054%200%200Z%22/%3E%3Cpath%20fill%3D%22%230d1b45%22%20d%3D%22M0%2090H66C34%2084%2010%2064%200%2032Z%22/%3E%3C/svg%3E") left bottom/86px 76px no-repeat,#fff;padding-bottom:22px}
+html body.studio-mode #s2 .frame-list-card{background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20120%2090%22%20%3E%3Cpath%20fill%3D%22%23f7941d%22%20d%3D%22M120%2090H28C70%2082%20106%2054%20120%200Z%22/%3E%3Cpath%20fill%3D%22%230d1b45%22%20d%3D%22M120%2090H54C86%2084%20110%2064%20120%2032Z%22/%3E%3C/svg%3E") right bottom/92px 70px no-repeat,#fff}
+html body.studio-mode #s2 .panel-title{color:var(--navy);font-weight:800;font-size:15px}
+html body.studio-mode #s2 .left-panel-studio .panel-title>span:first-child,html body.studio-mode #s2 .frame-preview-card .panel-title>span:first-child{display:flex;align-items:center;gap:8px;margin-right:auto}
+html body.studio-mode #s2 .left-panel-studio .panel-title>span:first-child::before,html body.studio-mode #s2 .frame-preview-card .panel-title>span:first-child::before{content:"";display:inline-block;flex:none;width:18px;height:18px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20%3E%3Cpath%20d%3D%22M3%204h18v16H3zM6%2017l4-5%203%203%202-2%203%204zM8.5%207.5a1.6%201.6%200%201%200%200%203.2%201.6%201.6%200%200%200%200-3.2z%22%20fill-rule%3D%22evenodd%22/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20%3E%3Cpath%20d%3D%22M3%204h18v16H3zM6%2017l4-5%203%203%202-2%203%204zM8.5%207.5a1.6%201.6%200%201%200%200%203.2%201.6%201.6%200%200%200%200-3.2z%22%20fill-rule%3D%22evenodd%22/%3E%3C/svg%3E") center/contain no-repeat}
+html body.studio-mode #s2 .count-pill{background:var(--soft);color:var(--navy);font-size:13px;padding:4px 14px}
+html body.studio-mode #s2 .photo-tools{gap:8px;margin:8px 0 12px}
+html body.studio-mode #s2 .photo-tools button,html body.studio-mode #s2 .photo-tools button.btn-retake{height:34px;background:#fff;color:var(--navy);border:1.5px solid var(--line);border-radius:10px;font-weight:700}
+html body.studio-mode #s2 .photo-tools button.btn-del{background:#fff;color:#c62828;border-color:#f3c4c4}
+html body.studio-mode #s2 .photo-tools button:last-child .ic{color:#3c9a34}
+html body.studio-mode #s2 .photo-tools button.swap-on{background:var(--navy);color:#fff;border-color:var(--navy)}
+html body.studio-mode #s2 .photo-item.kosong,html body.studio-mode #s2 .photo-item.kosong.on{border:2px dashed #86a6e8;border-radius:12px;background:#f7f9ff;color:var(--navy)}
+html body.studio-mode #s2 .photo-item.kosong::before{content:"";display:inline-block;flex:none;width:30px;height:30px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20%3E%3Cpath%20d%3D%22M8%204h8l2%203h4v13H2V7h4zm4%205a4.5%204.5%200%201%200%200%209%204.5%204.5%200%200%200%200-9z%22%20fill-rule%3D%22evenodd%22/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20%3E%3Cpath%20d%3D%22M8%204h8l2%203h4v13H2V7h4zm4%205a4.5%204.5%200%201%200%200%209%204.5%204.5%200%200%200%200-9z%22%20fill-rule%3D%22evenodd%22/%3E%3C/svg%3E") center/contain no-repeat;color:#7c8cad}
+html body.studio-mode #s2 .photo-item .slot-view-btn{background:var(--navy);color:#fff;border-radius:8px}
+html body.studio-mode #s2 .cam-wrap{background:#fff;padding:8px}
+html body.studio-mode #s2 .stage-box{border-radius:12px}
+html body.studio-mode #s2 #btnFullscreen,html body.studio-mode #s2 #btnKisi{border-radius:9px;background:#fff;color:var(--navy)}
+html body.studio-mode #s2 .stage-bottom-bar{height:78px;gap:16px}
+html body.studio-mode #s2 .countdown-select{height:40px;border:1.5px solid var(--line);border-radius:99px;background-color:#fff;color:var(--navy);font-weight:800;padding-left:14px;box-shadow:0 3px 10px #0d1b4512}
+html body.studio-mode #s2 .shutter-btn{background:var(--navy);color:#fff;border:3px solid var(--or);box-shadow:0 6px 16px #0d1b4540}
+html body.studio-mode #s2 .btn-save{height:42px;padding:0 24px;border:0;border-radius:12px;background:var(--navy);color:#fff;font-size:14px;font-weight:800;box-shadow:0 6px 16px #0d1b4533}
+html body.studio-mode #s2 .btn-cari{display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--line);border-radius:99px;background:#fff;color:var(--navy);font-weight:700;padding:6px 14px}
+html body.studio-mode #s2 .btn-cari svg{width:14px;height:14px}
+html body.studio-mode #s2 .preview-box{border:1.5px solid var(--line);border-radius:12px;background:#f7f9ff}
+html body.studio-mode #s2 .mini-actions button,html body.studio-mode #s2 .mini-actions button.popup-btn{border:1.5px solid var(--line);border-radius:99px;background:#fff;color:var(--navy);font-weight:700;padding:7px 6px}
+html body.studio-mode #s2 .mini-actions button.btn-del-sm{background:#fff;color:#c62828;border-color:#f3c4c4}
+html body.studio-mode #s2 .frame-cats .cat-pill{background:#fff;color:var(--navy);border:1.5px solid var(--line);font-weight:700;padding:5px 12px}
+html body.studio-mode #s2 .frame-cats .cat-pill.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+html body.studio-mode #s2 .judul-bagian{font-size:12.5px;font-weight:800;color:var(--navy)}
+html body.studio-mode #s2 .frame-list .frame-card{border-radius:12px;padding-right:30px}
+html body.studio-mode #s2 .frame-list .frame-card::after{content:"›";position:absolute;right:12px;top:50%;transform:translateY(-55%);font-size:24px;font-weight:700;line-height:1}
+html body.studio-mode #s2 .frame-list .frame-card.checked{border-color:var(--or);background:#fff6ea}
+html body.studio-mode #s2 .frame-list .frame-card.on{border-color:var(--or);box-shadow:0 0 0 1.5px var(--or)}
+html body.studio-mode #s2 .frame-card .frame-check{accent-color:var(--or);width:15px;height:15px}
+html body.studio-mode #s2 .frame-preview-card .panel-title>span:first-child{display:block;white-space:nowrap}
+html body.studio-mode #s2 .frame-preview-card .panel-title>span:first-child::before{margin-right:8px;vertical-align:-3px}
+html body.studio-mode #s2 #slotInfo{color:var(--navy);font-size:13px}
