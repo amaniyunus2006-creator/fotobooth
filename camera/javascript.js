@@ -391,12 +391,12 @@ async function mulai(e) {
     if (!lanjutan) await bersihkanSesi();
     const isLocalAdmin = ADMIN_CODES.includes(kodeUpper);
 
-    muat('Menyiapkan kamera dan sesi…', 30);
+    muat('Menyiapkan kamera dan sesi…', 5);
     const kamera = navigator.mediaDevices.getUserMedia({video:{width:1280,height:960,facingMode:'user'}}).then(s => $('#video').srcObject = s);
     const server = api('sesi', {kode}).catch(err => { if (!isLocalAdmin) throw err; return { frames: [] }; });
     [, sesi] = await Promise.all([kamera, server]);
     frameCache = {};
-    muat('Memuat bingkai…', 75);
+    muat('Memuat bingkai…', 60);
 
     paketAktif = resolvePaket(sesi);
     modeAdminTanpaTimer = Boolean(
@@ -422,11 +422,17 @@ async function mulai(e) {
       await pakai(frameChecklist[0] ?? 0);
     }
     if (lanjutan) await pulihkanFoto();
+    await muatPenuh();
     layar(2);
     muat();
     (sesi.frames || []).forEach(f => ambilGambar(f).then(renderDaftarFrame).catch(console.error));
 
+    // pelanggan memilih frame dulu; timer belum berjalan
+    $('#shot').disabled = true;
+    if (!frameChecklist.length) await pilihFrameAwal();
+
     if (modeAdminTanpaTimer) {
+      $('#shot').disabled = false;
       sisa = 0;
       $('#timerBox').classList.remove('warn');
       $('#waktu').textContent = '∞';
@@ -1173,6 +1179,7 @@ function isiBar(el, persen, label) {
   el.querySelector('b').textContent = label;
 }
 
+let muatTampil = 0, muatTarget = 0, muatBatas = 0, muatJam = null, muatSelesai = null;
 function muat(teks, persen) {
   let el = $('#proses');
   if (!el) {
@@ -1180,9 +1187,26 @@ function muat(teks, persen) {
     el = $('#proses');
   }
   el.hidden = !teks;
-  if (!teks) return;
+  if (!teks) {
+    clearInterval(muatJam); muatJam = null;
+    muatTampil = muatTarget = 0;
+    return;
+  }
   el.querySelector('.judul').textContent = teks;
-  isiBar(el.querySelector('.bp'), persen, `${Math.round(persen)}% Memuat`);
+  muatTarget = Math.max(muatTarget, persen);
+  muatBatas = persen >= 100 ? 100 : Math.min(97, persen + 50);
+  const lukis = () => {
+    if (muatTarget < muatBatas) muatTarget += (muatBatas - muatTarget) * .012;
+    const langkah = muatBatas === 100 ? 5 : 1.5;
+    muatTampil = Math.min(muatTarget, muatTampil + Math.max(.15, Math.min(langkah, (muatTarget - muatTampil) * .15)));
+    isiBar(el.querySelector('.bp'), Math.floor(muatTampil), `${Math.floor(muatTampil)}% Memuat`);
+    if (muatTampil >= 100 && muatSelesai) { muatSelesai(); muatSelesai = null; }
+  };
+  if (!muatJam) { isiBar(el.querySelector('.bp'), 0, '0% Memuat'); muatJam = setInterval(lukis, 50); }
+}
+// jalankan bar sampai 100% sebelum layar loading ditutup
+function muatPenuh() {
+  return new Promise(ok => { muatSelesai = ok; muat($('#proses .judul').textContent, 100); });
 }
 
 /* Carousel foto satu per satu */
@@ -1972,7 +1996,7 @@ window.addEventListener('pagehide', () => { simpanSisa(); simpanSnapshot(); });
     /* mode full: Spasi untuk jepret, Esc untuk kecilkan */
     document.addEventListener('keydown', (e) => {
       if(!document.body.classList.contains('cam-full')) return;
-      if(e.code === 'Space'){ e.preventDefault(); if(!e.repeat) jepret(); }
+      if(e.code === 'Space' && !document.querySelector('dialog[open]')){ e.preventDefault(); if(!e.repeat) jepret(); }
       if(e.key === 'Escape') window.toggleFullscreenTimer();
     });
 
@@ -2205,7 +2229,7 @@ setInterval(() => $('#s2').classList.toggle('habis', habis()), 500);
 /* ---------- pilih frame cetak: saat Selesai atau waktu habis ---------- */
 document.head.insertAdjacentHTML('beforeend', '<style>#dlgCetak.konfirmasi .kartu-grid input{display:none}#dlgCetak.konfirmasi .kartu-grid>*{pointer-events:none}</style>');
 document.body.insertAdjacentHTML('beforeend', `<dialog id="dlgCetak" class="dlg-frame"><header><h3>Lanjut cetak frame ini?</h3><small></small></header>
-  <div class="kartu-grid"></div><footer><button type="button" data-a="kembali">Kembali</button><button type="button" data-a="atur">Pilih Frame</button>
+  <div class="kartu-grid"></div><footer><button type="button" data-a="kembali">Kembali</button><button type="button" data-a="atur">Ubah Frame</button>
   <button type="button" data-a="utama"></button></footer></dialog>`);
 const dlgCetak = $('#dlgCetak'), tb = a => dlgCetak.querySelector(`[data-a="${a}"]`);
 let tersimpan = '', modePilih = false, bukaLagi = false, sudahDitawarkan = false;
@@ -2377,7 +2401,7 @@ const renderFrameDasar = renderDaftarFrame;
 renderDaftarFrame = () => { renderFrameDasar(); if (dlgCetak.open) isiPilihCetak(); };
 setInterval(() => {
   document.body.classList.toggle('habis', habis());
-  const teks = frameChecklist.length ? 'Selesai' : 'Pilih Frame', simpul = $('#lanjut').lastChild;
+  const teks = 'Selesai', simpul = $('#lanjut').lastChild;
   if (simpul.textContent.trim() !== teks) simpul.textContent = teks;
   if (dlgCetak.open) dlgCetak.querySelector('h3').textContent = habis() ? $('#paketInfo').textContent : 'Lanjut cetak frame ini?';
   if (!habis()) sudahDitawarkan = false;
@@ -2762,7 +2786,7 @@ labelFrame = () => {
 
 const tombolFrame = popup.querySelector('[onclick^="bukaSlotPhotoModal"]');
 tombolFrame.removeAttribute('onclick');
-tombolFrame.innerHTML = svg('M3 3h8v8H3zM13 3h8v8h-8zM3 13h8v8H3zM13 13h8v8h-8z') + 'Pilih Frame';
+tombolFrame.innerHTML = svg('M3 3h8v8H3zM13 3h8v8h-8zM3 13h8v8H3zM13 13h8v8h-8z') + 'Ubah Frame';
 tombolFrame.onclick = () => bukaCariFrame();
 
 dlgFrame.querySelector('header').insertAdjacentHTML('beforeend', '<button type="button" class="tutup-atas">✕ Tutup</button>');
@@ -3130,3 +3154,38 @@ function barProses(hitung) {
     location.reload();
   }
 })();
+
+/* ==================== pilih frame di awal & tombol Ubah Frame ==================== */
+let memilihAwal = false;
+const isiCariDasar = isiCari;
+isiCari = () => {
+  isiCariDasar();
+  dlgFrame.querySelector('h3').textContent = memilihAwal ? 'Pilih frame kamu' : 'Ubah frame';
+  if (memilihAwal) tombolTutup.textContent = 'Mulai foto';
+};
+dlgFrame.querySelector('header').insertAdjacentHTML('afterend',
+  '<p class="ket-frame" style="margin:0;font-size:13px">Tenang, frame masih bisa diubah nanti. Waktu mulai dihitung setelah kamu menekan Mulai foto.</p>');
+
+function pilihFrameAwal() {
+  if (!sesi?.frames?.length) return Promise.resolve();
+  const ket = dlgFrame.querySelector('.ket-frame');
+  if (modeAdminTanpaTimer) ket.textContent = 'Tenang, frame masih bisa diubah nanti.';
+  return new Promise(ok => {
+    memilihAwal = true;
+    ket.hidden = false;
+    dlgFrame.addEventListener('close', () => {
+      // ditutup tanpa mencentang: pakai frame yang sedang dilihat
+      if (!frameChecklist.length) toggleCeklisFrame(lihatIdx, true);
+      memilihAwal = false;
+      ket.hidden = true;
+      ok();
+    }, { once: true });
+    bukaCariFrame();
+  });
+}
+dlgFrame.querySelector('.ket-frame').hidden = true;
+
+$('#lanjut').insertAdjacentHTML('beforebegin', `<button id="ubahFrame" type="button" class="btn-save">${svg('M3 3h8v8H3zM13 3h8v8h-8zM3 13h8v8H3zM13 13h8v8h-8z')}Ubah Frame</button>`);
+$('#ubahFrame').onclick = () => { if (!sibuk && !dijeda) bukaCariFrame(); };
+// "Selesai" baru muncul setelah ada foto
+document.head.insertAdjacentHTML('beforeend', '<style>body #s2 #lanjut:disabled{display:none!important}</style>');
