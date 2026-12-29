@@ -3210,3 +3210,110 @@ setInterval(() => {
   if (simpul.textContent.trim() !== teks) simpul.textContent = teks;
   tombol.disabled = sibuk || dijeda || fase !== 'berjalan';
 }, 200);
+/* ==================== editor di layar pratinjau + popup upload ==================== */
+(() => {
+  const isi = elHasil('.isi'), aside = isi.querySelector('aside'), header = elHasil('header');
+  elHasil('.potong').hidden = elHasil('aside fieldset').hidden = elHasil('aside .info').hidden = true;
+  const tEdit = elHasil('[data-a="edit"]');
+  tEdit.dataset.a = 'teks';
+  isi.insertAdjacentHTML('afterbegin', '<nav class="alur"><h4>Alur Slot Foto</h4><ol></ol><h5>Foto Cadangan</h5><div class="cadangan"></div></nav>');
+  tEdit.insertAdjacentHTML('afterend', '<div class="wadah-teks" hidden></div>');
+  header.querySelector('[data-a="bantuan"]').insertAdjacentHTML('beforebegin',
+    '<button type="button" data-a="ubah">Ubah Frame</button><button type="button" data-a="retake">↺ Retake</button><button type="button" data-a="selesai">✓ Selesai</button>');
+  const wadah = aside.querySelector('.wadah-teks'), panel = document.querySelector('#previewModal .modal-side'), asal = panel.parentNode;
+  let slot = 0, modeTeks = false;
+  const aktif = () => daftarHasil[posHasil].idx;
+
+  function isiAlur() {
+    const n = totalPose(sesi.frames[aktif()]);
+    slot = Math.min(slot, n - 1);
+    elHasil('.alur ol').innerHTML = Array.from({ length: n }, (_, s) => {
+      const f = foto[slotMap[s]];
+      return `<li><input type="checkbox" data-cek="${s}" ${f ? 'checked' : ''} aria-label="Isi slot ${s + 1}">
+        <button type="button" data-slot="${s}" aria-pressed="${s === slot}">${f ? `<img src="${f.thumb}" alt="">` : '<i>+</i>'}Slot ${s + 1}</button></li>`;
+    }).join('');
+    elHasil('.cadangan').innerHTML = foto.map((f, i) => `<button type="button" data-foto="${i}"><img src="${f.thumb}" alt="">Foto ${i + 1}</button>`).join('');
+  }
+  async function pasang(s, i) {
+    if (i >= 0) { const lain = slotMap.slice(0, totalPose()).indexOf(i); if (lain >= 0 && lain !== s) slotMap[lain] = slotMap[s] ?? -1; }
+    slotMap[s] = i; slot = s;
+    gambar(); await perbaruiHasil();
+  }
+  function tutupTeks() {
+    modeTeks = false; wadah.hidden = true; asal.append(panel);
+    dlgHasil.classList.remove('mode-teks');
+    tEdit.innerHTML = ikonHasil(IK.pena) + 'Edit Teks';
+  }
+  async function bukaTeks() {
+    await bukaPopupPreview(); $('#previewModal').hidden = true;   // siapkan isi panel teks
+    modeTeks = true; wadah.append(panel); wadah.hidden = false;
+    dlgHasil.classList.add('mode-teks');
+    tEdit.innerHTML = '✓ Selesai Edit Teks';
+  }
+  tutupTeks();
+  dlgHasil.addEventListener('close', tutupTeks);
+  let jeda;
+  ['input', 'change', 'click'].forEach(ev => wadah.addEventListener(ev, () => {
+    clearTimeout(jeda); jeda = setTimeout(() => { if (dlgHasil.open) perbaruiHasil(); }, 200);
+  }));
+
+  const tampilDasar = tampilHasil;
+  tampilHasil = i => {
+    tampilDasar(i);
+    if (aktif() !== frameIdx) { tutupTeks(); Promise.resolve(pakai(aktif())).then(isiAlur); } else isiAlur();
+  };
+
+  /* popup upload: pratinjau + potong tengah + versi cetak */
+  document.body.insertAdjacentHTML('beforeend', `<dialog id="dlgUpload" aria-label="Konfirmasi upload dan cetak">
+    <div class="lihat"><div class="bingkai"><img alt="Pratinjau frame"><i></i></div><p><button type="button" data-u="-1">‹</button><output></output><button type="button" data-u="1">›</button></p></div>
+    <div class="opsi"><h3>Upload &amp; Cetak</h3>
+      <button type="button" data-u="potong">✂ Potong Tengah (Bagi 2)</button>
+      <b>Versi yang dicetak</b><button type="button" data-u="asli">Original</button><button type="button" data-u="filter"></button>
+      <button type="button" data-u="batal">← Kembali</button><button type="button" data-u="ya">Ya, Upload &amp; Cetak</button></div></dialog>`);
+  const du = $('#dlgUpload'), q = s => du.querySelector(s);
+  function isiUpload() {
+    const idx = aktif(), pakaiFilter = filterCetak(idx) !== 'normal';
+    q('img').src = daftarHasil[posHasil].url;
+    q('.bingkai').classList.toggle('potong', !!potongFrame[idx]);
+    q('output').textContent = `Frame ${posHasil + 1} / ${daftarHasil.length}`;
+    q('[data-u="potong"]').setAttribute('aria-pressed', !!potongFrame[idx]);
+    q('[data-u="asli"]').setAttribute('aria-pressed', !pakaiFilter);
+    const f = q('[data-u="filter"]');
+    f.setAttribute('aria-pressed', pakaiFilter);
+    f.disabled = filter === 'normal';
+    f.textContent = filter === 'normal' ? 'Pilih filter dulu' : `Filter ${filter}`;
+  }
+  du.onclick = async e => {
+    const a = e.target.closest('[data-u]')?.dataset.u;
+    if (!a) return;
+    if (a === 'batal') return du.close();
+    if (a === 'ya') { du.close(); tersimpan = String(frameChecklist); simpanSnapshot(); return simpan(true); }
+    if (a === '1' || a === '-1') tampilHasil(posHasil + Number(a));
+    else if (a === 'potong') { potongFrame[aktif()] = !potongFrame[aktif()]; tampilHasil(posHasil); simpanSnapshot(); }
+    else { versiCetak[aktif()] = a; await perbaruiHasil(); }
+    isiUpload();
+  };
+
+  const klikDasar = dlgHasil.onclick;
+  dlgHasil.onclick = async e => {
+    const t = e.target.closest('[data-a],[data-slot],[data-foto],[data-cek]');
+    if (!t) return klikDasar(e);
+    const d = t.dataset;
+    if (d.slot) { slot = +d.slot; return isiAlur(); }
+    if (d.foto) return pasang(slot, +d.foto);
+    if (d.cek) {
+      const s = +d.cek;
+      const bebas = foto.findIndex((_, i) => !slotMap.slice(0, totalPose()).includes(i));
+      return pasang(s, t.checked ? Math.max(0, bebas) : -1);
+    }
+    if (d.a === 'teks') return modeTeks ? (tutupTeks(), perbaruiHasil()) : bukaTeks();
+    if (d.a === 'selesai') { tutupTeks(); return perbaruiHasil(); }
+    if (d.a === 'ubah') { dlgHasil.close(); return bukaPilihCetak(); }
+    if (d.a === 'retake') {
+      pilihSlotIdx = slot; if (slotMap[slot] >= 0) pilihFotoIdx = slotMap[slot];
+      dlgHasil.close(); return retakeFotoTerpilih();
+    }
+    if (d.a === 'upload') { isiUpload(); return du.showModal(); }
+    return klikDasar(e);
+  };
+})();
