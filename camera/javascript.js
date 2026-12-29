@@ -3158,16 +3158,21 @@ let memilihAwal = false;
 const isiCariDasar = isiCari;
 isiCari = () => {
   isiCariDasar();
-  dlgFrame.querySelector('h3').textContent = memilihAwal ? 'Pilih frame kamu' : 'Ubah frame';
+  dlgFrame.querySelector('h3').innerHTML = memilihAwal ? 'Pilih <em>frame</em> kamu' : 'Ubah <em>frame</em>';
+  dlgFrame.querySelectorAll('.judul-bagian').forEach(h => {   // ikon judul bagian
+    h.textContent = h.textContent.replace('★ ', '');
+    h.dataset.ik = h.textContent.startsWith('Sering') ? 'bintang' : h.textContent.startsWith('Frame') ? 'baru' : 'semua';
+  });
   if (memilihAwal) tombolTutup.textContent = 'Mulai foto';
 };
-dlgFrame.querySelector('header').insertAdjacentHTML('afterend',
-  '<p class="ket-frame" style="margin:0;font-size:13px">Tenang, frame masih bisa diubah nanti. Waktu mulai dihitung setelah kamu menekan Mulai foto.</p>');
+// kepala popup: logo, judul, dan keterangan
+dlgFrame.querySelector('header').insertAdjacentHTML('afterbegin',
+  '<img class="logo-frame" src="../img/logo_1.png" alt=""><div class="judul-frame"><p class="ket-frame">Tenang, frame masih bisa diubah nanti.</p></div>');
+dlgFrame.querySelector('.judul-frame').prepend(dlgFrame.querySelector('h3'));
 
 function pilihFrameAwal() {
   if (!sesi?.frames?.length) return Promise.resolve();
   const ket = dlgFrame.querySelector('.ket-frame');
-  if (modeAdminTanpaTimer) ket.textContent = 'Tenang, frame masih bisa diubah nanti.';
   return new Promise(ok => {
     memilihAwal = true;
     ket.hidden = false;
