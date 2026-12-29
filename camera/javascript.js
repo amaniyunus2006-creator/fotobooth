@@ -1635,7 +1635,15 @@ async function simpanSemuaMedia({ admin, janjiVideo, janjiLive, daftarLive, mula
       if (!blob?.size) throw new Error('rekaman kosong');
       media.push({ nama, blob, label });
       if (await ambil('up:media:' + nama).catch(() => false)) return;
-      await api('simpanMedia', { kode, nama, folder: 'hasil_video_foto', mime: blob.type, data: await keBase64(blob) });
+      const data = await keBase64(blob);
+      const unggah = n => api('simpanMedia', { kode, nama: n, folder: 'hasil_video_foto', mime: blob.type, data });
+      try { await unggah(nama); }
+      catch (err) {
+        // server menolak GIF bernama video_*: kirim ulang sebagai foto live (nomor 51 dst. agar tidak menimpa)
+        const no = nama.match(/^video_foto_live_(\d+)$/)?.[1];
+        if (!no || blob.type !== 'image/gif' || !/tidak valid/i.test(err.message)) throw err;
+        await unggah(`live_${50 + Number(no)}`);
+      }
       await taruh('up:media:' + nama, true).catch(() => {});
     } catch (err) { gagal.push(`${nama}: ${err.message}`); }
     finally { beres++; }
@@ -2857,7 +2865,7 @@ async function buatVideoLive(idx, f = 'normal') {
       daftarGambar.push(susunFrame(idx, bingkai, susunan, ganti).toDataURL('image/jpeg', .9));
       await tunggu(0);
     }
-    return buatGifLive(daftarGambar);   // durasi diatur aturDurasiGif: 3 + 2 detik
+    return buatGifLive(daftarGambar, 360);   // lebar 360 agar ukuran file kecil   // durasi diatur aturDurasiGif: 3 + 2 detik
   });
 }
 
