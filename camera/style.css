@@ -1502,3 +1502,19 @@ html body #dlgFrame .tutup::before{content:"";display:inline-block;flex:none;wid
 @keyframes hilang{to{opacity:0}}
 @keyframes belah-kiri{to{transform:translateX(-12px) rotate(-1.5deg);filter:drop-shadow(0 6px 10px #0005)}}
 @keyframes belah-kanan{to{transform:translateX(12px) rotate(1.5deg);filter:drop-shadow(0 6px 10px #0005)}}
+
+/* ===== animasi seret, cubit zoom, panel teks ===== */
+#dlgHasil .bayang-seret{position:fixed;width:96px;height:72px;object-fit:cover;border:3px solid #f59e0b;border-radius:10px;box-shadow:0 12px 26px #0006;transform:translate(-50%,-50%) rotate(-5deg) scale(1.1);pointer-events:none;z-index:50;animation:angkat .18s ease}
+#dlgHasil .bayang-seret.meluncur{transition:left .25s ease,top .25s ease,transform .25s ease;transform:translate(-50%,-50%) scale(.7)}
+@keyframes angkat{from{transform:translate(-50%,-50%) scale(.5)}}
+#dlgHasil .alur li button.asal{opacity:.4}
+#dlgHasil .alur li button.tujuan{border:2px dashed #1d5fe0;background:#e8f0ff;transform:scale(1.05)}
+#dlgHasil .alur li button{transition:transform .15s}
+#dlgHasil .sorot-tujuan{position:absolute;border:3px dashed #1d5fe0;background:#1d5fe044;pointer-events:none;z-index:5}
+#dlgHasil .panggung,#dlgHasil .panggung.diperbesar{touch-action:pan-x pan-y}
+.modal-side .grup-teks{display:inline-flex;gap:6px}
+.modal-side .grup-teks button{padding:5px 11px!important;font-size:11.5px!important}
+.modal-side:has(#textEditorForm[hidden]) .grup-teks .danger-sm{display:none}
+#txtCaption{border:2px solid #1d5fe0;animation:kedip .9s ease-in-out infinite}
+#txtCaption:focus{animation:none;border-color:#1d5fe0}
+@keyframes kedip{50%{border-color:#f59e0b;box-shadow:0 0 0 4px #f59e0b55}}
