@@ -3271,6 +3271,7 @@ setInterval(() => {
   };
   let jeda;
   ['input', 'change', 'click'].forEach(ev => wadah.addEventListener(ev, () => {
+    if (modeTeks) teksPilih = getAktifTextBox(aktif())?.id ?? null;
     clearTimeout(jeda); jeda = setTimeout(() => { if (dlgHasil.open) perbaruiHasil(); }, 200);
   }));
 
@@ -3369,12 +3370,13 @@ setInterval(() => {
   kertas.addEventListener('dragstart', e => e.preventDefault());
   kertas.addEventListener('pointerdown', async e => {
     e.stopPropagation(); e.preventDefault();
+    if (!e.isPrimary) return;
     kertas.setPointerCapture(e.pointerId);
     const p = titik(e), teks = [...getTextBoxes(aktif())].reverse().find(b => kena(b, p));
     if (teks) {
       aktifTextIdByFrame[aktif()] = teks.id;
       if (modeTeks) syncKotakTeksUIFromBox();
-      seret = { teks, p, x: teks.x, y: teks.y };
+      seret = { teks, p, x: teks.x, y: teks.y, cx: e.clientX, cy: e.clientY };
       teksPilih = teks.id; tandaiTeks();
     } else {
       const hit = daftarSlot(sesi.frames[aktif()]).find(k => kena(k, p));
@@ -3399,6 +3401,15 @@ setInterval(() => {
       tandaiTeks();
       if (modeTeks) syncKotakTeksUIFromBox();
     } else {
+      const asal = daftarSlot(sesi.frames[aktif()]).find(k => k.pose === slot);
+      if (tarik?.bayang || !kena(asal, titik(e))) {
+        if (!tarik) {
+          seret.f.x = seret.ox; seret.f.y = seret.oy; lukisCepat();
+          tarik = { slot };
+          mulaiBayang(seret.f.thumb);
+        }
+        return gerakTarik(e);
+      }
       seret.f.x = batas(seret.f.x + (e.clientX - seret.x) / 150);
       seret.f.y = batas(seret.f.y + (e.clientY - seret.y) / 150);
       seret.x = e.clientX; seret.y = e.clientY;
@@ -3408,9 +3419,13 @@ setInterval(() => {
   const lepas = e => {
     e.stopPropagation(); if (!seret) return;
     const d = seret; seret = null;
-    if (d.f && e.type === 'pointerup') {   // dilepas di slot lain = tukar foto
-      const hit = daftarSlot(sesi.frames[aktif()]).find(k => kena(k, titik(e)));
-      if (hit && hit.pose !== slot) { d.f.x = d.ox; d.f.y = d.oy; return tukarDua(slot, hit.pose); }
+    if (tarik?.bayang) { if (e.type === 'pointerup') jatuhkan(e); else buangTarik(); return; }
+    if (d.teks && !modeTeks && e.type === 'pointerup' && Math.hypot(e.clientX - d.cx, e.clientY - d.cy) < 8) {
+      return bukaTeks().then(() => {
+        teksPilih = d.teks.id; aktifTextIdByFrame[aktif()] = teksPilih;
+        syncKotakTeksUIFromBox(); tandaiTeks();
+        wadah.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      });
     }
     gambar(); perbaruiHasil();
   };
@@ -3423,18 +3438,98 @@ setInterval(() => {
   };
   zoomFoto.onchange = () => { gambar(); perbaruiHasil(); };
 
-  let asalSeret = null;
+  /* seret slot: gambar ikut jari, lalu meluncur ke slot tujuan */
+  let tarik = null;
   const alur = elHasil('.alur');
+  const skalaLayar = () => Number(document.documentElement.style.zoom) || 1;
+  const taruhBayang = (x, y) => Object.assign(tarik.bayang.style, { left: `${x / skalaLayar()}px`, top: `${y / skalaLayar()}px` });
+  const buangTarik = () => {
+    tarik?.bayang?.remove();
+    dlgHasil.querySelectorAll('.tujuan,.asal').forEach(el => el.classList.remove('tujuan', 'asal'));
+    sorotTujuan.hidden = true; tarik = null;
+  };
+  kertas.insertAdjacentHTML('beforeend', '<b class="sorot-tujuan" hidden></b>');
+  const sorotTujuan = kertas.querySelector('.sorot-tujuan');
+  function mulaiBayang(gbr) {
+    tarik.bayang = Object.assign(document.createElement('img'), { src: gbr, className: 'bayang-seret', alt: '' });
+    dlgHasil.append(tarik.bayang);
+  }
+  function tujuanDi(e) {   // slot di bawah jari: dari daftar atau dari pratinjau
+    const tombol = document.elementFromPoint(e.clientX, e.clientY)?.closest('.alur [data-slot]');
+    if (tombol) return { s: +tombol.dataset.slot, el: tombol };
+    const k = daftarSlot(sesi.frames[aktif()]).find(x => kena(x, titik(e)));
+    return k ? { s: k.pose, k } : null;
+  }
+  function gerakTarik(e) {
+    taruhBayang(e.clientX, e.clientY);
+    dlgHasil.querySelectorAll('.tujuan').forEach(el => el.classList.remove('tujuan'));
+    const t = tujuanDi(e);
+    t?.el?.classList.add('tujuan');
+    sorotTujuan.hidden = !t?.k;
+    if (t?.k) kotak(sorotTujuan, t.k);
+  }
+  async function jatuhkan(e) {
+    const d = tarik, t = tujuanDi(e);
+    if (!t || t.s === d.slot) return buangTarik();
+    const r = (t.el || sorotTujuan).getBoundingClientRect();
+    tarik = null;
+    d.bayang.classList.add('meluncur');
+    Object.assign(d.bayang.style, { left: `${(r.left + r.width / 2) / skalaLayar()}px`, top: `${(r.top + r.height / 2) / skalaLayar()}px` });
+    await tunggu(260);
+    tarik = d; buangTarik();
+    if (d.foto !== undefined) await pasang(t.s, d.foto); else await tukarDua(d.slot, t.s);
+    alur.querySelector(`[data-slot="${t.s}"] img`)?.animate([{ scale: .4 }, { scale: 1.2 }, { scale: 1 }], { duration: 350 });
+  }
   alur.addEventListener('dragstart', e => e.preventDefault());
-  alur.addEventListener('pointerdown', e => { asalSeret = e.target.closest('[data-slot],[data-foto]'); });
-  dlgHasil.addEventListener('pointercancel', () => { asalSeret = null; });
-  dlgHasil.addEventListener('pointerup', e => {
-    const a = asalSeret; asalSeret = null;
-    const b = document.elementFromPoint(e.clientX, e.clientY)?.closest('.alur [data-slot]');
-    if (!a || !b || a === b) return;
-    if (a.dataset.slot) tukarDua(+a.dataset.slot, +b.dataset.slot);
-    else pasang(+b.dataset.slot, +a.dataset.foto);
+  alur.addEventListener('pointerdown', e => {
+    const el = e.target.closest('[data-slot],[data-foto]');
+    if (!el || !e.isPrimary) return;
+    const slotAsal = el.dataset.slot !== undefined ? +el.dataset.slot : undefined;
+    const fotoAsal = el.dataset.foto !== undefined ? +el.dataset.foto : undefined;
+    if (!foto[fotoAsal ?? slotMap[slotAsal]]) return;
+    tarik = { el, slot: slotAsal, foto: fotoAsal, x: e.clientX, y: e.clientY };
   });
+  dlgHasil.addEventListener('pointermove', e => {
+    if (!tarik || !e.isPrimary) return;
+    if (!tarik.bayang) {
+      if (Math.hypot(e.clientX - tarik.x, e.clientY - tarik.y) < 6) return;
+      mulaiBayang(foto[tarik.foto ?? slotMap[tarik.slot]].thumb);
+      tarik.el.classList.add('asal');
+    }
+    gerakTarik(e);
+  });
+  dlgHasil.addEventListener('pointerup', e => { if (tarik) tarik.bayang ? jatuhkan(e) : buangTarik(); });
+  dlgHasil.addEventListener('pointercancel', buangTarik);
+  dlgHasil.addEventListener('close', buangTarik);
+
+  /* cubit dua jari di pratinjau = zoom */
+  const area = elHasil('.panggung');
+  let jarak = 0, zoomAwal = 1;
+  const rentang = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+  area.addEventListener('touchstart', e => {
+    if (e.touches.length !== 2) return;
+    if (seret?.f) { seret.f.x = seret.ox; seret.f.y = seret.oy; lukisCepat(); }
+    seret = null; buangTarik();
+    jarak = rentang(e.touches); zoomAwal = zoomHasil;
+  }, { passive: true });
+  area.addEventListener('touchmove', e => {
+    if (e.touches.length !== 2 || !jarak) return;
+    e.preventDefault();
+    aturZoomHasil(zoomAwal * rentang(e.touches) / jarak);
+  }, { passive: false });
+  area.addEventListener('touchend', e => { if (e.touches.length < 2) jarak = 0; });
+  area.addEventListener('wheel', e => {   // cubit di touchpad laptop
+    if (!e.ctrlKey) return;
+    e.preventDefault();
+    aturZoomHasil(zoomHasil - e.deltaY / 200);
+  }, { passive: false });
+
+  /* panel teks: isi teks paling atas, Hapus Kotak di sebelah Tambah */
+  $('#textEditorForm').prepend($('#txtCaption').closest('label'));
+  const tambah = panel.querySelector('.text-box-head button'), grup = document.createElement('span');
+  grup.className = 'grup-teks';
+  tambah.before(grup);
+  grup.append(tambah, panel.querySelector('[onclick="hapusKotakTeksAktif()"]'));
 
   const klikDasar = dlgHasil.onclick;
   dlgHasil.onclick = async e => {
@@ -3446,6 +3541,7 @@ setInterval(() => {
       teksPilih = null; slot = +d.slot; return isiAlur();
     }
     if (d.foto) return pasang(slot, +d.foto);
+    if (d.a === 'teks' || d.a === 'selesai') teksPilih = null;
     if (d.a === 'teks') return modeTeks ? (tutupTeks(), perbaruiHasil()) : bukaTeks();
     if (d.a === 'selesai') { tutupTeks(); if (dariEdit) { dlgHasil.close(); return gambar(); } return perbaruiHasil(); }
     if (d.a === 'tukar') { tukar = !tukar; return tandai(); }
