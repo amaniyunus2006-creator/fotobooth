@@ -1478,3 +1478,27 @@ html body #dlgFrame .tutup::before{content:"";display:inline-block;flex:none;wid
 #dlgHasil .atur-foto [aria-pressed=true]{background:#fff8e6;border-color:#f59e0b}
 #dlgHasil .atur-foto.kosong label,#dlgHasil .atur-foto.kosong [data-a=reset],#dlgHasil .atur-foto.kosong [data-a=hapus]{display:none}
 #dlgHasil .petunjuk-geser{text-align:center;font-size:11.5px;color:#64748b;margin-top:4px}
+/* ===== slot seret-tukar, border teks, zoom layar, animasi potong ===== */
+#dlgHasil .alur li button{touch-action:none;cursor:grab}
+#dlgHasil .alur li em{margin-left:auto;font-style:normal;color:#94a3b8}
+#dlgHasil .cadangan button{touch-action:none}
+#dlgHasil .sorot-teks{position:absolute;border:2px dashed #1d5fe0;box-shadow:0 0 0 2px #fff;pointer-events:none;z-index:4;cursor:move}
+#dlgHasil .sorot-teks i{position:absolute;right:-6px;bottom:-6px;width:10px;height:10px;background:#1d5fe0;border:2px solid #fff}
+.zoom-layar{display:inline-flex;align-items:center;gap:2px}
+#s2 .zoom-layar button{min-width:32px;height:38px;border:1px solid #dbe6f6;border-radius:9px;background:#f1f6fe;color:#10254d;font-weight:700;cursor:pointer}
+#dlgHasil .zoom-layar button{padding:6px 10px}
+#dlgHasil{width:min(1180px,calc(96vw / var(--zl,1)));height:min(760px,calc(94dvh / var(--zl,1)))}
+#dlgUpload{max-height:calc(92dvh / var(--zl,1));overflow:auto}
+#dlgUpload img{max-height:calc(62dvh / var(--zl,1))}
+#dlgUpload .du-bingkai s,#dlgUpload .du-bingkai i,#dlgUpload .du-bingkai span{display:none}
+#dlgUpload .du-bingkai.potong{margin:14px 16px}
+#dlgUpload .du-bingkai.potong img{visibility:hidden}
+#dlgUpload .du-bingkai.potong s{display:block;position:absolute;top:0;bottom:0;width:50%;background:var(--gbr) left/200% 100% no-repeat;animation:belah-kiri .6s ease 1.3s forwards}
+#dlgUpload .du-bingkai.potong s:nth-of-type(2){left:50%;background-position:right;animation-name:belah-kanan}
+#dlgUpload .du-bingkai.potong i{display:block;position:absolute;top:0;left:50%;bottom:auto;height:0;transform:translateX(-50%);border-left:3px dashed #f59e0b;z-index:2;animation:garis-potong 1.2s linear forwards,hilang .3s 1.4s forwards}
+#dlgUpload .du-bingkai.potong span{display:grid;place-items:center;position:absolute;left:50%;top:0;width:32px;height:32px;border-radius:50%;background:#fff;color:#1d5fe0;font-size:20px;line-height:1;box-shadow:0 2px 8px #0004;transform:translate(-50%,-50%) rotate(90deg);z-index:3;animation:gunting-jalan 1.2s linear forwards,hilang .3s 1.4s forwards}
+@keyframes garis-potong{to{height:100%}}
+@keyframes gunting-jalan{to{top:100%}}
+@keyframes hilang{to{opacity:0}}
+@keyframes belah-kiri{to{transform:translateX(-12px) rotate(-1.5deg);filter:drop-shadow(0 6px 10px #0005)}}
+@keyframes belah-kanan{to{transform:translateX(12px) rotate(1.5deg);filter:drop-shadow(0 6px 10px #0005)}}
