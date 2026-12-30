@@ -1041,7 +1041,7 @@ function cetakSemuaFrame() {
 function linkPratinjau(link) {
   const id = String(link || '').match(/(?:folders\/|[?&]id=)([\w-]{10,})/)?.[1];
   if (!id) return link;
-  const u = new URL('../hasil_foto/index.html', location.href);
+  const u = new URL('https://fotobooth-ten.vercel.app/hasil_foto/index.html');
   u.searchParams.set('id', id);
   return u.href;
 }
