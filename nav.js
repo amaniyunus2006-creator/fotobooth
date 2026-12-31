@@ -45,7 +45,7 @@ async function renderNav() {
 
   $('#nav-nama').textContent = me.nama;
   $('#nav-role').textContent = ROLE_LABEL[roleAktif()];
-  $('#nav-booth').href = isAdminPage ? '../foto.html' : 'foto.html';
+  $('#nav-booth').href = isAdminPage ? '../camera/index.html' : 'foto.html';
   $('#nav-keluar').onclick = keluar;
   $('#nav-menu').innerHTML = menuUntukRole()
     .map(m => `<button id="m-${m.id}" onclick="buka('${m.id}')">${isi(m.id, m.label)}</button>`)
