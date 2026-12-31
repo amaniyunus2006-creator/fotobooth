@@ -12,7 +12,7 @@ const $ = s => document.querySelector(s), id = new URLSearchParams(location.sear
     : `https://lh3.googleusercontent.com/d/${f.id}=s0`;
   const pilihan = new Set();
   let modePilih = false;
-  let sidik = '', sisaCek = 12, semuaFile = [], indeksAktif = 0;
+  let sisaTunggu = 180, sidik = '', sisaCek = 12, semuaFile = [], indeksAktif = 0;
 
   // Menampilkan tanggal hari ini pada subtitle
   try {
@@ -254,7 +254,11 @@ const $ = s => document.querySelector(s), id = new URLSearchParams(location.sear
       $('#pesan').textContent = daftar.length ? '' : 'File masih diunggah, tunggu sebentar.';
       if (--sisaCek > 0) setTimeout(muat, 15000); // file menyusul muncul otomatis
     } catch (err) {
-      $('#pesan').textContent = `Gagal memuat: ${err.message}`;
+      // QR tampil sebelum unggahan selesai: tunggu dan cek lagi (maks. 30 menit)
+      if (/tidak ditemukan/i.test(err.message) && --sisaTunggu > 0) {
+        $('#pesan').textContent = 'Foto sedang diunggah. Biarkan halaman ini terbuka, foto muncul otomatis.';
+        setTimeout(muat, 10000);
+      } else $('#pesan').textContent = `Gagal memuat: ${err.message}`;
     }
     $('.muat').hidden = true;
   }
