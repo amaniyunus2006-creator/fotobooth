@@ -24,4 +24,4 @@ function aturPose(slots) {
   return l.map((s,i) => ({...s, pose: ganda ? i % n : i}));
 }
 
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js');
+if ('serviceWorker' in navigator && location.pathname.startsWith('/camera/')) navigator.serviceWorker.register('/sw.js');
