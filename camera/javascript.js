@@ -1966,7 +1966,11 @@ async function bersihkanSesi() {
 // unduh semua frame ke HP di latar belakang, satu per satu
 async function siapkanSemuaFrame() {
   navigator.storage?.persist?.().catch(() => {});
-  for (const f of sesi?.frames || []) await ambilGambar(f).catch(err => console.warn('Frame belum tersimpan:', err.message));
+  const antrean = [...(sesi?.frames || [])];
+  const kerja = async () => {        // 3 frame diunduh bersamaan
+    for (let f; (f = antrean.shift());) await ambilGambar(f).catch(err => console.warn('Frame belum tersimpan:', err.message));
+  };
+  await Promise.all([kerja(), kerja(), kerja()]);
 }
 
 function mulaiSinkron() {
