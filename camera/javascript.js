@@ -1296,7 +1296,7 @@ function rekamLive(tundaMs, hasil) {
       };
       lukis();
       const mime = ['video/mp4', 'video/webm'].find(m => MediaRecorder.isTypeSupported(m));
-      const rec = new MediaRecorder(c.captureStream(30), { mimeType: mime, videoBitsPerSecond: 6000000 });
+      const rec = new MediaRecorder(c.captureStream(24), { mimeType: mime, videoBitsPerSecond: 6000000 });
       const data = [], timer = setInterval(() => { lukis(); potret(); }, 33);
       rec.ondataavailable = e => data.push(e.data);
       rec.onstop = () => {
@@ -1347,7 +1347,7 @@ async function buatVideoSemuaFrame() {
     c.width = varian[0].width; c.height = varian[0].height;
     const g = c.getContext('2d');
     const lukis = t => g.drawImage(varian[Math.floor(t / 400) % varian.length], 0, 0);
-    return { nama, label, blob: await rekamKanvas(c, lukis, 10000, mime, 3500000) };
+    return { nama, label, blob: await rekamKanvas(c, lukis, 10000, mime, 2000000) };
   });
 }
 
@@ -1366,7 +1366,7 @@ async function gifVersi(x, f) {
   if (!asli.length) return gifDari(x);
   const gerak = await Promise.all(asli.map(muatUrl));
   const c = document.createElement('canvas');
-  c.width = 480; c.height = Math.round(480 * x.c.height / x.c.width);
+  c.width = 360; c.height = Math.round(360 * x.c.height / x.c.width);
   const g = c.getContext('2d');
   g.filter = FILTER[f];
   const potret = () => c.toDataURL('image/jpeg', .9);
@@ -1412,7 +1412,7 @@ function susunFrame(idx, bingkai, peta, ganti) {
   ganti.forEach((gbr, x) => { x.c = gbr; });
   try { denganFilter('normal', () => gambarCanvas(penuh, idx, bingkai, true, peta)); }
   finally { asal.forEach((gbr, x) => { x.c = gbr; }); }
-  const sk = Math.min(1, 1280 / penuh.height), v = document.createElement('canvas');
+  const sk = Math.min(1, 960 / penuh.height), v = document.createElement('canvas');
   v.width = Math.round(penuh.width * sk / 2) * 2; v.height = Math.round(penuh.height * sk / 2) * 2;
   v.getContext('2d').drawImage(penuh, 0, 0, v.width, v.height);
   return v;
@@ -1424,12 +1424,12 @@ async function rekamKanvas(c, lukis, lama, mime, bitrate, ulang = true) {
   const data = [];
   try {
     lukis(0);
-    const rec = new MediaRecorder(c.captureStream(30), { mimeType: mime, videoBitsPerSecond: bitrate });
+    const rec = new MediaRecorder(c.captureStream(24), { mimeType: mime, videoBitsPerSecond: bitrate });
     rec.ondataavailable = e => data.push(e.data);
     const mulai = new Promise(r => { rec.onstart = r; }), selesai = new Promise(r => { rec.onstop = r; });
     rec.start();
     await mulai;   // waktu dihitung setelah perekam benar-benar jalan
-    const t0 = performance.now(), timer = setInterval(() => lukis(Math.min(lama - 1, performance.now() - t0)), 33);
+    const t0 = performance.now(), timer = setInterval(() => lukis(Math.min(lama - 1, performance.now() - t0)), 42);
     await tunggu(lama);
     rec.stop(); await selesai; clearInterval(timer);
   } finally { rekamAktif--; }
@@ -1451,7 +1451,7 @@ function aturDurasiGif(b) {
 }
 
 /* GIF foto live; otomatis diperkecil bila melewati batas server */
-async function buatGifLive(bingkai, lebar = 480) {
+async function buatGifLive(bingkai, lebar = 360) {
   if (!window.gifshot) throw new Error('gifshot belum dimuat');
   const uji = new Image(); uji.src = bingkai[0]; await uji.decode();
   const url = await new Promise((ok, no) => gifshot.createGIF(
@@ -1571,6 +1571,19 @@ async function simpan(paksa) {
     pantauUnggah();
 
     const admin = modeAdminTanpaTimer;
+    // tampilkan QR lebih dulu, unggahan menyusul
+    let qrDulu = false;
+    if (!admin) {
+      const folderDrive = await Promise.race([buatFolder(), tunggu(6000)]);
+      if (folderDrive?.id) {
+        qrDulu = true;
+        await tampilTautan(linkPratinjau(`https://drive.google.com/drive/folders/${folderDrive.id}`));
+        $('#statusMedia').textContent = 'QR sudah bisa di-scan. Foto sedang diunggah…';
+        layarProses.tutup();
+        layar(4);
+        history.pushState(null, '', location.href);
+      }
+    }
     let r;
     while (!r) {
       const denyutBar = setInterval(pantauUnggah, 300);
@@ -1596,7 +1609,12 @@ async function simpan(paksa) {
         const status = document.createElement('p'); status.textContent = `Gagal menyimpan: ${err.message}`;
         const ulang = document.createElement('button');
         ulang.type = 'button'; ulang.className = 'ay-btn-primary'; ulang.textContent = 'Kirim lagi';
-        layarProses.kiri.append(status, ulang);
+        if (qrDulu) {   // layar proses sudah ditutup: tampilkan pesan di bawah layar
+          const kotak = document.createElement('div');
+          kotak.style.cssText = 'position:fixed;left:8px;right:8px;bottom:48px;z-index:99998;padding:8px;background:#fff;color:#111;text-align:center;border:2px solid #b91c1c;border-radius:8px';
+          kotak.append(status, ulang);
+          document.body.append(kotak);
+        } else layarProses.kiri.append(status, ulang);
         layarProses.kiri.querySelector('.bp').classList.add('gagal');
         await new Promise(ok => {          // kirim lagi otomatis saat internet ada
           const lanjut = () => { clearInterval(cek); removeEventListener('online', lanjut); ok(); };
@@ -1604,7 +1622,7 @@ async function simpan(paksa) {
           addEventListener('online', lanjut);
           ulang.onclick = lanjut;
         });
-        status.remove(); ulang.remove();
+        const kotak = qrDulu && status.parentElement; status.remove(); ulang.remove(); if (kotak) kotak.remove();
         foto.forEach(antreFoto);
       }
     }
@@ -1615,12 +1633,14 @@ async function simpan(paksa) {
     await catatAkhir({ link: r.link, cetakan, stripAsli });
     const linkHasil = linkPratinjau(r.link);
     await tampilTautan(linkHasil);
-    layarProses.tahap(3, 100);
-    await layarProses.penuh();
-    if (!admin) await tunggu(200);
-    layarProses.tutup();
-    layar(4);
-    history.pushState(null, '', location.href);
+    if (!qrDulu) {
+      layarProses.tahap(3, 100);
+      await layarProses.penuh();
+      if (!admin) await tunggu(200);
+      layarProses.tutup();
+      layar(4);
+      history.pushState(null, '', location.href);
+    }
     await simpanSemuaMedia({ admin, janjiVideo, janjiLive, daftarLive, mulaiRekam });
   } finally {
     layarProses.tutup();
@@ -1943,7 +1963,14 @@ async function bersihkanSesi() {
   await idb('readwrite', s => s.clear()).catch(console.warn);
 }
 
+// unduh semua frame ke HP di latar belakang, satu per satu
+async function siapkanSemuaFrame() {
+  navigator.storage?.persist?.().catch(() => {});
+  for (const f of sesi?.frames || []) await ambilGambar(f).catch(err => console.warn('Frame belum tersimpan:', err.message));
+}
+
 function mulaiSinkron() {
+  siapkanSemuaFrame();
   fase = 'berjalan';
   dijeda = false;
   simpanSisa();
