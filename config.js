@@ -23,3 +23,5 @@ function aturPose(slots) {
   const ganda = Number.isInteger(n) && n > 0 && l.slice(0,n).every((a,i) => { const b = l[n+i]; return dekat(b.x,a.x+.5) && dekat(b.y,a.y) && dekat(b.w,a.w) && dekat(b.h,a.h); });
   return l.map((s,i) => ({...s, pose: ganda ? i % n : i}));
 }
+
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js');
