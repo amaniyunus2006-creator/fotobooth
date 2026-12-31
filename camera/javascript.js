@@ -1598,7 +1598,12 @@ async function simpan(paksa) {
         ulang.type = 'button'; ulang.className = 'ay-btn-primary'; ulang.textContent = 'Kirim lagi';
         layarProses.kiri.append(status, ulang);
         layarProses.kiri.querySelector('.bp').classList.add('gagal');
-        await new Promise(ok => ulang.onclick = ok);
+        await new Promise(ok => {          // kirim lagi otomatis saat internet ada
+          const lanjut = () => { clearInterval(cek); removeEventListener('online', lanjut); ok(); };
+          const cek = setInterval(() => navigator.onLine && lanjut(), 15000);
+          addEventListener('online', lanjut);
+          ulang.onclick = lanjut;
+        });
         status.remove(); ulang.remove();
         foto.forEach(antreFoto);
       }
@@ -1703,6 +1708,8 @@ async function simpanSemuaMedia({ admin, janjiVideo, janjiLive, daftarLive, mula
   // catatan baru dihapus saat "Sesi Baru", agar reload tetap di halaman QR
   if (!gagal.length) await taruh('media', media).catch(err => console.warn('Galeri tidak tercadang:', err));
   bar.selesai(!gagal.length);
+  // file yang gagal dicoba lagi begitu internet kembali
+  if (gagal.length) addEventListener('online', () => { window.onbeforeunload = null; location.reload(); }, { once: true });
 }
 
 /* Tahan pelanggan di halaman QR sampai menekan "Sesi Baru" */
@@ -3127,6 +3134,11 @@ function barProses(hitung) {
     frameCache = {};
     let hasil = a.hasil;
 
+    if (!hasil && !navigator.onLine) {     // dibuka ulang tanpa internet: tunggu dulu
+      muat('Menunggu internet… foto tersimpan di HP', 20);
+      await new Promise(ok => addEventListener('online', ok, { once: true }));
+    }
+
     // reload saat unggah: cek dulu apakah server sudah menyimpannya
     if (!hasil && !a.admin) {
       const r = await api('jeda', { kode, sisa: bacaSesi()?.sisa ?? 0 });
@@ -3601,4 +3613,13 @@ setInterval(() => {
     if (d !== undefined) atur(d === '0' ? 1 : z + d * .1);
   }, true);
   atur(z);
+})();
+/* ==================== tanda tidak ada internet ==================== */
+(() => {
+  const tanda = document.createElement('div');
+  tanda.textContent = 'Tidak ada internet. Foto disimpan di HP, jangan tutup aplikasi.';
+  tanda.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:99999;padding:8px;background:#b91c1c;color:#fff;text-align:center;font-size:14px;pointer-events:none';
+  document.body.append(tanda);
+  const cek = () => { tanda.hidden = navigator.onLine; };
+  addEventListener('online', cek); addEventListener('offline', cek); cek();
 })();
