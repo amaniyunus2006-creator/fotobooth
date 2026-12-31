@@ -1689,20 +1689,21 @@ async function simpanSemuaMedia({ admin, janjiVideo, janjiLive, daftarLive, mula
   };
   // Foto satuan: ORIGINAL saja (filter hanya ada di hasil frame).
   // Dikirim paling dulu, tanpa menunggu video dan tanpa dikompres ulang.
-  const tugas = foto.map((f, i) => {
-    total++;
-    const nama = `foto_original_${i + 1}`;
-    return (f.jpg ? fetch(f.jpg).then(r => r.blob()) : fotoJpeg(f.c, 'none'))
-      .then(b => kirim(nama, b))
-      .catch(err => { gagal.push(`${nama}: ${err.message}`); beres++; });
-  });
+  // foto asli TIDAK diunggah ulang: file raw_ di Drive sudah cukup
+  const tugas = [];
+  // video di balik layar, dipercepat jadi 10 detik
+  total++;
+  const janjiCepat = janjiVideo.then(buatVideoCepat)
+    .then(blob => blob ? kirim('video_99', blob, 'Video sesi') : void beres++)
+    .catch(err => { gagal.push(`video_99: ${err.message}`); beres++; });
   // video frame & video foto live: masing-masing dikirim begitu kelompoknya selesai
   await Promise.all([
     janjiVideo.then(video => { tugas.push(...video.map(v => kirim(v.nama, v.blob, v.label))); }),
     janjiLive.then(live => {
       tugas.push(...live.map(v => v.blob ? kirim(v.nama, v.blob, v.label)
         : v.err && gagal.push(`${v.nama}: ${v.err.message}`)));
-    })
+    }),
+    janjiCepat
   ]);
   // foto live: yang sudah terunggah saat sesi dipakai ulang, sisanya saja yang dikirim
   for (const [i, f] of foto.entries()) {
@@ -3654,3 +3655,43 @@ setInterval(() => {
   const cek = () => { tanda.hidden = navigator.onLine; };
   addEventListener('online', cek); addEventListener('offline', cek); cek();
 })();
+
+/* ==================== video di balik layar (timelapse 10 detik) ==================== */
+const cuplikan = [];
+let jedaCuplik = 200, cuplikTerakhir = 0, videoCepat = null;
+const kanvasCuplik = Object.assign(document.createElement('canvas'), { width: 480, height: 360 });
+
+setInterval(() => {
+  const v = $('#video'), t = performance.now();
+  const aktif = v?.srcObject?.getVideoTracks()[0]?.readyState === 'live';
+  if (!aktif || dijeda || !['berjalan', 'siap', 'memulai'].includes(fase) && !modeAdminTanpaTimer) return;
+  if (!sesi || v.readyState < 2 || t - cuplikTerakhir < jedaCuplik) return;
+  cuplikTerakhir = t;
+  const g = kanvasCuplik.getContext('2d');
+  g.setTransform(-1, 0, 0, 1, 480, 0);
+  g.drawImage(v, 0, 0, 480, 360);
+  kanvasCuplik.toBlob(b => {
+    if (!b) return;
+    cuplikan.push(b);
+    if (cuplikan.length >= 300) {     // sesi panjang: ambil selang-seling, memori tetap kecil
+      for (let i = cuplikan.length - 1; i > 0; i -= 2) cuplikan.splice(i, 1);
+      jedaCuplik *= 2;
+    }
+  }, 'image/jpeg', .8);
+}, 100);
+
+function buatVideoCepat() {
+  return videoCepat ||= (async () => {
+    if (!window.MediaRecorder || cuplikan.length < 2) return null;
+    const n = Math.min(150, cuplikan.length);
+    const gambarCuplik = [];
+    for (let i = 0; i < n; i++) gambarCuplik.push(await createImageBitmap(cuplikan[Math.floor(i * cuplikan.length / n)]));
+    const c = Object.assign(document.createElement('canvas'), { width: 480, height: 360 }), g = c.getContext('2d');
+    const lukis = t => g.drawImage(gambarCuplik[Math.max(0, Math.min(n - 1, Math.floor(t / 10000 * n)))], 0, 0);
+    lukis(0);
+    const mime = ['video/mp4', 'video/webm'].find(m => MediaRecorder.isTypeSupported(m));
+    const blob = await rekamKanvas(c, lukis, 10000, mime, 2500000);
+    gambarCuplik.forEach(x => x.close());
+    return blob;
+  })();
+}
