@@ -12,7 +12,7 @@ const $ = s => document.querySelector(s), id = new URLSearchParams(location.sear
     : `https://lh3.googleusercontent.com/d/${f.id}=s0`;
   const pilihan = new Set();
   let modePilih = false;
-  let sisaTunggu = 180, sidik = '', sisaCek = 12, semuaFile = [], indeksAktif = 0;
+  let menunggu = null, langkah = 0, sisaTunggu = 180, sidik = '', sisaCek = 12, semuaFile = [], indeksAktif = 0;
 
   // Menampilkan tanggal hari ini pada subtitle
   try {
@@ -249,6 +249,7 @@ const $ = s => document.querySelector(s), id = new URLSearchParams(location.sear
   async function muat() {
     try {
       const daftar = await api('galeri', { id });
+      clearInterval(menunggu); menunggu = null;
       const baru = daftar.map(f => f.id).join();
       if (baru !== sidik) { sidik = baru; susun(daftar); }
       $('#pesan').textContent = daftar.length ? '' : 'File masih diunggah, tunggu sebentar.';
@@ -256,11 +257,14 @@ const $ = s => document.querySelector(s), id = new URLSearchParams(location.sear
     } catch (err) {
       // QR tampil sebelum unggahan selesai: tunggu dan cek lagi (maks. 30 menit)
       if (/tidak ditemukan/i.test(err.message) && --sisaTunggu > 0) {
-        $('#pesan').textContent = 'Foto sedang diunggah. Biarkan halaman ini terbuka, foto muncul otomatis.';
+        menunggu ||= setInterval(() => {
+          const t = ['📸 Menyiapkan foto…', '💾 Menyimpan hasil foto…', '☁️ Mengunggah ke Google Drive…'];
+          $('#pesan').textContent = t[langkah++ % t.length] + ' Foto muncul otomatis.';
+        }, 1500);
         setTimeout(muat, 10000);
-      } else $('#pesan').textContent = `Gagal memuat: ${err.message}`;
+      } else { clearInterval(menunggu); menunggu = null; $('#pesan').textContent = `Gagal memuat: ${err.message}`; }
     }
-    $('.muat').hidden = true;
+    $('.muat').hidden = !menunggu;
   }
 
   $('#ulang').onclick = () => location.reload();
