@@ -1336,13 +1336,13 @@ async function buatVideoSemuaFrame() {
   const target = (frameChecklist.length ? frameChecklist : [frameIdx]).slice(0, paketAktif?.qty_cetak || 1);
   const mime = ['video/mp4', 'video/webm'].find(m => MediaRecorder.isTypeSupported(m));
   const daftar = susunDaftar('video', target);
-  const urut = foto.map((_, i) => i).sort(() => Math.random() - .5);
+  const urut = foto.map((_, i) => i);   // sesuai urutan jepretan
   return perDua(daftar, async ({ idx, f, nama, label }) => {
     const bingkai = await muatGambarFrame(idx);
     const slot = totalPose(sesi.frames[idx]);
     const varian = await susunDulu(async () => {
       const ganti = new Map(foto.map(x => [x, saring(x.c, f)])), daftarGambar = [];
-      for (let k = 0; k < Math.min(25, urut.length); k++) {   // 10 dtk / 0,4 dtk = 25
+      for (let k = 0; k < urut.length; k++) {
         const peta = Array.from({ length: slot }, (_, p) => urut[(k + p) % urut.length]);
         daftarGambar.push(susunFrame(idx, bingkai, peta, ganti));
         await tunggu(0);
@@ -1352,7 +1352,7 @@ async function buatVideoSemuaFrame() {
     const c = document.createElement('canvas');
     c.width = varian[0].width; c.height = varian[0].height;
     const g = c.getContext('2d');
-    const lukis = t => g.drawImage(varian[Math.floor(t / 400) % varian.length], 0, 0);
+    const lukis = lukisBergantian(g, varian);
     return { nama, label, blob: await rekamKanvas(c, lukis, 10000, mime, 5000000) };
   });
 }
@@ -1423,7 +1423,25 @@ function susunFrame(idx, bingkai, peta, ganti) {
   v.getContext('2d').drawImage(penuh, 0, 0, v.width, v.height);
   return v;
 }
-async function rekamKanvas(c, lukis, lama, mime, bitrate, ulang = true) {
+// tiap gambar tampil sama lama dalam 10 detik, berganti dengan pudar halus
+function lukisBergantian(g, daftar) {
+  const per = 10000 / daftar.length, pudar = Math.min(400, per * .4);
+  return t => {
+    const i = Math.min(daftar.length - 1, Math.floor(t / per)), u = t - i * per;
+    g.globalAlpha = 1;
+    g.drawImage(daftar[Math.max(0, u < pudar ? i - 1 : i)], 0, 0, g.canvas.width, g.canvas.height);
+    if (i && u < pudar) { g.globalAlpha = u / pudar; g.drawImage(daftar[i], 0, 0, g.canvas.width, g.canvas.height); g.globalAlpha = 1; }
+  };
+}
+
+// video direkam satu per satu supaya tidak patah-patah
+let giliranRekam = Promise.resolve();
+function rekamKanvas(...arg) {
+  const hasil = giliranRekam.then(() => rekamSatu(...arg));
+  giliranRekam = hasil.catch(() => {});
+  return hasil;
+}
+async function rekamSatu(c, lukis, lama, mime, bitrate, ulang = true) {
   let q;
   do { q = antreSusun; await q; } while (q !== antreSusun);
   rekamAktif++;
@@ -1584,7 +1602,9 @@ async function simpan(paksa) {
       if (folderDrive?.id) {
         qrDulu = true;
         await tampilTautan(linkPratinjau(`https://drive.google.com/drive/folders/${folderDrive.id}`));
-        $('#statusMedia').textContent = 'QR sudah bisa di-scan. Foto sedang diunggah…';
+        $('#statusMedia').textContent = 'QR sudah bisa di-scan.';
+        tahapSimpan(0);
+        pratinjauLive([]);
         layarProses.tutup();
         layar(4);
         history.pushState(null, '', location.href);
@@ -1601,6 +1621,7 @@ async function simpan(paksa) {
         layarProses.tahap(2, 60);
         const rawIds = foto.map(f => idFoto.get(f));
         const rawFoto = foto.filter(f => !terunggah.has('raw:' + idFoto.get(f))).map(f => ({ id: idFoto.get(f), url: f.jpg || f.c.toDataURL('image/jpeg', .92) }));
+        tahapSimpan(1);
                 r = await api('simpan', {
           kode, paket: paketAktif?.nama_paket, qty_cetak: paketAktif?.qty_cetak,
           frames_terpilih: [...cetakan, ...stripAsli].map(c => c.frame), filter: filterDipilih.join(', '),
@@ -1646,6 +1667,8 @@ async function simpan(paksa) {
       layar(4);
       history.pushState(null, '', location.href);
     }
+    folderSimpan = String(r?.link || '').match(/folders\/([\w-]+)/)?.[1] || '';
+    tahapSimpan(2);
     await simpanSemuaMedia({ admin, janjiVideo, janjiLive, daftarLive, mulaiRekam });
   } finally {
     layarProses.tutup();
@@ -1672,12 +1695,15 @@ const rekamSemuaLive = daftarLive => perDua(daftarLive, async ({ idx, f, nama, l
 /* Kirim video, GIF, dan foto ke Drive. File yang sudah terkirim tidak dikirim ulang */
 async function simpanSemuaMedia({ admin, janjiVideo, janjiLive, daftarLive, mulaiRekam }) {
   const media = [], gagal = [];
+  const segarkan = () => tampilPratinjau(media);
+  pratinjauLive(media);
   let total = daftarLive.length * 2, beres = 0;
   const bar = barProses(() => 35 * Math.min(1, (performance.now() - mulaiRekam) / (8000 * Math.ceil(daftarLive.length / 2 || 1))) + 64 * beres / (total || 1));
   const kirim = async (nama, blob, label) => {
     try {
       if (!blob?.size) throw new Error('rekaman kosong');
       media.push({ nama, blob, label });
+      segarkan();
       if (await ambil('up:media:' + nama).catch(() => false)) return;
       const data = await keBase64(blob);
       const unggah = n => api('simpanMedia', { kode, nama: n, folder: 'hasil_video_foto', mime: blob.type, data });
@@ -1726,6 +1752,7 @@ async function simpanSemuaMedia({ admin, janjiVideo, janjiLive, daftarLive, mula
     } catch (err) { gagal.push(`GIF ${i + 1}: ${err.message}`); }
   }
   await Promise.all(tugas);
+  liveLokal.clear();
   // urutan galeri tetap: video sesi, video foto live, lalu GIF
   const urutan = n => n.startsWith('video_foto_live') ? 1 : n.startsWith('video') ? 0 : 2;
   media.sort((a, b) => urutan(a.nama) - urutan(b.nama) || a.nama.localeCompare(b.nama, undefined, { numeric: true }));
@@ -1734,6 +1761,8 @@ async function simpanSemuaMedia({ admin, janjiVideo, janjiLive, daftarLive, mula
   // catatan baru dihapus saat "Sesi Baru", agar reload tetap di halaman QR
   if (!gagal.length) await taruh('media', media).catch(err => console.warn('Galeri tidak tercadang:', err));
   bar.selesai(!gagal.length);
+  if (gagal.length) tahapSimpan(-1, `${gagal.length} file belum terunggah.`);
+  else verifikasiSimpan();
   // file yang gagal dicoba lagi begitu internet kembali
   if (gagal.length) addEventListener('online', () => { window.onbeforeunload = null; location.reload(); }, { once: true });
 }
@@ -3660,49 +3689,17 @@ setInterval(() => {
   addEventListener('online', cek); addEventListener('offline', cek); cek();
 })();
 
-/* ==================== video di balik layar (timelapse 10 detik) ==================== */
-const cuplikan = [];
-let jedaCuplik = 200, cuplikTerakhir = 0, videoCepat = null;
-const kanvasCuplik = Object.assign(document.createElement('canvas'), { width: 960, height: 720 });
-
-setInterval(() => {
-  const v = $('#video'), t = performance.now();
-  const aktif = v?.srcObject?.getVideoTracks()[0]?.readyState === 'live';
-  if (!aktif || dijeda || !['berjalan', 'siap', 'memulai'].includes(fase) && !modeAdminTanpaTimer) return;
-  if (!sesi || v.readyState < 2 || t - cuplikTerakhir < jedaCuplik) return;
-  cuplikTerakhir = t;
-  const g = kanvasCuplik.getContext('2d');
-  g.setTransform(-1, 0, 0, 1, 960, 0);
-  g.drawImage(v, 0, 0, 960, 720);
-  kanvasCuplik.toBlob(b => {
-    if (!b) return;
-    cuplikan.push(b);
-    if (cuplikan.length >= 300) {     // sesi panjang: ambil selang-seling, memori tetap kecil
-      for (let i = cuplikan.length - 1; i > 0; i -= 2) cuplikan.splice(i, 1);
-      jedaCuplik *= 2;
-    }
-  }, 'image/jpeg', .9);
-}, 100);
-
+/* ==================== video sesi: semua foto bergantian, 10 detik ==================== */
+let videoCepat = null;
 function buatVideoCepat() {
   return videoCepat ||= (async () => {
-    if (!window.MediaRecorder || cuplikan.length < 2) return null;
-    const n = Math.min(150, cuplikan.length);
-    // hanya satu gambar dibuka pada satu waktu agar memori tetap kecil
-    const buka = i => createImageBitmap(cuplikan[Math.floor(i * cuplikan.length / n)]);
-    const c = Object.assign(document.createElement('canvas'), { width: 960, height: 720 }), g = c.getContext('2d');
-    let tampil = await buka(0), nomorTampil = 0, sibukBuka = false;
-    const lukis = t => {
-      g.drawImage(tampil, 0, 0);
-      const i = Math.max(0, Math.min(n - 1, Math.floor(t / 10000 * n)));
-      if (i === nomorTampil || sibukBuka) return;
-      sibukBuka = true;
-      buka(i).then(x => { tampil.close(); tampil = x; nomorTampil = i; }).finally(() => { sibukBuka = false; });
-    };
+    if (!window.MediaRecorder || !foto.length) return null;
+    const c = document.createElement('canvas');
+    c.width = 1280; c.height = Math.round(1280 * foto[0].c.height / foto[0].c.width / 2) * 2;
+    const lukis = lukisBergantian(c.getContext('2d'), foto.map(f => f.c));
     lukis(0);
     const mime = ['video/mp4', 'video/webm'].find(m => MediaRecorder.isTypeSupported(m));
-    const blob = await rekamKanvas(c, lukis, 10000, mime, 5000000);
-    return blob;
+    return rekamKanvas(c, lukis, 10000, mime, 6000000);
   })();
 }
 
@@ -3729,3 +3726,52 @@ api = async (action, data = {}, token = '') => {
   }
   return apiTanpaAdm(action, data, token);
 };
+
+/* ==================== pratinjau lokal & animasi penyimpanan ==================== */
+const liveLokal = new Map();
+let folderSimpan = '';
+function tampilPratinjau(media) {
+  if (!$('#s4 .ay-footer')) return;
+  const ada = new Set(media.map(m => m.nama));
+  tampilMedia([...media, ...[...liveLokal.values()].filter(m => !ada.has(m.nama))]);
+}
+function pratinjauLive(media) {
+  foto.forEach(async (f, i) => {
+    try {
+      if (!(await f.live)) return;
+      const blob = await versiGif(f, 'normal'), nama = `live_${i + 1}`;
+      liveLokal.set(nama, { nama, label: `Live Foto ${i + 1}`, blob });
+      tampilPratinjau(media);
+    } catch (err) { console.warn('Pratinjau live gagal:', err.message); }
+  });
+}
+document.head.insertAdjacentHTML('beforeend', `<style>
+#boxSimpan{text-align:center;margin:10px 0;padding:12px;border:1px solid #cbd5e1;border-radius:14px}
+#boxSimpan i{display:inline-block;font-style:normal;font-size:40px;animation:lompat .9s ease-in-out infinite alternate}
+#boxSimpan.diam i{animation:none}
+#boxSimpan progress{width:100%;accent-color:#1d5fe0}
+@keyframes lompat{to{transform:translateY(-8px) scale(1.15)}}</style>`);
+function tahapSimpan(n, pesan) {
+  let b = $('#boxSimpan');
+  if (!b) {
+    $('#statusMedia').insertAdjacentHTML('afterend', '<div id="boxSimpan" role="status"><i></i><p></p><progress max="4"></progress><br><button type="button" hidden>Coba lagi</button></div>');
+    b = $('#boxSimpan');
+    b.querySelector('button').onclick = () => { window.onbeforeunload = null; location.reload(); };
+  }
+  const t = [['📸', 'Menyiapkan foto…'], ['💾', 'Menyimpan hasil foto…'], ['☁️', 'Mengunggah foto ke Google Drive…'],
+    ['🔍', 'Memverifikasi penyimpanan…'], ['✅', 'Semua foto berhasil disimpan!']][n] || ['⚠️', pesan];
+  b.querySelector('i').textContent = t[0];
+  b.querySelector('p').textContent = t[1];
+  b.querySelector('progress').value = Math.max(0, n);
+  b.querySelector('button').hidden = n !== -1;
+  b.classList.toggle('diam', n < 0 || n === 4);
+}
+async function verifikasiSimpan() {
+  if (!folderSimpan) return tahapSimpan(4);
+  tahapSimpan(3);
+  try {
+    const daftar = await api('galeri', { id: folderSimpan });
+    if (daftar.filter(f => f.nama.startsWith('raw_')).length < foto.length) throw new Error('ada foto yang belum ada di Drive');
+    tahapSimpan(4);
+  } catch (err) { tahapSimpan(-1, `Belum terverifikasi: ${err.message}`); }
+}
