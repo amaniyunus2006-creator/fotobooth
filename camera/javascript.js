@@ -1269,7 +1269,7 @@ function rekamLive(tundaMs, hasil) {
   return new Promise((selesai, gagal) => setTimeout(() => {
     try {
       const v = $('#video'), c = document.createElement('canvas');
-      c.width = v.videoWidth || 1280; c.height = Math.round(c.width * (v.videoHeight / v.videoWidth || .75) / 2) * 2;
+      c.width = Math.min(1280, v.videoWidth || 1280); c.height = Math.round(c.width * (v.videoHeight / v.videoWidth || .75) / 2) * 2;
       const g = c.getContext('2d'), efek = FILTER[filter], t0 = performance.now();
       const lukis = () => {
         const t = performance.now() - t0;
@@ -1285,7 +1285,7 @@ function rekamLive(tundaMs, hasil) {
         }
       };
       const kecil = document.createElement('canvas');
-      kecil.width = 560; kecil.height = Math.round(560 * c.height / c.width);
+      kecil.width = 960; kecil.height = Math.round(960 * c.height / c.width);
       const gk = kecil.getContext('2d');
       hasil.bingkai = [];
       hasil.asli = [];   // tanpa filter, untuk video foto live
@@ -1298,7 +1298,7 @@ function rekamLive(tundaMs, hasil) {
         if (t > 3000 || t < hasil.bingkai.length * 70) return;
         gk.drawImage(c, 0, 0, kecil.width, kecil.height);
         hasil.bingkai.push(kecil.toDataURL('image/jpeg', .9));
-        if (t < 2600) { gp.drawImage(v, 0, 0, polos.width, polos.height); hasil.asli.push(polos.toDataURL('image/jpeg', .8)); }
+        if (t < 2600) { gp.drawImage(v, 0, 0, polos.width, polos.height); hasil.asli.push(polos.toDataURL('image/jpeg', .92)); }
       };
       lukis();
       const mime = ['video/mp4', 'video/webm'].find(m => MediaRecorder.isTypeSupported(m));
@@ -1372,10 +1372,10 @@ async function gifVersi(x, f) {
   if (!asli.length) return gifDari(x);
   const gerak = await Promise.all(asli.map(muatUrl));
   const c = document.createElement('canvas');
-  c.width = 360; c.height = Math.round(360 * x.c.height / x.c.width);
+  c.width = 640; c.height = Math.round(640 * x.c.height / x.c.width);
   const g = c.getContext('2d');
   g.filter = FILTER[f];
-  const potret = () => c.toDataURL('image/jpeg', .9);
+  const potret = () => c.toDataURL('image/jpeg', .95);
   const bingkai = gerak.map(im => { g.drawImage(im, 0, 0, c.width, c.height); return potret(); });
   for (let t = 0; t <= 400; t += 80) {            // transisi seperti di preview
     const p = t / 400, z = 1.08 - .08 * p;
@@ -1457,7 +1457,7 @@ function aturDurasiGif(b) {
 }
 
 /* GIF foto live; otomatis diperkecil bila melewati batas server */
-async function buatGifLive(bingkai, lebar = 360) {
+async function buatGifLive(bingkai, lebar = 640) {
   if (!window.gifshot) throw new Error('gifshot belum dimuat');
   const uji = new Image(); uji.src = bingkai[0]; await uji.decode();
   const url = await new Promise((ok, no) => gifshot.createGIF(
@@ -3707,3 +3707,8 @@ function buatVideoCepat() {
     return blob;
   })();
 }
+
+/* kirim ulang unggahan yang tertunda selama sesi (antre() sendiri mencegah dobel) */
+const kirimTertunda = () => { if (navigator.onLine && kode && fase === 'berjalan') foto.forEach(antreFoto); };
+setInterval(kirimTertunda, 10000);
+addEventListener('online', () => setTimeout(kirimTertunda, 2000));
