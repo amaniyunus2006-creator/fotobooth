@@ -412,7 +412,7 @@ async function mulai(e) {
       $('#paketInfo').textContent = `Paket: ${paketAktif.nama_paket} (Qty: ${paketAktif.qty_cetak})`;
     }
 
-    if (!modeAdminTanpaTimer) buatFolder();   // langsung saat Mulai sesi
+    buatFolder();   // langsung saat Mulai sesi
 
     const frames = Array.isArray(sesi?.frames) ? sesi.frames : [];
     frameChecklist = [];   // tidak ada yang dicentang otomatis
@@ -1579,7 +1579,7 @@ async function simpan(paksa) {
     const admin = modeAdminTanpaTimer;
     // tampilkan QR lebih dulu, unggahan menyusul
     let qrDulu = false;
-    if (!admin) {
+    {
       const folderDrive = await Promise.race([buatFolder(), tunggu(6000)]);
       if (folderDrive?.id) {
         qrDulu = true;
@@ -1599,9 +1599,8 @@ async function simpan(paksa) {
         await Promise.all(jalur.live);   // hanya menunggu yang sedang terkirim
         clearInterval(denyutBar);
         layarProses.tahap(2, 60);
-        const rawIds = admin ? [] : foto.map(f => idFoto.get(f));
-        const rawFoto = admin ? foto.map(f => f.c.toDataURL('image/jpeg', .82))   // admin: kiriman lebih kecil
-          : foto.filter(f => !terunggah.has('raw:' + idFoto.get(f))).map(f => ({ id: idFoto.get(f), url: f.jpg || f.c.toDataURL('image/jpeg', .92) }));
+        const rawIds = foto.map(f => idFoto.get(f));
+        const rawFoto = foto.filter(f => !terunggah.has('raw:' + idFoto.get(f))).map(f => ({ id: idFoto.get(f), url: f.jpg || f.c.toDataURL('image/jpeg', .92) }));
                 r = await api('simpan', {
           kode, paket: paketAktif?.nama_paket, qty_cetak: paketAktif?.qty_cetak,
           frames_terpilih: [...cetakan, ...stripAsli].map(c => c.frame), filter: filterDipilih.join(', '),
@@ -1718,7 +1717,7 @@ async function simpanSemuaMedia({ admin, janjiVideo, janjiLive, daftarLive, mula
       const nama = `live_${i + 1}`, label = `Live Foto ${i + 1} (original)`;
       const gif = await versiGif(f, 'normal');
       const id = idFoto.get(f);
-      if (!admin && (terunggah.has('live:' + id) || await ambil('up:live:' + id).catch(() => false))) {
+      if ((terunggah.has('live:' + id) || await ambil('up:live:' + id).catch(() => false))) {
         media.push({ nama, label, blob: gif });
         continue;
       }
@@ -1868,7 +1867,6 @@ function antre(kunci, kirim) {
 }
 
 function antreFoto(f) {
-  if (modeAdminTanpaTimer) return;
   const id = idFoto.get(f), k = kode;
   antre('raw:' + id, async () => {
     if (!foto.includes(f)) return false; // sudah di-retake / dihapus
@@ -1986,8 +1984,8 @@ function mulaiSinkron() {
   dijeda = false;
   simpanSisa();
   clearInterval(jamDenyut);
-  if (modeAdminTanpaTimer) return;
   buatFolder();   // tanpa await
+  if (modeAdminTanpaTimer) return;
   jamDenyut = setInterval(denyut, 10000);
   denyut();
 }
@@ -3712,3 +3710,22 @@ function buatVideoCepat() {
 const kirimTertunda = () => { if (navigator.onLine && kode && fase === 'berjalan') foto.forEach(antreFoto); };
 setInterval(kirimTertunda, 10000);
 addEventListener('online', () => setTimeout(kirimTertunda, 2000));
+
+/* mode admin: tiap sesi punya nomor folder sendiri, tetap sama walau halaman dimuat ulang */
+let janjiAdm = null;
+const apiTanpaAdm = api;
+api = async (action, data = {}, token = '') => {
+  if (action === 'sesi') janjiAdm = null;
+  if (modeAdminTanpaTimer && ['siapkanFolder', 'unggah', 'simpan'].includes(action)) {
+    janjiAdm ||= (async () => {
+      let v = await ambil('adm').catch(() => null);
+      if (!v) {
+        v = new Date(Date.now() + 7 * 3600000).toISOString().replace(/\D/g, '').slice(0, 17);   // jam WIB
+        await taruh('adm', v).catch(() => {});
+      }
+      return v;
+    })();
+    data = { ...data, adm: await janjiAdm };
+  }
+  return apiTanpaAdm(action, data, token);
+};
