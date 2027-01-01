@@ -392,7 +392,7 @@ async function mulai(e) {
     const isLocalAdmin = ADMIN_CODES.includes(kodeUpper);
 
     muat('Menyiapkan kamera dan sesi…', 5);
-    const kamera = navigator.mediaDevices.getUserMedia({video:{width:1280,height:960,facingMode:'user'}}).then(s => $('#video').srcObject = s);
+    const kamera = navigator.mediaDevices.getUserMedia({video:{width:{ideal:1920},height:{ideal:1440},facingMode:'user'}}).then(s => $('#video').srcObject = s);
     const server = api('sesi', {kode}).catch(err => { if (!isLocalAdmin) throw err; return { frames: [] }; });
     [, sesi] = await Promise.all([kamera, server]);
     frameCache = {};
@@ -601,7 +601,7 @@ async function jepret() {
     t.width = 360;
     t.height = Math.round(360 * c.height / c.width);
     t.getContext('2d').drawImage(c, 0, 0, t.width, t.height);
-    const dataBaru = { c, jpg: c.toDataURL('image/jpeg', .92), thumb: t.toDataURL('image/jpeg', .7), z: 1, x: 0, y: 0 };
+    const dataBaru = { c, jpg: c.toDataURL('image/jpeg', .95), thumb: t.toDataURL('image/jpeg', .7), z: 1, x: 0, y: 0 };
 
     if (retakeTarget && foto[retakeTarget.fotoIdx]) {
       const targetIdx = retakeTarget.fotoIdx;
@@ -764,10 +764,16 @@ function gambarCanvas(canvas, targetFrameIdx = frameIdx, targetImg = img, forPri
   const fr = sesi.frames[targetFrameIdx];
   const slots = daftarSlot(fr);
 
-  canvas.width = targetImg.naturalWidth || targetImg.width || 1080;
-  canvas.height = targetImg.naturalHeight || targetImg.height || 1440;
+  // ukuran dasar mengikuti frame; hasil cetak diperbesar agar foto tetap tajam
+  const W = targetImg.naturalWidth || targetImg.width || 1080;
+  const H = targetImg.naturalHeight || targetImg.height || 1440;
+  const skala = forPrint === 'cetak' ? Math.max(1, 2400 / Math.max(W, H)) : 1;
+  canvas.width = Math.round(W * skala);
+  canvas.height = Math.round(H * skala);
+  ctx.setTransform(skala, 0, 0, skala, 0, 0);
+  ctx.imageSmoothingQuality = 'high';
 
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.clearRect(0, 0, W, H);
   ctx.fillStyle = '#ffffff';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
@@ -1101,8 +1107,8 @@ async function bangunAntreanCetak() {
     const dipilih = filterCetak(idx), nama = sesi.frames[idx].nama;
     const buat = f => {
       const c = document.createElement('canvas');
-      denganFilter(f, () => gambarCanvas(c, idx, frImg, true));
-      return c.toDataURL('image/jpeg', .92);
+      denganFilter(f, () => gambarCanvas(c, idx, frImg, 'cetak'));
+      return c.toDataURL('image/jpeg', .95);
     };
     const url = buat(dipilih);
     const potong = !!potongFrame[idx];
@@ -1347,7 +1353,7 @@ async function buatVideoSemuaFrame() {
     c.width = varian[0].width; c.height = varian[0].height;
     const g = c.getContext('2d');
     const lukis = t => g.drawImage(varian[Math.floor(t / 400) % varian.length], 0, 0);
-    return { nama, label, blob: await rekamKanvas(c, lukis, 10000, mime, 2000000) };
+    return { nama, label, blob: await rekamKanvas(c, lukis, 10000, mime, 5000000) };
   });
 }
 
@@ -1412,7 +1418,7 @@ function susunFrame(idx, bingkai, peta, ganti) {
   ganti.forEach((gbr, x) => { x.c = gbr; });
   try { denganFilter('normal', () => gambarCanvas(penuh, idx, bingkai, true, peta)); }
   finally { asal.forEach((gbr, x) => { x.c = gbr; }); }
-  const sk = Math.min(1, 960 / penuh.height), v = document.createElement('canvas');
+  const sk = Math.min(1, 1280 / penuh.height), v = document.createElement('canvas');
   v.width = Math.round(penuh.width * sk / 2) * 2; v.height = Math.round(penuh.height * sk / 2) * 2;
   v.getContext('2d').drawImage(penuh, 0, 0, v.width, v.height);
   return v;
@@ -2412,8 +2418,8 @@ function tampilHasil(i) {
 }
 function gambarHasil(idx, gbr) {
   const c = document.createElement('canvas');
-  denganFilter(filterCetak(idx), () => gambarCanvas(c, idx, gbr, true));
-  return c.toDataURL('image/jpeg', .9);
+  denganFilter(filterCetak(idx), () => gambarCanvas(c, idx, gbr, 'cetak'));
+  return c.toDataURL('image/jpeg', .95);
 }
 async function perbaruiHasil() {
   for (const x of daftarHasil) x.url = gambarHasil(x.idx, await muatGambarFrame(x.idx));
@@ -3659,7 +3665,7 @@ setInterval(() => {
 /* ==================== video di balik layar (timelapse 10 detik) ==================== */
 const cuplikan = [];
 let jedaCuplik = 200, cuplikTerakhir = 0, videoCepat = null;
-const kanvasCuplik = Object.assign(document.createElement('canvas'), { width: 480, height: 360 });
+const kanvasCuplik = Object.assign(document.createElement('canvas'), { width: 960, height: 720 });
 
 setInterval(() => {
   const v = $('#video'), t = performance.now();
@@ -3668,8 +3674,8 @@ setInterval(() => {
   if (!sesi || v.readyState < 2 || t - cuplikTerakhir < jedaCuplik) return;
   cuplikTerakhir = t;
   const g = kanvasCuplik.getContext('2d');
-  g.setTransform(-1, 0, 0, 1, 480, 0);
-  g.drawImage(v, 0, 0, 480, 360);
+  g.setTransform(-1, 0, 0, 1, 960, 0);
+  g.drawImage(v, 0, 0, 960, 720);
   kanvasCuplik.toBlob(b => {
     if (!b) return;
     cuplikan.push(b);
@@ -3677,21 +3683,27 @@ setInterval(() => {
       for (let i = cuplikan.length - 1; i > 0; i -= 2) cuplikan.splice(i, 1);
       jedaCuplik *= 2;
     }
-  }, 'image/jpeg', .8);
+  }, 'image/jpeg', .9);
 }, 100);
 
 function buatVideoCepat() {
   return videoCepat ||= (async () => {
     if (!window.MediaRecorder || cuplikan.length < 2) return null;
     const n = Math.min(150, cuplikan.length);
-    const gambarCuplik = [];
-    for (let i = 0; i < n; i++) gambarCuplik.push(await createImageBitmap(cuplikan[Math.floor(i * cuplikan.length / n)]));
-    const c = Object.assign(document.createElement('canvas'), { width: 480, height: 360 }), g = c.getContext('2d');
-    const lukis = t => g.drawImage(gambarCuplik[Math.max(0, Math.min(n - 1, Math.floor(t / 10000 * n)))], 0, 0);
+    // hanya satu gambar dibuka pada satu waktu agar memori tetap kecil
+    const buka = i => createImageBitmap(cuplikan[Math.floor(i * cuplikan.length / n)]);
+    const c = Object.assign(document.createElement('canvas'), { width: 960, height: 720 }), g = c.getContext('2d');
+    let tampil = await buka(0), nomorTampil = 0, sibukBuka = false;
+    const lukis = t => {
+      g.drawImage(tampil, 0, 0);
+      const i = Math.max(0, Math.min(n - 1, Math.floor(t / 10000 * n)));
+      if (i === nomorTampil || sibukBuka) return;
+      sibukBuka = true;
+      buka(i).then(x => { tampil.close(); tampil = x; nomorTampil = i; }).finally(() => { sibukBuka = false; });
+    };
     lukis(0);
     const mime = ['video/mp4', 'video/webm'].find(m => MediaRecorder.isTypeSupported(m));
-    const blob = await rekamKanvas(c, lukis, 10000, mime, 2500000);
-    gambarCuplik.forEach(x => x.close());
+    const blob = await rekamKanvas(c, lukis, 10000, mime, 5000000);
     return blob;
   })();
 }
