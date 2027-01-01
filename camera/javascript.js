@@ -2980,6 +2980,7 @@ function fotoJpeg(sumber, efek) {
 
 // bar persen di layar selesai
 function barProses(hitung) {
+  const awalBar = Number($('#barProses')?.style.getPropertyValue('--p')) || 0;
   $('#barProses')?.remove();
   $('#statusMedia').insertAdjacentHTML('afterend', htmlBar('barProses'));
   const el = $('#barProses');
@@ -2991,8 +2992,7 @@ function barProses(hitung) {
     el.querySelector('b').textContent = `${p}% Menyimpan`;
     el.setAttribute('aria-valuenow', p);
   };
-  set(0);
-  $('#statusMedia').textContent = 'Video sedang disiapkan dan disimpan…';
+  set(awalBar);
   // naik bertahap dari 0; tidak pernah melompat ke angka target
   const jam = setInterval(() => {
     const target = akhir !== null ? 100 : Math.max(hitung(), Math.min(95, persen + .05));
@@ -3022,7 +3022,7 @@ function barProses(hitung) {
 
   function elemen(x, besar) {
     const el = document.createElement(x.video ? 'video' : 'img');
-    if (x.video) Object.assign(el, { src: besar ? x.url : `${x.url}#t=0.1`, controls: besar, autoplay: besar, loop: besar, muted: true, playsInline: true, preload: 'metadata' });
+    if (x.video) Object.assign(el, { src: besar ? x.url : `${x.url}#t=0.1`, controls: besar, autoplay: besar || /Live/.test(x.nama), loop: besar || /Live/.test(x.nama), muted: true, playsInline: true, preload: 'metadata' });
     else Object.assign(el, { src: x.url, alt: x.nama });
     return el;
   }
@@ -3048,7 +3048,8 @@ function barProses(hitung) {
           : nama.startsWith('video_foto_live') ? `GIF Foto Live ${n}` : `Video Sesi #${n}`, file: `${nama}.${ext}` };
     });
     const polos = stripAsli.map((x, i) => ({ url: x.url, nama: `Foto Strip ${i + 1} (${x.versi}, tidak dicetak)`, file: `foto_strip_simpan_${i + 1}.jpg` }));
-    daftar = [...cetak, ...polos, ...asli, ...gerak];
+    const live = gerak.filter(x => /Live/.test(x.nama));
+    daftar = [...cetak, ...polos, ...live, ...asli, ...gerak.filter(x => !live.includes(x))];
     $('#slJumlah').textContent = `Hasil Foto & Video (${daftar.length})`;
     galeri.replaceChildren(...daftar.map((x, i) => {
       const b = document.createElement('button');
@@ -3739,32 +3740,27 @@ function pratinjauLive(media) {
   foto.forEach(async (f, i) => {
     try {
       if (!(await f.live)) return;
-      const blob = await versiGif(f, 'normal'), nama = `live_${i + 1}`;
+      const blob = await f.live, nama = `live_${i + 1}`;
+      if (!blob) return;
       liveLokal.set(nama, { nama, label: `Live Foto ${i + 1}`, blob });
       tampilPratinjau(media);
     } catch (err) { console.warn('Pratinjau live gagal:', err.message); }
   });
 }
-document.head.insertAdjacentHTML('beforeend', `<style>
-#boxSimpan{text-align:center;margin:10px 0;padding:12px;border:1px solid #cbd5e1;border-radius:14px}
-#boxSimpan i{display:inline-block;font-style:normal;font-size:40px;animation:lompat .9s ease-in-out infinite alternate}
-#boxSimpan.diam i{animation:none}
-#boxSimpan progress{width:100%;accent-color:#1d5fe0}
-@keyframes lompat{to{transform:translateY(-8px) scale(1.15)}}</style>`);
+// satu indikator saja: bar oranye + satu baris status
 function tahapSimpan(n, pesan) {
-  let b = $('#boxSimpan');
-  if (!b) {
-    $('#statusMedia').insertAdjacentHTML('afterend', '<div id="boxSimpan" role="status"><i></i><p></p><progress max="4"></progress><br><button type="button" hidden>Coba lagi</button></div>');
-    b = $('#boxSimpan');
-    b.querySelector('button').onclick = () => { window.onbeforeunload = null; location.reload(); };
+  const status = $('#statusMedia');
+  $('#cobaSimpan')?.remove();
+  if (n >= 0 && n < 2) {
+    if (!$('#barProses')) status.insertAdjacentHTML('afterend', htmlBar('barProses'));
+    isiBar($('#barProses'), [5, 15][n], `${[5, 15][n]}% Menyimpan`);
   }
-  const t = [['📸', 'Menyiapkan foto…'], ['💾', 'Menyimpan hasil foto…'], ['☁️', 'Mengunggah foto ke Google Drive…'],
-    ['🔍', 'Memverifikasi penyimpanan…'], ['✅', 'Semua foto berhasil disimpan!']][n] || ['⚠️', pesan];
-  b.querySelector('i').textContent = t[0];
-  b.querySelector('p').textContent = t[1];
-  b.querySelector('progress').value = Math.max(0, n);
-  b.querySelector('button').hidden = n !== -1;
-  b.classList.toggle('diam', n < 0 || n === 4);
+  status.textContent = ['QR siap di-scan. Menyiapkan foto…', 'Menyimpan hasil foto…', 'Mengunggah ke Google Drive…',
+    'Memverifikasi penyimpanan…', '✅ Semua foto berhasil disimpan!'][n] || `⚠️ ${pesan}`;
+  if (n === -1) {
+    status.insertAdjacentHTML('afterend', '<button type="button" id="cobaSimpan">Coba lagi</button>');
+    $('#cobaSimpan').onclick = () => { window.onbeforeunload = null; location.reload(); };
+  }
 }
 async function verifikasiSimpan() {
   if (!folderSimpan) return tahapSimpan(4);
