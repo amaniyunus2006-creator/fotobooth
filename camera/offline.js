@@ -1,4 +1,4 @@
-/* Mode offline: daftar kode diunduh saat online, sesi selesai masuk antrean.
+/* Antrean offline: sesi yang gagal terkirim disimpan di HP lalu diupload otomatis.
    Dimuat SETELAH javascript.js */
 (() => {
   const apiAsli = api;
@@ -19,19 +19,12 @@
     });
   };
 
-  const putus = e => !navigator.onLine || e instanceof TypeError || e.message === 'lambat';
-  const batasWaktu = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('lambat')), ms))]);
+  const putus = e => !navigator.onLine || e instanceof TypeError;
 
   api = async (action, data = {}, token = '') => {
     if (action === 'sesi') {
       if (await q('readonly', s => s.get(data.kode))) throw new Error('Kode ini sudah dipakai, menunggu upload.');
-      try { return await batasWaktu(apiAsli(action, data, token), 8000); }
-      catch (e) {
-        if (!putus(e)) throw e;
-        const o = baca('ay_offline', null), s = o?.kode.find(k => k.kode === data.kode);
-        if (!s) throw new Error('Offline: kode tidak ada di daftar HP ini.');
-        return { ...s.data, frames: o.frames };
-      }
+      return apiAsli(action, data, token);
     }
     if (action !== 'simpan') return apiAsli(action, data, token);
 
@@ -72,30 +65,9 @@
     } finally { sibukKirim = false; tampil(); }
   }
 
-  async function unduh() {
-    if (!navigator.onLine) return;
-    let kunci = localStorage.getItem('ay_kunci');
-    if (!kunci) {
-      kunci = await prompt('Masukkan kunci booth (sekali saja):');
-      if (!kunci) return;
-    }
-    try {
-      const o = await apiAsli('kodeOffline', { kunci });
-      localStorage.setItem('ay_kunci', kunci);
-      localStorage.setItem('ay_offline', JSON.stringify(o));
-      const c = await caches.open('frame-v1');
-      for (const f of o.kode.length ? o.frames : []) {
-        const alamat = `/frame/${f.file_id}`;
-        if (!await c.match(alamat)) await c.put(alamat, new Response(await apiAsli('gambarFrame', { kode: o.kode[0].kode, file_id: f.file_id })));
-      }
-    } catch (e) {
-      if (/Kunci booth/.test(e.message)) localStorage.removeItem('ay_kunci');
-      console.warn('Data offline belum terunduh:', e.message);
-    }
-  }
-
-  addEventListener('online', () => { kirim(); unduh(); });
+  addEventListener('online', kirim);
   setInterval(kirim, 20000);
-  setInterval(unduh, 300000);
-  kirim(); unduh();
+  localStorage.removeItem('ay_kunci');
+  localStorage.removeItem('ay_offline');
+  kirim();
 })();
