@@ -3771,3 +3771,10 @@ async function verifikasiSimpan() {
     tahapSimpan(4);
   } catch (err) { tahapSimpan(-1, `Belum terverifikasi: ${err.message}`); }
 }
+
+/* layar simpan: tanpa panel gelap, bar langsung di bagian gambar */
+document.head.insertAdjacentHTML('beforeend', `<style>
+#selesai .hasil-kanan{position:absolute!important;inset:0!important;width:auto!important;height:auto!important;box-sizing:border-box;padding-bottom:110px!important}
+#selesai .proses-kiri{position:absolute!important;inset:auto 0 12px 0!important;margin:0 auto!important;width:min(440px,92vw)!important;height:auto!important;min-height:0!important;padding:10px 16px!important;border-radius:16px;background:#0b1530e6!important;z-index:2}
+#selesai .proses-kiri .judul,#selesai .proses-kiri ol{display:none!important}
+</style>`);
