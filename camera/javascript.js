@@ -775,16 +775,16 @@ function gambarCanvas(canvas, targetFrameIdx = frameIdx, targetImg = img, forPri
 
   ctx.clearRect(0, 0, W, H);
   ctx.fillStyle = '#ffffff';
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.fillRect(0, 0, W, H);
 
   slots.forEach((s, i) => {
     const poseIdx = s.pose ?? i;
     const fIdx = slotMap[poseIdx] ?? -1;
     const item = fIdx >= 0 ? foto[fIdx] : null;
-    const x = s.x * canvas.width;
-    const y = s.y * canvas.height;
-    const w = s.w * canvas.width;
-    const h = s.h * canvas.height;
+    const x = s.x * W;
+    const y = s.y * H;
+    const w = s.w * W;
+    const h = s.h * H;
 
     ctx.save();
     ctx.beginPath();
@@ -813,7 +813,7 @@ function gambarCanvas(canvas, targetFrameIdx = frameIdx, targetImg = img, forPri
     ctx.restore();
   });
 
-  ctx.drawImage(targetImg, 0, 0, canvas.width, canvas.height);
+  ctx.drawImage(targetImg, 0, 0, W, H);
 
   const boxes = getTextBoxes(targetFrameIdx);
   const aktif = getAktifTextBox(targetFrameIdx);
@@ -822,26 +822,26 @@ function gambarCanvas(canvas, targetFrameIdx = frameIdx, targetImg = img, forPri
   boxes.forEach(box => {
     const j = box.jangkar;
     if (j) {
-      const H = canvas.height, atas = j.y * H, tinggi = j.h * H;
+      const H = H, atas = j.y * H, tinggi = j.h * H;
       const dasar = j.pos === 'top' ? atas + box.size + 10 : j.pos === 'center' ? atas + tinggi / 2 : atas + tinggi - 10;
       box.h = Math.max(0.04, (box.size + 20) / H);
       box.y = (dasar + 10) / H - box.h;
       box.alas = true;
       delete box.jangkar;
     }
-    const x = box.x * canvas.width;
-    const y = box.y * canvas.height;
-    const w = box.w * canvas.width;
-    const h = box.h * canvas.height;
+    const x = box.x * W;
+    const y = box.y * H;
+    const w = box.w * W;
+    const h = box.h * H;
     const isSel = !forPrint && canvas.id === 'modalCanvas' && pilihan === 'teks' && aktif && box.id === aktif.id;
 
     if (!forPrint && canvas.id === 'modalCanvas' && (box.showBorder || isSel)) {
       ctx.save();
       ctx.strokeStyle = isSel ? '#1d5fe0' : 'rgba(29,95,224,.55)';
-      ctx.lineWidth = isSel ? Math.max(3, Math.round(canvas.width * 0.004)) : 2;
+      ctx.lineWidth = isSel ? Math.max(3, Math.round(W * 0.004)) : 2;
       ctx.strokeRect(x, y, w, h);
       if (isSel) {
-        const hs = Math.max(10, Math.round(canvas.width * 0.014));
+        const hs = Math.max(10, Math.round(W * 0.014));
         ctx.fillStyle = '#1d5fe0';
         ctx.fillRect(x + w - hs, y + h - hs, hs, hs);
       }
